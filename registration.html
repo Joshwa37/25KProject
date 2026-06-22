@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - Authentication</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Montserrat:wght@600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "button-text": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom scrollbar for role grid */
+        .role-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+        .role-grid::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .role-grid::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+        .role-checkbox:checked + div {
+            border-color: theme('colors.primary');
+            color: theme('colors.primary');
+            background-color: theme('colors.primary' / 10%);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col relative overflow-x-hidden selection:bg-primary/30 selection:text-primary">
+<!-- Cinematic Background Image Overlay -->
+<div class="fixed inset-0 z-0">
+<div class="w-full h-full bg-cover bg-center" data-alt="A breathtaking, high-contrast cinematic still of a dimly lit, professional film set. In the background, out-of-focus Arri Alexa camera rigs and sophisticated lighting equipment cast striking, deep blue and electric gold lens flares across the scene. The mood is intense, creative, and highly professional, reflecting an Auteur aesthetic. The deep black shadows and moody, atmospheric haze create an immersive, premium backdrop ideal for a high-end digital viewfinder interface. The lighting emphasizes a modern minimalism typical of elite venture capital and production studios." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD7CnjpeBomQmtfdoOHeWShSeiyVsOgX8_79T1DYWvn2aUiIcVFOzLiaZF-TwFw1lvHBQYjXf3zHeffFeRzt8QwyCqE6ZZ1ao0pKgwwvxDLbeRVyZQhmh5uJqf7e9OHxa0_3HXS277gLFO63KQ0mmhyS7rSnCrmKBlGAgge5NL-DrjvpntMH8foYI17N5WhEO5HY4nsfW1AC31WpUVthkPUKoYQmBObniebMdfEoqRD_8FDjM5MQKFgzeyaKP8gUF45gF3JXKGlxeV_')"></div>
+<!-- Tonal Layer Gradient Overlay to ensure readability and add depth -->
+<div class="absolute inset-0 bg-gradient-to-b from-background/90 via-background/80 to-background/95 backdrop-blur-[4px]"></div>
+</div>
+<!-- TopNavBar (Shared Component) -->
+<nav class="bg-surface/80 dark:bg-surface/80 backdrop-blur-xl text-primary font-body-md text-body-md fixed top-0 w-full z-50 border-b border-white/10 flat no shadows flex justify-between items-center px-margin-desktop h-20 w-full md:px-margin-desktop px-margin-mobile">
+<div class="flex items-center gap-12">
+<a href="index.html" class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">CineVentures</a>
+<div class="hidden md:flex items-center gap-8">
+<!-- Transactional page: all nav links rendered as inactive per semantic hierarchy -->
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Discover</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="talentdiscovery.html">Talent</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Ventures</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="creatordashboard.html">Studio</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="hidden md:block px-4 py-2 text-on-surface font-button-text hover:text-primary transition-colors duration-200" onclick="switchTab('signin')">Sign In</button>
+<button class="px-6 py-2.5 bg-primary text-on-primary font-button-text font-bold rounded hover:bg-primary-container transition-colors duration-200 active:scale-95" onclick="switchTab('register')">Start Project</button>
+<!-- Mobile Menu Trigger -->
+<button class="md:hidden text-on-surface hover:text-primary transition-colors">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-grow flex items-center justify-center relative z-10 px-margin-mobile py-32 md:py-40">
+<!-- Auth Container (Glassmorphism) -->
+<div class="w-full max-w-md bg-surface-container/80 backdrop-blur-2xl border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+<!-- Tab Navigation -->
+<div class="flex border-b border-white/5">
+<button class="flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 text-primary border-b-2 border-primary bg-primary/5" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+<button class="flex-1 py-4 text-center font-button-text text-button-text text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors duration-200 border-b-2 border-transparent" id="tab-register" onclick="switchTab('register')">Register</button>
+</div>
+<div class="p-8">
+<!-- Sign In View -->
+<div class="block animate-fade-in" id="view-signin">
+<div class="mb-8">
+<h1 class="font-headline-md text-headline-md text-on-surface mb-2">Welcome Back</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Access your auteur workspace.</p>
+</div>
+<form class="space-y-5" id="signinForm" onsubmit="handleSignIn(event)">
+<div class="space-y-1.5">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">mail</span>
+<input id="signinEmail" class="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="director@cineventures.com" type="email" required/>
+</div>
+</div>
+<div class="space-y-1.5">
+<div class="flex justify-between items-center">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Password</label>
+<button class="font-label-caps text-label-caps text-primary hover:text-primary-container transition-colors" onclick="switchTab('forgot')" type="button">Forgot?</button>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">lock</span>
+<input class="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="••••••••" type="password" required/>
+</div>
+</div>
+<button class="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-2" type="submit">
+                            Sign In
+                        </button>
+</form>
+<div class="mt-8 flex items-center justify-between">
+<span class="w-1/5 border-b border-white/10"></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Or continue with</span>
+<span class="w-1/5 border-b border-white/10"></span>
+</div>
+<div class="mt-6 space-y-3">
+<button class="w-full flex items-center justify-center gap-3 py-2.5 border border-white/10 rounded-lg text-on-surface font-button-text hover:bg-white/5 transition-colors duration-200">
+<img class="w-5 h-5 opacity-80" data-alt="A clean, minimalist vector icon of the Google 'G' logo, rendered in pure white against a transparent background. The style is sharp, flat, and professional, perfectly suited for a high-end UI dark mode theme." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBEX5BCDSXjub4LJgxokhPAqXBxHO5yl0HCbaGf-NW5CUwLV5SZhggfAFaYN11ZF1OgeRY2lcaVFNkdI0Yi2OFrNaBZSatz_agQB0PQAeXCLApqe6rr1s2w7P4s0bBHGHRueHs5LRYjU6rLZjKsBt8k4nKbSc5gqUS5lI553BOXmE1Xch_Hw5g-Wu6WAT3u7CCzW1ksxPuQ5FzmzNZsLrbCuSQt-Jug4-8JBzcYxtphCIkITniZuh9ylzU_pM0R4Rnn3C0Pnqb86Wk"/>
+                            Google
+                        </button>
+<button class="w-full flex items-center justify-center gap-3 py-2.5 border border-white/10 rounded-lg text-on-surface font-button-text hover:bg-white/5 transition-colors duration-200">
+<span class="material-symbols-outlined text-lg">apps</span>
+                            Apple
+                        </button>
+</div>
+</div>
+<!-- Register View -->
+<div class="hidden animate-fade-in" id="view-register">
+<div class="mb-6">
+<h1 class="font-headline-sm text-headline-sm text-on-surface mb-2">Join the Ecosystem</h1>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Select your primary discipline to tailor your dashboard.</p>
+</div>
+<form class="space-y-6" onsubmit="event.preventDefault(); window.location.href='creatordashboard.html';">
+<!-- Multi-role Grid Selection -->
+<div class="space-y-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Primary Role</label>
+<div class="grid grid-cols-3 gap-2 role-grid max-h-40 overflow-y-auto pr-1">
+<!-- Actor -->
+<label class="relative cursor-pointer group">
+<input checked="" class="peer sr-only role-checkbox" name="role" type="radio" value="actor"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Actor
+                                    </div>
+</label>
+<!-- Director -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="director"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Director
+                                    </div>
+</label>
+<!-- Editor -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="editor"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Editor
+                                    </div>
+</label>
+<!-- Cinematographer -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="cinematographer"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        DoP
+                                    </div>
+</label>
+<!-- Music Director -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="music"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Music
+                                    </div>
+</label>
+<!-- Writer -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="writer"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Writer
+                                    </div>
+</label>
+<!-- Producer -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="producer"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Producer
+                                    </div>
+</label>
+<!-- VFX Artist -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="vfx"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        VFX
+                                    </div>
+</label>
+<!-- Crew -->
+<label class="relative cursor-pointer group">
+<input class="peer sr-only role-checkbox" name="role" type="radio" value="crew"/>
+<div class="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center">
+                                        Crew
+                                    </div>
+</label>
+</div>
+</div>
+<div class="space-y-4">
+<div class="space-y-1.5">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
+<input class="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="Stanley Kubrick" type="text"/>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
+<input class="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="stanley@auteur.film" type="email"/>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Password</label>
+<input class="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="Min. 8 characters" type="password"/>
+</div>
+</div>
+<button class="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95" type="submit">
+                            Create Account
+                        </button>
+</form>
+<p class="text-center font-body-md text-[12px] text-on-surface-variant mt-6">
+                        By registering, you agree to our <a class="text-primary hover:underline" href="#">Industry Terms</a> &amp; <a class="text-primary hover:underline" href="#">Privacy Policy</a>.
+                    </p>
+</div>
+<!-- Forgot Password View -->
+<div class="hidden animate-fade-in" id="view-forgot">
+<div class="mb-8">
+<button class="mb-6 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 font-button-text text-sm" onclick="switchTab('signin')">
+<span class="material-symbols-outlined text-sm">arrow_back</span>
+                            Back to Sign In
+                        </button>
+<h1 class="font-headline-md text-headline-md text-on-surface mb-2">Reset Password</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Enter your email and we'll send you a link to reset your password.</p>
+</div>
+<form class="space-y-5" onsubmit="event.preventDefault(); alert('Recovery link sent to simulated email.'); switchTab('signin');">
+<div class="space-y-1.5">
+<label class="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">mail</span>
+<input class="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="director@cineventures.com" required="" type="email"/>
+</div>
+</div>
+<button class="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-4" type="submit">
+                            Send Recovery Link
+                        </button>
+</form>
+</div>
+</div>
+</div>
+</main>
+<script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const hash = window.location.hash;
+            if (hash === '#register') {
+                switchTab('register');
+            } else if (hash === '#signin') {
+                switchTab('signin');
+            }
+        });
+
+        function handleSignIn(event) {
+            event.preventDefault();
+            const email = document.getElementById('signinEmail').value.trim().toLowerCase();
+            if (email === 'admin@cineventures.com') {
+                window.location.href = 'admindashboard.html';
+            } else if (email === 'creator@cineventures.com' || email === 'director@cineventures.com') {
+                window.location.href = 'creatordashboard.html';
+            } else {
+                window.location.href = 'userdashboard.html';
+            }
+        }
+
+        function switchTab(tabId) {
+            // Get all views and tabs
+            const viewSignin = document.getElementById('view-signin');
+            const viewRegister = document.getElementById('view-register');
+            const viewForgot = document.getElementById('view-forgot');
+            
+            const tabSigninBtn = document.getElementById('tab-signin');
+            const tabRegisterBtn = document.getElementById('tab-register');
+
+            // Hide all views
+            viewSignin.classList.add('hidden');
+            viewRegister.classList.add('hidden');
+            viewForgot.classList.add('hidden');
+
+            // Reset tab styles
+            const inactiveClasses = ['text-on-surface-variant', 'hover:text-on-surface', 'hover:bg-white/5', 'border-transparent'];
+            const activeClasses = ['text-primary', 'border-primary', 'bg-primary/5'];
+
+            tabSigninBtn.classList.remove(...activeClasses);
+            tabSigninBtn.classList.add(...inactiveClasses);
+            tabRegisterBtn.classList.remove(...activeClasses);
+            tabRegisterBtn.classList.add(...inactiveClasses);
+
+            // Show selected view and update tab style
+            if (tabId === 'signin') {
+                viewSignin.classList.remove('hidden');
+                tabSigninBtn.classList.remove(...inactiveClasses);
+                tabSigninBtn.classList.add(...activeClasses);
+            } else if (tabId === 'register') {
+                viewRegister.classList.remove('hidden');
+                tabRegisterBtn.classList.remove(...inactiveClasses);
+                tabRegisterBtn.classList.add(...activeClasses);
+            } else if (tabId === 'forgot') {
+                viewForgot.classList.remove('hidden');
+                // Keep both tabs looking somewhat inactive or highlight signin subtly, 
+                // but usually forgot password takes over the view.
+                tabSigninBtn.classList.add('border-b-2', 'border-transparent');
+            }
+        }
+    </script>
+</body></html>

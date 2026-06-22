@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - User Dashboard</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Custom scrollbar for dark mode */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0c0e12; }
+        ::-webkit-scrollbar-thumb { background: #333539; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4d4635; }
+    </style>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "button-text": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md text-body-md antialiased h-screen w-full flex overflow-hidden selection:bg-primary/30 selection:text-primary">
+<!-- Ambient Background Lighting -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden flex justify-center items-center">
+<div class="w-[80vw] h-[819px] bg-primary/5 rounded-full blur-[120px] opacity-30 mix-blend-screen transform -translate-y-1/4"></div>
+</div>
+<!-- SideNavBar (Shared Component) -->
+<nav class="h-screen w-64 fixed left-0 top-0 z-40 bg-surface-container/90 backdrop-blur-2xl border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4">
+<!-- Header -->
+<a href="index.html" class="flex flex-col mb-8 px-4">
+<div class="h-10 w-10 rounded bg-surface border border-white/10 flex items-center justify-center mb-4 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A striking minimalist logo design featuring geometric intersecting film strips forming an abstract camera aperture. Rendered in bright, premium gold lines against a deep, pure black background. Lighting is sharp and cinematic, suggesting high-end film production and corporate authority within an auteur-driven creative industry." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhBdeB2tJUDHD_cDd0i4xBbrnGoz1RwK-g1eTWn0uu-nBHX3GwtLuwtC7ualfFTRYoTyKeQesZnVzMyiT2Q67jnPRGHP7zl74iv0m798HQoIM_-BpfD0-FilObcQCgpDLpUawdkVybYI3rsLSxH97gLJ1l2d2pFGtHbCSYjAjT_yAKESx1e-seWk2nx0bN8rojq9OS4fOb7Ztmwo5Z8GoH8SQfmJ0W58DO3OJ89dsp3wB5ETlKd5KTbGJVT21sRyRU8HjrTwUKmRFP"/>
+</div>
+<h1 class="font-headline-sm text-headline-sm text-primary tracking-tight">Creator Studio</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant mt-1">Auteur Mode</p>
+</a>
+<!-- Navigation Links -->
+<div class="flex-1 flex flex-col gap-1">
+<!-- Active Tab: Dashboard -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary bg-primary/10 border-r-2 border-primary cursor-pointer transition-all" href="userdashboard.html">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-button-text text-button-text">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="portfolio.html">
+<span class="material-symbols-outlined">person_search</span>
+<span class="font-button-text text-button-text">Portfolio</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-button-text text-button-text">Analytics</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="crowdfunding.html">
+<span class="material-symbols-outlined">movie_filter</span>
+<span class="font-button-text text-button-text">Campaigns</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-button-text text-button-text">Investors</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="premiummembership.html">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-button-text text-button-text">Settings</span>
+</a>
+</div>
+<!-- CTA -->
+<a href="registration.html#register" class="mt-4 mb-4 bg-primary text-on-primary font-button-text text-button-text py-3 px-4 rounded-lg hover:bg-primary-container transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+            New Campaign
+        </a>
+<!-- Footer Links -->
+<div class="mt-auto flex flex-col gap-1 border-t border-white/5 pt-4">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined">help_center</span>
+<span class="font-button-text text-button-text">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer" href="index.html">
+<span class="material-symbols-outlined">logout</span>
+<span class="font-button-text text-button-text">Logout</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 ml-64 overflow-y-auto z-10 relative scroll-smooth">
+<div class="max-w-container-max mx-auto p-margin-desktop space-y-12">
+<!-- Page Header -->
+<header class="flex justify-between items-end">
+<div>
+<p class="font-label-caps text-label-caps text-primary mb-2">AUTEUR OVERVIEW</p>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Welcome back, Director.</h2>
+</div>
+<div class="text-right">
+<p class="font-body-md text-body-md text-on-surface-variant">System Status: <span class="text-secondary-container">Optimal</span></p>
+</div>
+</header>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Profile & Completion (Span 8) -->
+<section class="col-span-12 lg:col-span-8 bg-surface-container/80 backdrop-blur-xl border border-white/5 rounded-2xl p-8 relative overflow-hidden group">
+<!-- Subtle gradient glow inside card -->
+<div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/10 rounded-full blur-[80px] group-hover:bg-primary/20 transition-all duration-700"></div>
+<div class="flex flex-col md:flex-row gap-8 items-start relative z-10">
+<!-- Avatar -->
+<div class="w-24 h-24 rounded-full border-2 border-surface-variant overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="A cinematic, high-contrast portrait of a film director looking intensely off-camera. The lighting is moody and dramatic, utilizing chiaroscuro techniques reminiscent of classic film noir but with a modern, sharp edge. The background is pitch black, isolating the subject. Shot on high-end 35mm film stock, emphasizing raw creative energy." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvKNlRkb1kuumtVWOQecKBletj4K2h5XCy5giEr6c5mwUbfpRc_LxYEUeYkHp647ELczJ_FIy-objnthfjev8D45ycIzl42CM75QSM63YX1HwmqDqv_DGehMDyl0tXcl2iktoP8jYXoOq6vHWaOyfLxX1Vm31TmT6qbP4WZg9VCiv90DlEgK-42lzzCbl90AbxVwYxWOYWmP3X8R23rPf9F4Wg3jjGzGscV97lnym7PpJu318aGLTtjZFgYGc8r_Qg_ba5a5BVyRmi"/>
+</div>
+<div class="flex-1 w-full">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Elias Vance</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Independent Filmmaker &amp; Writer</p>
+</div>
+<span class="bg-surface-variant/50 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full border border-white/10">
+                                    ID: CV-8842
+                                </span>
+</div>
+<!-- Completion Bar -->
+<div class="mt-8">
+<div class="flex justify-between mb-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant">PORTFOLIO COMPLETION</span>
+<span class="font-label-caps text-label-caps text-primary">75%</span>
+</div>
+<div class="h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container w-[75%] rounded-full shadow-[0_0_10px_rgba(75,142,255,0.5)]"></div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mt-3">Add a demo reel to reach 100% and unlock Investor Matching.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Membership Status (Span 4) -->
+<section class="col-span-12 lg:col-span-4 bg-surface-container/80 backdrop-blur-xl border border-primary/20 rounded-2xl p-8 relative flex flex-col justify-between overflow-hidden">
+<!-- Premium Gold gradient hint -->
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-surface-container via-primary/50 to-surface-container"></div>
+<div>
+<div class="flex justify-between items-center mb-6">
+<span class="material-symbols-outlined text-primary text-3xl">workspace_premium</span>
+<span class="bg-primary/10 text-primary font-label-caps text-label-caps px-3 py-1 rounded border border-primary/20">PRO TIER</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">Auteur Professional</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Unlimited high-res portfolio uploads and priority placement in venture searches.</p>
+</div>
+<div class="mt-8 pt-6 border-t border-white/5">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">NEXT BILLING CYCLE</p>
+<p class="font-body-md text-body-md text-on-surface">November 15, 2024</p>
+</div>
+</section>
+<!-- Quick Actions Grid (Span 8) -->
+<section class="col-span-12 lg:col-span-8 flex flex-col gap-4">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant mb-2">QUICK ACTIONS</h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Action 1 -->
+<button onclick="window.location.href='portfolio.html'" class="group bg-surface-container-low border border-white/5 hover:border-primary/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary mb-4 transition-colors">edit_document</span>
+<span class="font-button-text text-button-text text-on-surface block mb-1">Update Portfolio</span>
+<span class="font-body-md text-body-md text-sm text-on-surface-variant block mt-auto">Upload latest stills &amp; reels.</span>
+</button>
+<!-- Action 2 -->
+<button onclick="window.location.href='talentdiscovery.html'" class="group bg-surface-container-low border border-white/5 hover:border-secondary-container/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full">
+<div class="absolute inset-0 bg-gradient-to-br from-secondary-container/0 to-secondary-container/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-secondary-container mb-4 transition-colors">group</span>
+<span class="font-button-text text-button-text text-on-surface block mb-1">Browse Talent</span>
+<span class="font-body-md text-body-md text-sm text-on-surface-variant block mt-auto">Find crew for your next project.</span>
+</button>
+<!-- Action 3 -->
+<button onclick="window.location.href='registration.html#register'" class="group bg-surface-container-low border border-white/5 hover:border-primary/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary mb-4 transition-colors">movie</span>
+<span class="font-button-text text-button-text text-on-surface block mb-1">Start Campaign</span>
+<span class="font-body-md text-body-md text-sm text-on-surface-variant block mt-auto">Draft a new venture proposal.</span>
+</button>
+</div>
+</section>
+<!-- Recent Activity Feed (Span 4) -->
+<section class="col-span-12 lg:col-span-4 bg-surface-container/80 backdrop-blur-xl border border-white/5 rounded-2xl p-6 flex flex-col">
+<div class="flex justify-between items-center mb-6 pb-4 border-b border-white/5">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant">RECENT ACTIVITY</h3>
+<button class="text-primary hover:text-primary-container transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">more_horiz</span>
+</button>
+</div>
+<div class="flex flex-col gap-6 flex-1">
+<!-- Feed Item 1 -->
+<div class="flex gap-4 items-start group cursor-default">
+<div class="mt-1 w-8 h-8 rounded-full bg-surface-variant/50 flex items-center justify-center border border-white/5 group-hover:border-primary/30 transition-colors shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-sm group-hover:text-primary transition-colors">mail</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface text-sm">New message from <span class="text-secondary-container">Atlas Casting</span> regarding 'Project Neon'.</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant text-[10px] mt-2">2 HOURS AGO</p>
+</div>
+</div>
+<!-- Feed Item 2 -->
+<div class="flex gap-4 items-start group cursor-default">
+<div class="mt-1 w-8 h-8 rounded-full bg-surface-variant/50 flex items-center justify-center border border-white/5 group-hover:border-primary/30 transition-colors shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-sm group-hover:text-primary transition-colors">visibility</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface text-sm">Your Director's Reel was viewed by an anonymous <span class="text-primary">Tier 1 Investor</span>.</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant text-[10px] mt-2">5 HOURS AGO</p>
+</div>
+</div>
+<!-- Feed Item 3 -->
+<div class="flex gap-4 items-start group cursor-default">
+<div class="mt-1 w-8 h-8 rounded-full bg-surface-variant/50 flex items-center justify-center border border-white/5 group-hover:border-primary/30 transition-colors shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-sm group-hover:text-primary transition-colors">check_circle</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface text-sm">Script draft for 'Midnight Sun' successfully archived to secure vault.</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant text-[10px] mt-2">YESTERDAY</p>
+</div>
+</div>
+</div>
+<button class="mt-6 w-full py-3 border border-outline-variant text-on-surface rounded-lg font-button-text text-button-text hover:bg-white/5 transition-colors">
+                        View All Activity
+                    </button>
+</section>
+</div>
+</div>
+</main>
+</body></html>

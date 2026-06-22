@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - Discover Campaigns</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display-lg-mobile": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "button-text": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                        "headline-sm": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display-lg": ["64px", {"lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- TopNavBar Shared Component -->
+<nav class="fixed top-0 w-full z-50 bg-surface/80 dark:bg-surface/80 backdrop-blur-xl border-b border-white/10 flex justify-between items-center px-margin-desktop h-20">
+<div class="flex items-center gap-8">
+<a class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight" href="index.html">CineVentures</a>
+<div class="hidden md:flex gap-6 font-body-md text-body-md">
+<a class="text-primary font-bold border-b-2 border-primary pb-1 active:scale-95 transition-transform hover:text-primary transition-all duration-200" href="crowdfunding.html">Discover</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="talentdiscovery.html">Talent</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Ventures</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="creatordashboard.html">Studio</a>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="bg-surface-container border border-outline-variant text-on-surface font-body-md text-body-md rounded-full py-2 pl-10 pr-4 focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all w-64 placeholder:text-on-surface-variant" placeholder="Search projects..." type="text"/>
+</div>
+<div class="flex gap-4">
+<a class="font-button-text text-button-text text-on-surface hover:text-primary transition-colors py-2 px-4 flex items-center" href="registration.html">Sign In</a>
+<a class="font-button-text text-button-text bg-primary text-on-primary rounded px-6 py-2 hover:bg-primary/90 transition-colors shadow-[0_0_15px_rgba(242,202,80,0.1)] flex items-center" href="registration.html#register">Start Project</a>
+</div>
+<img alt="User Profile Avatar" class="w-10 h-10 rounded-full border border-outline-variant object-cover" data-alt="A small circular avatar placeholder image showing a generic profile silhouette against a dark, minimalist gradient background, maintaining the Auteur Professional dark mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs9z_GQ51nXwa34oCbRqvwXAI08SpZGrdtvsHjDFFdZT8litisKiDr9IQKG-F23e2kDRFUGzqQyWbNdyUuX7mn1MAgwgH0l1erNX4lRbaDaIzJjjuOb4oVN_SGIyqxTWtYfFuSRWaTcZbCrNf8ksxtiV2AA34znxtB0r0PhqR1_7LWnlVKIKAla1GgOgzTnKl3PVPOu3S2T3waivmDJKU8cl_uMn82TjAidf7c4m-wPbIOw__C9E3w870nzzY-O2K0hx8N8aEacnkh"/>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-grow pt-32 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+<!-- Header & Filters -->
+<header class="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface mb-2">Discover Campaigns</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Invest in the next generation of cinematic visionaries. Explore active funding rounds across multiple disciplines.</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface px-4 py-2 rounded-full hover:border-primary transition-colors bg-primary/10 border-primary text-primary">All</button>
+<button class="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">Indie</button>
+<button class="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">Feature</button>
+<button class="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">Documentary</button>
+<button class="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">VFX</button>
+</div>
+</header>
+<!-- Project Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter">
+<!-- Card 1: Active, Mid-progress -->
+<article class="group bg-surface-container/80 backdrop-blur-[20px] border border-white/10 rounded-xl overflow-hidden flex flex-col hover:border-white/20 transition-all duration-300 relative cursor-pointer" onclick="window.location.href='campaigndetail.html'">
+<div class="relative w-full aspect-[4/5] overflow-hidden">
+<div class="absolute top-3 right-3 z-10 bg-surface-container-high/90 backdrop-blur-md border border-white/10 rounded px-2 py-1 flex items-center gap-1 shadow-lg">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">schedule</span>
+<span class="font-label-caps text-label-caps text-on-surface">14 Days Left</span>
+</div>
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A cinematic film poster thumbnail showing a moody, dimly lit interior of an abandoned warehouse with shafts of dusty light cutting through the darkness. The aesthetic is gritty neo-noir, with deep blacks, cold blue highlights, and a single focal point of warm incandescent light. Highly detailed, evoking a sense of mystery and tension, fitting for an indie thriller project in a premium platform." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCn1TTGCTxv-xapEI1HJlUtZKlGpeJKsRXvFSNJsOIuq8uLw5kC0ufaW7kgIYUt70LrczrIKl-gT_pbgJHZ9qmanoZNtWGf1gYYijv51cIEP1BawV3yXbo7pR-qDgH0MTQ5dxVtrjXYRQz-lrglumzGBPoh3wurbSNStIXCD6DVthaYY8iPPMvPNmCdMWbgg3myTP5mEVeTpqB9YcUzAPakHw6U_UIicWZPVUFwJ9RmQGz5RxTcGeL0E7cgvX6RdwbWq0H9PFwLIxAj')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-4">
+<div class="flex gap-2 mb-2">
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Indie</span>
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Thriller</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1 group-hover:text-primary transition-colors">Echoes in the Dust</h2>
+<div class="flex items-center gap-2">
+<img alt="Creator Avatar" class="w-5 h-5 rounded-full object-cover grayscale opacity-80" data-alt="A small circular avatar of a film director, lit with dramatic rim lighting against a dark background, looking intently off-camera." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGMv9aUolapVLj0V-jvut-osffbqTwKvwmaQ-g5uhLcrPgUwcdSCqvLk-yMG9GM3V4mSNxaKWzyWuvXBk7uMlQCha8jbHUIaK_iEzWi4e-UkoNwyXOu-zt9o1FCqPDcn7na4_GwidC4QCxgqLzBTI5le_e4qpc2dqpCokUa8JSRX3Hdy94UDZk-5qZ8EnFJgDUCEzjMgpn_ncF1qKSQL5WD-UWMse8VEfT1rP5AKeLEhLSlExQZhVuZSly2zI1iHVxpb0ttdXPkLhv"/>
+<span class="font-body-md text-body-md text-on-surface-variant text-sm">by Julian Vance</span>
+</div>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between bg-surface-container">
+<div class="mb-4">
+<div class="flex justify-between font-body-md text-body-md text-sm mb-2">
+<span class="text-on-surface-variant">Raised: <strong class="text-on-surface">$45,000</strong></span>
+<span class="text-on-surface-variant">Goal: $100k</span>
+</div>
+<div class="w-full h-[4px] bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 45%;"></div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 2: 100% Funded (Gradient bar) -->
+<article class="group bg-surface-container/80 backdrop-blur-[20px] border border-primary/30 rounded-xl overflow-hidden flex flex-col hover:border-primary/60 transition-all duration-300 relative shadow-[0_0_30px_rgba(242,202,80,0.05)] cursor-pointer" onclick="window.location.href='campaigndetail.html'">
+<div class="relative w-full aspect-[4/5] overflow-hidden">
+<div class="absolute top-3 right-3 z-10 bg-primary/10 backdrop-blur-md border border-primary/20 rounded px-2 py-1 flex items-center gap-1 shadow-lg">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-caps text-label-caps text-primary">Funded</span>
+</div>
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A striking visual effects concept art image serving as a project poster. It features a colossal, crystalline structure hovering over a desolate, alien landscape. The color palette is rich with deep purples, bioluminescent cyans, and stark blacks. The composition is epic and cinematic, communicating high-end sci-fi production value suitable for an Auteur Professional platform." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAUAbLewdFDEGmlrMGTA2mDrsOWKOE54vvfmAP4NOLAGHhU7b-UBfyttCffLufXd5_9Ap4EtG3bqtLncZ5Sfr3fBZTOLggW5-Q-9e2F5YnZMTSvKvQNW2DCKGMUFAlR5AxG6OjbeyptyRYcH5Bga22Fnh_8UZzXBDNb-GP0EcCaMrsqy0XbvMjUUX1x2z93kPYFURWxu94d6q7M39yEtt9bM2msQ2eW_wMyTY5xCVMGHUxiOKzP_DE33RBV8yrq3qmsbebWskX7Q2BI')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-4">
+<div class="flex gap-2 mb-2">
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">VFX</span>
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Sci-Fi</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1 group-hover:text-primary transition-colors">The Monolith</h2>
+<div class="flex items-center gap-2">
+<img alt="Creator Avatar" class="w-5 h-5 rounded-full object-cover grayscale opacity-80" data-alt="A small circular avatar of a VFX artist, illuminated by the glow of monitors in a dark studio setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuChPDo0xZMpixQjMZPyvNk3xO8EPmeS5a864rQ24wJTcVV570BOXzCs-h7oNfKYLBg9yJiZmpDZK2ggMw9vVIWPRD3KHQtFcT4m9qUXIcxZXF3EGKTh2rHXfIQK0Z4Jw61rB_guCvj0_P2MCUXaNT4hzSblK5SOJmy1l1K15TTWAOMQkMVE5dqZRAuCPk0ek5ilIn8spdYdy2Q1aJmAhAJBHBAdVGvGEXznzwwOA2YnfH-jVVbNx0EGizOZnGxVIfy2zfybaZlpJlvN"/>
+<span class="font-body-md text-body-md text-on-surface-variant text-sm">by Render Studio Inc.</span>
+</div>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between bg-surface-container">
+<div class="mb-4">
+<div class="flex justify-between font-body-md text-body-md text-sm mb-2">
+<span class="text-on-surface-variant">Raised: <strong class="text-primary">$1.2M</strong></span>
+<span class="text-on-surface-variant">Goal: $1M</span>
+</div>
+<!-- 100% Filled Gradient Bar -->
+<div class="w-full h-[4px] bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary-container to-primary rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 3: Just started -->
+<article class="group bg-surface-container/80 backdrop-blur-[20px] border border-white/10 rounded-xl overflow-hidden flex flex-col hover:border-white/20 transition-all duration-300 relative cursor-pointer" onclick="window.location.href='campaigndetail.html'">
+<div class="relative w-full aspect-[4/5] overflow-hidden">
+<div class="absolute top-3 right-3 z-10 bg-surface-container-high/90 backdrop-blur-md border border-white/10 rounded px-2 py-1 flex items-center gap-1 shadow-lg">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">schedule</span>
+<span class="font-label-caps text-label-caps text-on-surface">45 Days Left</span>
+</div>
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700 grayscale" data-alt="A documentary film still serving as a poster. A close-up, black and white portrait of an elderly musician with deep wrinkles and intense eyes, holding a worn brass instrument. The lighting is harsh and dramatic, emphasizing texture and emotion. The overall look is raw, authentic, and highly professional, fitting for a serious documentary project." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDlBWDhEXp34WkIGhxXwqZvpaL2eDXuEOvWt6sG2i2sSMerd5gA6xcWupFwnEycP-OCokQn7XufI6_3ItFkOWAkwj6bYubm99OLhoGhrntTC6m1Qf5GSAkMSUNEgmGAWZLy1fF_u8AshHntqNfsY4nYupvDseEVo0WDx1937f8KG412IlFdo8oPjIeuPFXGfaBJI7nSSlEaPYkIdniaSfT5qtuKMIGwP30UzTkOjEUVwiJRV58czvOghMz5D0GrlXmtsW6uARDaoH0z')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-4">
+<div class="flex gap-2 mb-2">
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Documentary</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1 group-hover:text-primary transition-colors">Brass &amp; Bone</h2>
+<div class="flex items-center gap-2">
+<img alt="Creator Avatar" class="w-5 h-5 rounded-full object-cover grayscale opacity-80" data-alt="A small circular avatar of a documentary filmmaker, wearing a beanie, holding a camera in a rough urban environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJAlRg-bZibRMJHJIH4AVYAiY_luTAXPsJWUiibwKHhAVwlbGvpXCLoFGjvaNbrOTCpJvZj3ZPP_pjWlgPvX_RJ9yyRXqOa-9-lA0_XFRpK9m87XpuRLayZHwhLrHYcXBBty9C4HE5oCrT53wsy4AwQCLEQyDbt4YtHkal2WDXY025TgdT15umZuHV-MQuL61XORrFhmuRzD8LE2V28qhK2ptiLPV-OWEbTXrELamDHTObdNDirqVhH444Oig6Itv91t2BBS8HvJT9"/>
+<span class="font-body-md text-body-md text-on-surface-variant text-sm">by Elena Rostova</span>
+</div>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between bg-surface-container">
+<div class="mb-4">
+<div class="flex justify-between font-body-md text-body-md text-sm mb-2">
+<span class="text-on-surface-variant">Raised: <strong class="text-on-surface">$5,000</strong></span>
+<span class="text-on-surface-variant">Goal: $80k</span>
+</div>
+<div class="w-full h-[4px] bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 8%;"></div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 4: High progress -->
+<article class="group bg-surface-container/80 backdrop-blur-[20px] border border-white/10 rounded-xl overflow-hidden flex flex-col hover:border-white/20 transition-all duration-300 relative cursor-pointer" onclick="window.location.href='campaigndetail.html'">
+<div class="relative w-full aspect-[4/5] overflow-hidden">
+<div class="absolute top-3 right-3 z-10 bg-surface-container-high/90 backdrop-blur-md border border-white/10 rounded px-2 py-1 flex items-center gap-1 shadow-lg">
+<span class="material-symbols-outlined text-[14px] text-error" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-label-caps text-label-caps text-on-surface">2 Days Left</span>
+</div>
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A sweeping, wide-angle cinematic shot of a vintage car speeding down a desert highway at dusk. The sky is a gradient of deep orange to dark purple. The image is saturated, stylized, and evokes a sense of high-octane action and classic cinema. Rendered with the visual fidelity of a high-budget feature film." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB6mzG1FRoAN6_pxFkYjbPw7iJuYY0ZLff1UlcgP1QRONkK_l7iOIrzEPJ20bAua9UUg2MUQC4xwslpoIfTaDQaue_ZtVZtzg1_g0pHkzBvklGULlzNHwzEmWnuHMGumP4lW8MtfUxilto2m8pz3J0U5dd12ZYZeZY2S6y_2itf5e6guIO5_C2xM4bSKICGM9GLaGZsIfWBqtteg1KMuH_jAQds0EQg_5GbnebCcfRwvir6wH8z2NpDoxoqfWkCzgzbnlY_ZtrFPAfU')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-4">
+<div class="flex gap-2 mb-2">
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Feature</span>
+<span class="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">Action</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1 group-hover:text-primary transition-colors">Sundown Run</h2>
+<div class="flex items-center gap-2">
+<img alt="Creator Avatar" class="w-5 h-5 rounded-full object-cover grayscale opacity-80" data-alt="A small circular avatar of a producer, dressed in a sharp suit against a neutral dark backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuALFwaa9Ljnvxp6o0Yi999bPVUowNZqyaBShRp12qqMSjHfWV6YvBXeNjlHv_jDL9ubx9Sm5D5K6ccAS27mbp55ZE78gJ2Pbe3OooWXBalQt-hBIKxP4j0rpSImq8cpCPQCe972LCT-O8KJPKnqKW_8UTRWbLNf2TxKXWcVBxy7oBpjAu89684mmDlcZzZPDV1Np8zdDdC7XF7uoOlpUu3YM7kF0nmAV1CP6a4bi_vPzeHabZP96q0-C2SKfdigx_fhIKp6FKhmyFwB"/>
+<span class="font-body-md text-body-md text-on-surface-variant text-sm">by Apex Productions</span>
+</div>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between bg-surface-container">
+<div class="mb-4">
+<div class="flex justify-between font-body-md text-body-md text-sm mb-2">
+<span class="text-on-surface-variant">Raised: <strong class="text-on-surface">$480,000</strong></span>
+<span class="text-on-surface-variant">Goal: $500k</span>
+</div>
+<div class="w-full h-[4px] bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 96%;"></div>
+</div>
+</div>
+</div>
+</article>
+</section>
+</main>
+<!-- Footer Shared Component -->
+<footer class="w-full py-16 border-t border-white/10 bg-surface-container-lowest dark:bg-surface-container-lowest mt-auto">
+<div class="grid grid-cols-4 gap-gutter px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-4 md:col-span-1 mb-8 md:mb-0">
+<a href="index.html" class="font-headline-sm text-headline-sm text-primary mb-4 block">CineVentures</a>
+<p class="font-body-md text-body-md text-on-surface-variant">© 2024 CineVentures. The Auteur Professional standard.</p>
+</div>
+<div class="col-span-4 md:col-span-3 flex flex-wrap gap-8 justify-start md:justify-end">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Industry Terms</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="crowdfunding.html">Film Fund</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="talentdiscovery.html">Talent Network</a>
+</div>
+</div>
+</footer>
+</body></html>

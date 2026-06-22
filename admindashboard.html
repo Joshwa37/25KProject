@@ -1,0 +1,867 @@
+<!doctype html>
+
+<html class="dark" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>High-Level Admin Dashboard - Creator Studio</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Montserrat:wght@600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-container": "#1e2024",
+              "on-error": "#690005",
+              "tertiary-container": "#a4b4cd",
+              "secondary-fixed": "#d8e2ff",
+              primary: "#f2ca50",
+              surface: "#111317",
+              "surface-variant": "#333539",
+              "tertiary-fixed-dim": "#b7c8e1",
+              "surface-tint": "#e9c349",
+              "inverse-surface": "#e2e2e8",
+              "on-secondary-container": "#00285c",
+              "on-secondary": "#002e69",
+              "surface-container-highest": "#333539",
+              "on-primary-fixed-variant": "#574500",
+              "on-tertiary": "#213145",
+              "on-tertiary-fixed": "#0b1c30",
+              error: "#ffb4ab",
+              "on-secondary-fixed": "#001a41",
+              "inverse-on-surface": "#2f3035",
+              "surface-container-high": "#282a2e",
+              "primary-fixed-dim": "#e9c349",
+              tertiary: "#bfd0ea",
+              "surface-dim": "#111317",
+              "outline-variant": "#4d4635",
+              "tertiary-fixed": "#d3e4fe",
+              "on-tertiary-container": "#36465b",
+              "error-container": "#93000a",
+              "on-primary-container": "#554300",
+              "primary-fixed": "#ffe088",
+              "surface-bright": "#37393e",
+              background: "#111317",
+              "on-primary-fixed": "#241a00",
+              secondary: "#adc6ff",
+              "on-secondary-fixed-variant": "#004493",
+              "on-primary": "#3c2f00",
+              outline: "#99907c",
+              "on-surface": "#e2e2e8",
+              "on-surface-variant": "#d0c5af",
+              "on-background": "#e2e2e8",
+              "secondary-container": "#4b8eff",
+              "primary-container": "#d4af37",
+              "surface-container-lowest": "#0c0e12",
+              "secondary-fixed-dim": "#adc6ff",
+              "on-tertiary-fixed-variant": "#38485d",
+              "surface-container-low": "#1a1c20",
+              "inverse-primary": "#735c00",
+              "on-error-container": "#ffdad6",
+            },
+            borderRadius: {
+              DEFAULT: "0.125rem",
+              lg: "0.25rem",
+              xl: "0.5rem",
+              full: "0.75rem",
+            },
+            spacing: {
+              gutter: "24px",
+              "container-max": "1440px",
+              "margin-mobile": "20px",
+              "margin-desktop": "64px",
+              base: "8px",
+            },
+            fontFamily: {
+              "headline-md": ["Montserrat"],
+              "body-lg": ["Inter"],
+              "body-md": ["Inter"],
+              "display-lg-mobile": ["Montserrat"],
+              "button-text": ["Inter"],
+              "headline-sm": ["Montserrat"],
+              "display-lg": ["Montserrat"],
+              "label-caps": ["JetBrains Mono"],
+            },
+            fontSize: {
+              "headline-md": [
+                "32px",
+                { lineHeight: "40px", fontWeight: "600" },
+              ],
+              "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+              "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+              "display-lg-mobile": [
+                "40px",
+                {
+                  lineHeight: "48px",
+                  letterSpacing: "-0.01em",
+                  fontWeight: "700",
+                },
+              ],
+              "button-text": [
+                "14px",
+                { lineHeight: "20px", fontWeight: "600" },
+              ],
+              "headline-sm": [
+                "24px",
+                { lineHeight: "32px", fontWeight: "600" },
+              ],
+              "display-lg": [
+                "64px",
+                {
+                  lineHeight: "72px",
+                  letterSpacing: "-0.02em",
+                  fontWeight: "700",
+                },
+              ],
+              "label-caps": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.1em",
+                  fontWeight: "500",
+                },
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Custom scrollbar for data heavy tables */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.02);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+    </style>
+  </head>
+  <body
+    class="bg-background text-on-background font-body-md text-body-md antialiased overflow-x-hidden selection:bg-primary selection:text-on-primary"
+  >
+    <!-- Shared Component: SideNavBar -->
+    <aside
+      class="bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-2xl h-screen w-64 fixed left-0 top-0 z-40 border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4"
+    >
+      <!-- Header -->
+      <a href="index.html" class="flex items-center gap-3 px-2 mb-4">
+        <div
+          class="w-10 h-10 rounded-lg overflow-hidden border border-white/10 shrink-0"
+        >
+          <img
+            class="w-full h-full object-cover"
+            data-alt="A minimalist digital logo for a high-end film production studio. Deep blacks and crisp whites form geometric shapes resembling an aperture, accented by subtle metallic gold. The lighting is soft and studio-like, projecting an aura of elite professionalism and modern auteur filmmaking."
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZdA26p2iW3r9vTt0WpC5a7Otph2iqAGIqj0608ghmmvkb2ybHKfy7P-C3ZFrkW3nXfkjOBhO2vs9lgnnsIEwFYG5jrcGrT5PjZ_SWzVKteo2U4qPbA0KsMqG41kzUeZm5raXWbzaxcEHz7aw0kE9cz51ubNzTaed8zd8m7ww2FvuQvFU4c6sGxS93Hv2zDKI16vj6WsTcp1J9eu3GB0p3164l0vPudtVtpg0tzES7rolM6Tu-tEvNwYKbh50QkovxLY8-8wmZ9rMz"
+          />
+        </div>
+        <div class="flex flex-col">
+          <span
+            class="font-headline-sm text-headline-sm text-primary leading-tight"
+            >Creator Studio</span
+          >
+          <span
+            class="font-label-caps text-label-caps text-on-surface-variant leading-tight mt-1"
+            >Auteur Mode</span
+          >
+        </div>
+      </a>
+      <!-- CTA -->
+      <a href="registration.html#register"
+        class="w-full py-3 px-4 bg-primary text-on-primary font-button-text text-button-text rounded flex items-center justify-center gap-2 hover:bg-primary-container transition-colors duration-200"
+      >
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        New Campaign
+      </a>
+      <!-- Navigation Links -->
+      <nav class="flex flex-col gap-1 mt-4 flex-1">
+        <!-- Active Tab: Dashboard -->
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary bg-primary/10 border-r-2 border-primary cursor-pointer transition-all"
+          href="admindashboard.html"
+        >
+          <span
+            class="material-symbols-outlined"
+            style="font-variation-settings: &quot;FILL&quot; 1"
+            >dashboard</span
+          >
+          <span class="font-label-caps text-label-caps">Dashboard</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="portfolio.html"
+        >
+          <span class="material-symbols-outlined">person_search</span>
+          <span class="font-label-caps text-label-caps">Portfolio</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="#"
+        >
+          <span class="material-symbols-outlined">monitoring</span>
+          <span class="font-label-caps text-label-caps">Analytics</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="crowdfunding.html"
+        >
+          <span class="material-symbols-outlined">movie_filter</span>
+          <span class="font-label-caps text-label-caps">Campaigns</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="#"
+        >
+          <span class="material-symbols-outlined">payments</span>
+          <span class="font-label-caps text-label-caps">Investors</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="premiummembership.html"
+        >
+          <span class="material-symbols-outlined">settings</span>
+          <span class="font-label-caps text-label-caps">Settings</span>
+        </a>
+      </nav>
+      <!-- Footer Links -->
+      <div class="flex flex-col gap-1 mt-auto pt-4 border-t border-white/5">
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          href="#"
+        >
+          <span class="material-symbols-outlined">help_center</span>
+          <span class="font-label-caps text-label-caps">Support</span>
+        </a>
+        <a
+          class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-error transition-colors cursor-pointer"
+          href="index.html"
+        >
+          <span class="material-symbols-outlined">logout</span>
+          <span class="font-label-caps text-label-caps">Logout</span>
+        </a>
+      </div>
+    </aside>
+    <!-- Main Canvas -->
+    <main
+      class="ml-64 flex-1 min-h-screen p-margin-desktop flex flex-col gap-gutter max-w-[1600px] mx-auto"
+    >
+      <!-- Header Section -->
+      <header
+        class="flex justify-between items-end pb-6 border-b border-white/10"
+      >
+        <div>
+          <h1 class="font-headline-md text-headline-md text-on-surface">
+            Platform Overview
+          </h1>
+          <p class="font-body-md text-body-md text-on-surface-variant mt-2">
+            Real-time system diagnostics and institutional metrics.
+          </p>
+        </div>
+        <div class="flex items-center gap-4">
+          <span
+            class="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant"
+          >
+            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            System Nominal
+          </span>
+          <span
+            class="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-2 px-4 rounded border border-white/5"
+          >
+            Last Updated: Just now
+          </span>
+        </div>
+      </header>
+      <!-- Module 4: Platform Analytics (KPI Bento Grid) -->
+      <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <!-- DAU Card -->
+        <div
+          class="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group"
+        >
+          <div
+            class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          ></div>
+          <div class="flex justify-between items-start mb-4 relative z-10">
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant"
+              >Daily Active Users</span
+            >
+            <span class="material-symbols-outlined text-primary/80"
+              >groups</span
+            >
+          </div>
+          <div class="relative z-10 flex items-baseline gap-3">
+            <span class="font-headline-md text-headline-md text-on-surface"
+              >14,289</span
+            >
+            <span
+              class="font-label-caps text-label-caps text-[#8ab4f8] flex items-center"
+            >
+              <span class="material-symbols-outlined text-[14px]"
+                >trending_up</span
+              >
+              +12.4%
+            </span>
+          </div>
+        </div>
+        <!-- Churn Card -->
+        <div
+          class="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group"
+        >
+          <div
+            class="absolute inset-0 bg-gradient-to-br from-error/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          ></div>
+          <div class="flex justify-between items-start mb-4 relative z-10">
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant"
+              >Monthly Churn Rate</span
+            >
+            <span class="material-symbols-outlined text-on-surface-variant"
+              >person_remove</span
+            >
+          </div>
+          <div class="relative z-10 flex items-baseline gap-3">
+            <span class="font-headline-md text-headline-md text-on-surface"
+              >1.2%</span
+            >
+            <span
+              class="font-label-caps text-label-caps text-[#8ab4f8] flex items-center"
+            >
+              <span class="material-symbols-outlined text-[14px]"
+                >trending_down</span
+              >
+              -0.3%
+            </span>
+          </div>
+        </div>
+        <!-- Conversion Card -->
+        <div
+          class="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group"
+        >
+          <div
+            class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          ></div>
+          <div class="flex justify-between items-start mb-4 relative z-10">
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant"
+              >Investor Conversion</span
+            >
+            <span class="material-symbols-outlined text-primary/80"
+              >filter_alt</span
+            >
+          </div>
+          <div class="relative z-10 flex items-baseline gap-3">
+            <span class="font-headline-md text-headline-md text-on-surface"
+              >8.4%</span
+            >
+            <span
+              class="font-label-caps text-label-caps text-[#8ab4f8] flex items-center"
+            >
+              <span class="material-symbols-outlined text-[14px]"
+                >trending_up</span
+              >
+              +2.1%
+            </span>
+          </div>
+        </div>
+        <!-- Volume Card -->
+        <div
+          class="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group"
+        >
+          <div
+            class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          ></div>
+          <div class="flex justify-between items-start mb-4 relative z-10">
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant"
+              >30D Transaction Vol.</span
+            >
+            <span class="material-symbols-outlined text-primary/80"
+              >account_balance</span
+            >
+          </div>
+          <div class="relative z-10 flex items-baseline gap-3">
+            <span class="font-headline-md text-headline-md text-on-surface"
+              >$4.2M</span
+            >
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant flex items-center"
+            >
+              Flat
+            </span>
+          </div>
+        </div>
+      </section>
+      <!-- Middle Row: Charts & Queues -->
+      <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <!-- Module 3: Transaction Monitoring (Chart area) -->
+        <div
+          class="xl:col-span-2 bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col"
+        >
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">
+              Global Deal Flow
+            </h2>
+            <div class="flex gap-2">
+              <button
+                class="px-3 py-1 bg-surface border border-white/10 rounded font-label-caps text-label-caps text-on-surface hover:text-primary transition-colors"
+              >
+                1W
+              </button>
+              <button
+                class="px-3 py-1 bg-primary/20 border border-primary/50 rounded font-label-caps text-label-caps text-primary transition-colors"
+              >
+                1M
+              </button>
+              <button
+                class="px-3 py-1 bg-surface border border-white/10 rounded font-label-caps text-label-caps text-on-surface hover:text-primary transition-colors"
+              >
+                1Y
+              </button>
+            </div>
+          </div>
+          <!-- Abstract Chart Placeholder using subtle gradients and lines to fit the Auteur Professional aesthetic -->
+          <div
+            class="flex-1 min-h-[300px] relative border-b border-l border-white/10 flex items-end pt-4 pb-1 pl-1"
+          >
+            <!-- Y Axis Labels -->
+            <div
+              class="absolute -left-10 top-0 bottom-0 flex flex-col justify-between text-on-surface-variant font-label-caps text-label-caps py-2 text-right w-8"
+            >
+              <span>$5M</span>
+              <span>$4M</span>
+              <span>$3M</span>
+              <span>$2M</span>
+              <span>$1M</span>
+              <span>0</span>
+            </div>
+            <!-- Chart Background Grid -->
+            <div
+              class="absolute inset-0 border-t border-white/5 top-[20%]"
+            ></div>
+            <div
+              class="absolute inset-0 border-t border-white/5 top-[40%]"
+            ></div>
+            <div
+              class="absolute inset-0 border-t border-white/5 top-[60%]"
+            ></div>
+            <div
+              class="absolute inset-0 border-t border-white/5 top-[80%]"
+            ></div>
+            <!-- Abstract Data Representation (Bars for volume) -->
+            <div
+              class="w-full flex justify-between items-end h-full px-4 gap-2 relative z-10"
+            >
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[30%] relative group"
+              >
+                <div
+                  class="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 rounded border border-white/10 font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  $1.5M
+                </div>
+              </div>
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[45%]"
+              ></div>
+              <div
+                class="w-full bg-primary/40 hover:bg-primary/60 transition-colors rounded-t-sm h-[20%] border-t border-primary"
+              ></div>
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[60%]"
+              ></div>
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[55%]"
+              ></div>
+              <div
+                class="w-full bg-primary/60 hover:bg-primary/80 transition-colors rounded-t-sm h-[85%] border-t border-primary relative group"
+              >
+                <div
+                  class="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 rounded border border-white/10 font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity text-primary"
+                >
+                  $4.2M
+                </div>
+              </div>
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[70%]"
+              ></div>
+              <div
+                class="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[40%]"
+              ></div>
+            </div>
+          </div>
+          <!-- X Axis Labels -->
+          <div
+            class="flex justify-between text-on-surface-variant font-label-caps text-label-caps mt-3 pl-2"
+          >
+            <span>W1</span>
+            <span>W2</span>
+            <span>W3</span>
+            <span>W4</span>
+          </div>
+        </div>
+        <!-- Module 2: Campaign Moderation Queue -->
+        <div
+          class="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col"
+        >
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">
+              Moderation Queue
+            </h2>
+            <span
+              class="font-label-caps text-label-caps text-on-surface-variant bg-surface px-2 py-1 rounded border border-white/10"
+              >3 Pending</span
+            >
+          </div>
+          <div class="flex flex-col gap-4 flex-1 overflow-y-auto pr-2">
+            <!-- Queue Item 1 -->
+            <div
+              class="p-4 rounded-lg bg-surface border border-white/5 hover:border-white/20 transition-colors group cursor-pointer"
+            >
+              <div class="flex justify-between items-start mb-2">
+                <span
+                  class="font-button-text text-button-text text-on-surface group-hover:text-primary transition-colors"
+                  >Neon Genesis Pitch</span
+                >
+                <span
+                  class="font-label-caps text-label-caps text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20"
+                  >Review</span
+                >
+              </div>
+              <p
+                class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2 mb-3"
+              >
+                Sci-fi short film requiring $250k initial seed. Attached talent
+                includes notable indie directors.
+              </p>
+              <div
+                class="flex justify-between items-center text-xs text-on-surface-variant"
+              >
+                <span class="font-label-caps">By: Studio 42</span>
+                <span class="font-label-caps">2h ago</span>
+              </div>
+            </div>
+            <!-- Queue Item 2 -->
+            <div
+              class="p-4 rounded-lg bg-surface border border-white/5 hover:border-white/20 transition-colors group cursor-pointer"
+            >
+              <div class="flex justify-between items-start mb-2">
+                <span
+                  class="font-button-text text-button-text text-on-surface group-hover:text-primary transition-colors"
+                  >The Last Auteur</span
+                >
+                <span
+                  class="font-label-caps text-label-caps text-[#8ab4f8] bg-[#8ab4f8]/10 px-2 py-0.5 rounded border border-[#8ab4f8]/20"
+                  >KYC Verify</span
+                >
+              </div>
+              <p
+                class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2 mb-3"
+              >
+                Documentary feature. Flagged for secondary identity verification
+                on lead producer.
+              </p>
+              <div
+                class="flex justify-between items-center text-xs text-on-surface-variant"
+              >
+                <span class="font-label-caps">By: E. Vance</span>
+                <span class="font-label-caps">5h ago</span>
+              </div>
+            </div>
+            <!-- Queue Item 3 -->
+            <div
+              class="p-4 rounded-lg bg-surface border border-white/5 hover:border-white/20 transition-colors group cursor-pointer opacity-70"
+            >
+              <div class="flex justify-between items-start mb-2">
+                <span
+                  class="font-button-text text-button-text text-on-surface group-hover:text-primary transition-colors"
+                  >Midnight Sun</span
+                >
+                <span
+                  class="font-label-caps text-label-caps text-on-surface-variant bg-white/5 px-2 py-0.5 rounded border border-white/10"
+                  >Draft</span
+                >
+              </div>
+              <p
+                class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2 mb-3"
+              >
+                Incomplete financials submitted. Awaiting user update.
+              </p>
+              <div
+                class="flex justify-between items-center text-xs text-on-surface-variant"
+              >
+                <span class="font-label-caps">By: Nordic Films</span>
+                <span class="font-label-caps">1d ago</span>
+              </div>
+            </div>
+          </div>
+          <button
+            class="mt-4 w-full py-2 bg-transparent border border-white/10 text-on-surface font-button-text text-button-text rounded hover:bg-white/5 transition-colors"
+          >
+            View All Queue
+          </button>
+        </div>
+      </section>
+      <!-- Module 1: User Management Table -->
+      <section
+        class="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col"
+      >
+        <div
+          class="p-6 border-b border-white/10 flex justify-between items-center bg-surface-container/20"
+        >
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">
+            Institutional Access Registry
+          </h2>
+          <div class="relative">
+            <span
+              class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]"
+              >search</span
+            >
+            <input
+              class="bg-surface border border-white/10 rounded pl-10 pr-4 py-2 text-sm font-body-md text-on-surface focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 w-64 transition-all"
+              placeholder="Search entity or hash..."
+              type="text"
+            />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface/50 border-b border-white/10">
+                <th
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap"
+                >
+                  Entity Name
+                </th>
+                <th
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap"
+                >
+                  Clearance Level
+                </th>
+                <th
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap"
+                >
+                  Status
+                </th>
+                <th
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap"
+                >
+                  Total Deployed
+                </th>
+                <th
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap text-right"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody
+              class="divide-y divide-white/5 font-body-md text-body-md text-on-surface"
+            >
+              <!-- Row 1 -->
+              <tr class="hover:bg-white/[0.02] transition-colors group">
+                <td class="p-4 flex items-center gap-3">
+                  <div
+                    class="w-8 h-8 rounded-full overflow-hidden border border-white/10"
+                  >
+                    <img
+                      class="w-full h-full object-cover"
+                      data-alt="A moody, high-contrast portrait of a corporate executive. Lighting is cinematic, resembling a film noir aesthetic. The subject wears a sharp dark suit against a deep obsidian background, conveying power and institutional trust in a venture capital context."
+                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbsXSYbbtK7ikIR9Tl5fVLM_81ZZAENZIByTvCAc4RT-b8-jdf35jRdJ_vjIVXq_b-_uJLSwPquUuBXQ5waS4lMQYoWWYxvuBN_jJ2dMlM7tg0IEnb-gz1KoBMlp3MUCZhzijmS7mvoqEZaOqyEngKmAgjG1kF0Uf5AAbWMj6cXzDaSh5lc4xtkrQExG5m7bmDcM4PCYf1NXbLXjecZE1VTeI4W8P4LAoSm3mQKoS3i6h5DkVX9pxtRb9TMDGb5SPEubzrL330vxmh"
+                    />
+                  </div>
+                  <span
+                    class="font-semibold group-hover:text-primary transition-colors"
+                    >Vanguard Media Capital</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span
+                    class="font-label-caps text-label-caps text-[#8ab4f8] border border-[#8ab4f8]/20 px-2 py-1 rounded bg-[#8ab4f8]/5"
+                    >Tier 1 Institutional</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span class="flex items-center gap-1.5 text-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    Active
+                  </span>
+                </td>
+                <td class="p-4 font-label-caps text-label-caps">$12,450,000</td>
+                <td class="p-4 text-right">
+                  <button
+                    class="text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[20px]"
+                      >more_vert</span
+                    >
+                  </button>
+                </td>
+              </tr>
+              <!-- Row 2 -->
+              <tr class="hover:bg-white/[0.02] transition-colors group">
+                <td class="p-4 flex items-center gap-3">
+                  <div
+                    class="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-surface flex items-center justify-center font-label-caps text-label-caps text-on-surface-variant"
+                  >
+                    AS
+                  </div>
+                  <span
+                    class="font-semibold group-hover:text-primary transition-colors"
+                    >Auteur Syndicate LLC</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span
+                    class="font-label-caps text-label-caps text-on-surface-variant border border-white/10 px-2 py-1 rounded bg-white/5"
+                    >Tier 2 Accredited</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span class="flex items-center gap-1.5 text-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    Active
+                  </span>
+                </td>
+                <td class="p-4 font-label-caps text-label-caps">$2,100,000</td>
+                <td class="p-4 text-right">
+                  <button
+                    class="text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[20px]"
+                      >more_vert</span
+                    >
+                  </button>
+                </td>
+              </tr>
+              <!-- Row 3 -->
+              <tr class="hover:bg-white/[0.02] transition-colors group cursor-pointer" onclick="window.location.href='talentprofile.html'">
+                <td class="p-4 flex items-center gap-3">
+                  <div
+                    class="w-8 h-8 rounded-full overflow-hidden border border-white/10"
+                  >
+                    <img
+                      class="w-full h-full object-cover"
+                      data-alt="A cinematic portrait of a creative director in a dimly lit editing suite. The glow of monitors reflects off their glasses. The overall color palette is deep charcoal and cool electric blues, capturing the modern, high-tech filmmaking environment."
+                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsGPgDOzS09k4ZQigLyb4PrnQ4wEAbM1s0Q2AzTCWnFCVQ0uFRjpiXFXiIgbvuTBALcIIrfx8Gz7TfG5e1xaBijVncZIF0FC0pnn7t6z2hpXpxyXvRJihx9cTZTyivv1x0VWZxV3Zsg8L2Pbvslj6wF6BSqQxBFoJYR_hd3-gXuXvw5MaEGml2SLUB37TWgGanBTYuA3JPUNzGnUIIqpRSUXsDaFPmZk-Y4o_CLQSG2AMoSn_eLSn6VSSizQEPKXtJmOACDBDEpe8v"
+                    />
+                  </div>
+                  <span
+                    class="font-semibold group-hover:text-primary transition-colors"
+                    >Elena Rostova</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span
+                    class="font-label-caps text-label-caps text-primary border border-primary/20 px-2 py-1 rounded bg-primary/5"
+                    >Creator / Lead</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span
+                    class="flex items-center gap-1.5 text-sm text-on-surface-variant"
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-on-surface-variant"
+                    ></span>
+                    Inactive (30d)
+                  </span>
+                </td>
+                <td
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant"
+                >
+                  --
+                </td>
+                <td class="p-4 text-right">
+                  <button
+                    class="text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[20px]"
+                      >more_vert</span
+                    >
+                  </button>
+                </td>
+              </tr>
+              <!-- Row 4 -->
+              <tr class="hover:bg-white/[0.02] transition-colors group">
+                <td class="p-4 flex items-center gap-3">
+                  <div
+                    class="w-8 h-8 rounded-full overflow-hidden border border-error/20 bg-error/5 flex items-center justify-center"
+                  >
+                    <span
+                      class="material-symbols-outlined text-error text-[16px]"
+                      >warning</span
+                    >
+                  </div>
+                  <span
+                    class="font-semibold text-error group-hover:text-error/80 transition-colors"
+                    >Unknown Entity 0x8F2...</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span
+                    class="font-label-caps text-label-caps text-error border border-error/20 px-2 py-1 rounded bg-error/5"
+                    >Unverified</span
+                  >
+                </td>
+                <td class="p-4">
+                  <span class="flex items-center gap-1.5 text-sm text-error">
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"
+                    ></span>
+                    Suspended
+                  </span>
+                </td>
+                <td
+                  class="p-4 font-label-caps text-label-caps text-on-surface-variant"
+                >
+                  --
+                </td>
+                <td class="p-4 text-right">
+                  <button
+                    class="text-on-surface-variant hover:text-error transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[20px]"
+                      >policy</span
+                    >
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div
+          class="p-4 border-t border-white/10 flex justify-center bg-surface-container/20"
+        >
+          <button
+            class="font-button-text text-button-text text-on-surface-variant hover:text-primary transition-colors flex items-center gap-2"
+          >
+            Load More Records
+            <span class="material-symbols-outlined text-[16px]"
+              >expand_more</span
+            >
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

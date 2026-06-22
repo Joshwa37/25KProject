@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - Auteur Professional</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "button-text": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(28, 31, 38, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .hero-overlay {
+            background: linear-gradient(to bottom, rgba(17, 19, 23, 0.2) 0%, rgba(17, 19, 23, 1) 100%);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:bg-primary selection:text-on-primary">
+<!-- TopNavBar -->
+<nav class="bg-surface/80 dark:bg-surface/80 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10 flat no shadows">
+<div class="flex justify-between items-center px-margin-desktop h-20 w-full max-w-container-max mx-auto md:px-margin-desktop px-margin-mobile">
+<!-- Brand -->
+<a href="index.html" class="flex items-center">
+<span class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">CineVentures</span>
+</a>
+<!-- Navigation Links (Desktop) -->
+<div class="hidden md:flex space-x-8">
+<a class="text-on-surface-variant hover:text-primary transition-all duration-200 font-body-md text-body-md" href="crowdfunding.html">Discover</a>
+<a class="text-on-surface-variant hover:text-primary transition-all duration-200 font-body-md text-body-md" href="talentdiscovery.html">Talent</a>
+<a class="text-on-surface-variant hover:text-primary transition-all duration-200 font-body-md text-body-md" href="crowdfunding.html">Ventures</a>
+<a class="text-on-surface-variant hover:text-primary transition-all duration-200 font-body-md text-body-md" href="creatordashboard.html">Studio</a>
+</div>
+<!-- Actions -->
+<div class="flex items-center space-x-4">
+<a class="hidden md:block text-on-surface-variant hover:text-primary transition-colors font-button-text text-button-text px-4 py-2" href="registration.html">Sign In</a>
+<a class="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-6 py-2.5 rounded" href="registration.html#register">Start Project</a>
+</div>
+</div>
+</nav>
+<main class="pt-20">
+<!-- Hero Section -->
+<section class="relative h-[921px] min-h-[600px] flex items-center justify-center overflow-hidden px-margin-mobile md:px-margin-desktop">
+<div class="absolute inset-0 w-full h-full">
+<img class="object-cover w-full h-full opacity-60" data-alt="A cinematic, wide-angle shot of a film set at dusk. A glowing clapperboard rests in the foreground against blurred out camera rigs and silhouette of a director pointing. The lighting is moody and dramatic, characterized by deep shadow and vibrant, warm golden-hour rim lights against a cool, deep blue background. The aesthetic is high-end, professional, and evocative of elite film production." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDi0cpCCJ3bRYcPBq_XPnqWu6J9Gz2rKokz3OK_fZqvAVXOj-aqkCpzqWQpH_wAau__Wz1TqCEM6JOjF3aBaLRKT9nmYaNGdMQvD96x3Fx-w79HDzC37CTV9EMEcBlWE89oYmrCUB_I5IluXtbbqSrzxvnayqWb8Qv7J_NcvxFDV7WqeFYM-GoGQ0GnCVx6_oreiOpF7uEXakpTLmU0aSTMryeKIUrssdqmZTDDqz4y1-x9vfYbUF16kQzTSI1IZo1ImXgv3NsWTqe8"/>
+<div class="absolute inset-0 hero-overlay"></div>
+</div>
+<div class="relative z-10 max-w-container-max w-full mx-auto text-center flex flex-col items-center gap-6 mt-16">
+<h1 class="font-display-lg-mobile text-display-lg-mobile md:font-display-lg md:text-display-lg text-on-surface max-w-4xl tracking-tight">
+                    Where Cinematic Vision Meets <span class="text-primary">Venture Capital</span>.
+                </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
+                    The elite ecosystem for Auteur professionals. Discover transcendent talent or secure funding for your next masterpiece.
+                </p>
+<div class="flex flex-col sm:flex-row gap-4 mt-8">
+<a href="crowdfunding.html" class="bg-primary text-[#0F1115] hover:bg-surface-tint transition-colors duration-200 font-button-text text-button-text px-8 py-4 rounded min-w-[200px] inline-flex items-center justify-center">Fund Projects</a>
+<a href="talentdiscovery.html" class="bg-transparent border border-white/20 text-on-surface hover:border-primary hover:text-primary transition-colors duration-200 font-button-text text-button-text px-8 py-4 rounded min-w-[200px] inline-flex items-center justify-center">Discover Talent</a>
+</div>
+</div>
+</section>
+<!-- Featured Talent Section -->
+<section class="py-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<div class="flex justify-between items-end mb-12 border-b border-white/10 pb-6">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Featured Talent</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">The architects of tomorrow's cinema.</p>
+</div>
+<button class="hidden md:flex items-center text-primary font-button-text text-button-text hover:text-surface-tint transition-colors">
+                    View Roster <span class="material-symbols-outlined ml-2 text-[20px]">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Talent Card 1 -->
+<div class="group relative h-[400px] rounded overflow-hidden cursor-pointer" onclick="window.location.href='talentprofile.html'">
+<img class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80" data-alt="A moody, high-contrast portrait of a film director on set. They are framed against a blurred, dark background illuminated by a single, sharp practical light. The aesthetic is gritty yet sophisticated, reflecting the intensity of modern auteur filmmaking. Focus is sharp on their determined expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRPss3ZVgt9ZRQPZwSpt0bj1_NruzaFzQYaaOosQWO04QNvCMrkapm1i_1C7g5WDeauX7s9JI6AwT3USyPZ6hmNoCaNFwWY2shwMpr6DLj8Z2rCg4n4YQSHudC0q78YfFJHD6aOzg76kUxcfmsqIZqREGI3nyfocWoL427OH4-1KD_gSYXagGScrN_2BL50pgd2oteOMe9EG4nhj7bu7NH2dYzTsp_Jjfxwllxol5mlpLwB7umiYMSuh9maUoGJI_B130MEJtWhqC1"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-6 glass-panel border-x-0 border-b-0 border-t">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-primary/10 text-primary font-label-caps text-label-caps px-2 py-1 rounded">Director</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Elias Thorne</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mt-1 truncate">Visionary behind 'Neon Ashes'</p>
+</div>
+</div>
+<!-- Talent Card 2 -->
+<div class="group relative h-[400px] rounded overflow-hidden cursor-pointer" onclick="window.location.href='talentprofile.html'">
+<img class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80" data-alt="A cinematic, low-light shot of a cinematographer adjusting a massive cinema lens. The lighting features deep shadows and cool blue tones, highlighting the metallic precision of the camera gear. The style is raw, technical, and highly professional, typical of high-end commercial production." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSZ01mP_dj8kRq9eNqwRkPhc0HBjy2DBgEPqRjMrtjorEpObIUnWHZN94q_Vz-6HkkGjpywf0aoe5jmHiPc3FRa2uzkK0yHuNOld1Qq72nO5IfylyHYYODTL3ryOSDe7DHhm0pydntNa1A_4GIB-b4dFgfv4c4QG9SGgxq6_HIiqH4Omjvk0u4_cqro4ZBlZylxJaERN_P2p2vhgiCUTWwJJzBH4xt6ifnBY-pDkdahoCdBH5_adnbPELJCNX5oFGlG2hmVaGcPH1W"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-6 glass-panel border-x-0 border-b-0 border-t">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-secondary/10 text-secondary font-label-caps text-label-caps px-2 py-1 rounded">Cinematographer</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Aria Vance</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mt-1 truncate">Master of Light &amp; Shadow</p>
+</div>
+</div>
+<!-- Talent Card 3 -->
+<div class="group relative h-[400px] rounded overflow-hidden cursor-pointer hidden md:block" onclick="window.location.href='talentprofile.html'">
+<img class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80" data-alt="An intense, atmospheric portrait of a lead actor in dramatic lighting. The background is a wash of dark, muted colors, drawing all focus to the emotional depth in their eyes. The aesthetic is premium, moody, and highly detailed, resembling a sophisticated film still." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0BAMyXNPFFupyNQ8ipdHKJ-hcBIdPHepnZbeOW6QkiFgpwuJ10nTjscmlwxd4CufwMz8V-2p-M2srhS_l0JSW3IrVvJhS4rUrwhJpMsvs9zdaMoU5UrASTN5dbDkyvPTHG20ybhksbtEhnLwB7FFld6Rcb5pcowYBFFycvl3WwGVisJK6-v8akvMRJQI2C9nKj31MCxiWsJSsx8irIfDSF-rCx-b3geND4gc74oH2ZYZCog3ulDk8Yquxwp6VCWeL221_jELzwmr-"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-6 glass-panel border-x-0 border-b-0 border-t">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-tertiary/10 text-tertiary font-label-caps text-label-caps px-2 py-1 rounded">Lead Actor</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Julian Cross</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mt-1 truncate">Award-winning Performer</p>
+</div>
+</div>
+<!-- Talent Card 4 -->
+<div class="group relative h-[400px] rounded overflow-hidden cursor-pointer hidden lg:block" onclick="window.location.href='talentprofile.html'">
+<img class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80" data-alt="A focused shot of an editor working in a dimly lit grading suite. Multiple high-resolution monitors display vibrant color scopes and film timelines, casting a technical, multicolored glow on their face. The mood is meticulous and concentrated, reflecting high-end post-production workflows." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhHC5ztze7CP5Sy_gRaN5PMMDBH632Lcj9vp6k_O4G3svUaATGnxApKFs6sh-3IawCuhf4Zi7RVDBemUhlO085DsziC1WgNGVVCYzU1MmpJcR1xXba1CeXU8Gv3oWyaPIdztbEifAcnj62rMdfckwobz06bsslcnzMwfqMS6UJRcxdEyLj7pQpx2LokFEatOjDmJ5p4NuRgcXv72KcejAY-f4dMhUYp2kZaS501HwGpbyxwi2PctoVCm3t_Uz8uTh2OpQIairkuCkF"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-6 glass-panel border-x-0 border-b-0 border-t">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-surface-variant text-on-surface font-label-caps text-label-caps px-2 py-1 rounded">Editor</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Samira Lin</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mt-1 truncate">Narrative Sculptor</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Featured Campaigns -->
+<section class="py-24 bg-surface-container-low px-margin-mobile md:px-margin-desktop">
+<div class="max-w-container-max mx-auto">
+<div class="flex justify-between items-end mb-12 border-b border-white/10 pb-6">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Active Ventures</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">High-potential projects seeking institutional and independent backing.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+<!-- Campaign 1 -->
+<div class="glass-panel rounded overflow-hidden flex flex-col">
+<div class="h-48 relative overflow-hidden">
+<img class="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" data-alt="A sweeping, dystopian landscape concept art piece. A solitary figure stands before a massive, crumbling monolithic structure under a bruised, turbulent sky. The color palette features deep greys, stark blacks, and searing neon orange highlights. The aesthetic is cinematic, vast, and sci-fi oriented." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxvFGgcKBe3FMz7IKDKhfvc5fAoHSQVY_gQZOGuftAVXxdH60_OTDNpxW9ukD4vgK9smymKcEB37QIh8kePkVOvftJMllAkAg74i1TPKRSpzwB0wJGj0tMrA0S4yOK-4OKzRUqs2lsMICeopPDmfOMI-hOPjEwWcfVMqqnniYIt4twHE33mn0t96ZgEueVcHmXhbSLYEOd1ujJ6-GtxZ9eJWsx1ogSnZChB8aSBSpz3wnOA6fPBJLWX0geuoBuqoidE-MUfoQ7Juzh"/>
+<div class="absolute top-4 right-4 bg-surface/80 backdrop-blur-md border border-white/10 px-3 py-1 rounded font-label-caps text-label-caps text-on-surface">Pre-Production</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">The Monolith Project</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">A grounded sci-fi thriller exploring consciousness in a collapsing society.</p>
+<div class="mt-auto">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-2">
+<span>$1.2M Raised</span>
+<span>Goal: $2.5M</span>
+</div>
+<div class="w-full h-1 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[48%]"></div>
+</div>
+<a href="campaigndetail.html" class="w-full mt-6 bg-transparent border border-white/20 text-on-surface hover:border-primary hover:text-primary transition-colors duration-200 font-button-text text-button-text py-3 rounded inline-flex items-center justify-center">Invest</a>
+</div>
+</div>
+</div>
+<!-- Campaign 2 -->
+<div class="glass-panel rounded overflow-hidden flex flex-col border-primary/30 relative">
+<!-- Featured Highlight -->
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-surface-tint"></div>
+<div class="h-48 relative overflow-hidden">
+<img class="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" data-alt="A warm, intimate still from an indie drama. Two characters sit in a vintage diner booth at night, illuminated by neon light bleeding through the window. The style is nostalgic, rich in grain, and deeply emotional, utilizing a specialized cinematic color grade with amber and teal dominance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQWco89B_zfQApiBnYMggFQrIMQwSsotG4yiLoc17x-mQzpUma0F6Z3V3zhQZkzEiEpzqfEx3FVYFabq51nzstZ2ffbPxtCVBH4KULGgkpV6MqfSl-MB4cLMH-sf4poO99Xhv_WFkDiTF_orXReF9ZEkfS9qQVCv-sL0hypbBZByVTTAfreXqef4kkbpOHgFp-pyUDYeUyt1lLQRjEwopwzsSiAXAYTKTqZw6GEj3z5H_y3dAY_51VCduGEKtAaDiW0tCYBInxX_PJ"/>
+<div class="absolute top-4 right-4 bg-surface/80 backdrop-blur-md border border-white/10 px-3 py-1 rounded font-label-caps text-label-caps text-primary">Funding Met</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">Midnight Diner</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">An intimate anthology of stories unfolding over a single night in a small-town diner.</p>
+<div class="mt-auto">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-2">
+<span>$850K Raised</span>
+<span>Goal: $800K</span>
+</div>
+<div class="w-full h-1 bg-surface-variant rounded-full overflow-hidden">
+<!-- Full gradient for 100% -->
+<div class="h-full bg-gradient-to-r from-secondary to-primary w-full"></div>
+</div>
+<button class="w-full mt-6 bg-surface-variant text-on-surface-variant cursor-not-allowed font-button-text text-button-text py-3 rounded" disabled="">Closed</button>
+</div>
+</div>
+</div>
+<!-- Campaign 3 -->
+<div class="glass-panel rounded overflow-hidden flex flex-col hidden lg:flex">
+<div class="h-48 relative overflow-hidden">
+<img class="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" data-alt="A gritty, high-octane action sequence still. A classic car drifts through rain-slicked city streets at night. The motion blur is palpable, and the lighting consists of harsh streetlamps and reflective neon puddles. The mood is tense, kinetic, and highly polished." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIPdvlYxe-8SHy4NiaNj-TIwplH_AWg0ILKcmXWripIO1_mzsaFIgoFqrX_y8lA7jDr9rRCBXLAiffjd_8UU2UuCqolXU3lEYgzB0kb1Lw4h7kAykP8KiEF1THf548UYuB_X0o1UF10EsKd3nK3koO8kS7w9gVSFQdQdX25DVKSQLtWJmdtiAlnzOUegjwsvQbDB1Yd6J0u5bj-LimMJBzq76josMvfm0JmKY5LVyWEqIQQJLkI-lhoabZiIy__BetC8FI_13PRPzo"/>
+<div class="absolute top-4 right-4 bg-surface/80 backdrop-blur-md border border-white/10 px-3 py-1 rounded font-label-caps text-label-caps text-on-surface">Development</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">Apex Drift</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">A high-stakes street racing drama set in the neon-drenched underbelly of Neo-Tokyo.</p>
+<div class="mt-auto">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-2">
+<span>$200K Raised</span>
+<span>Goal: $5.0M</span>
+</div>
+<div class="w-full h-1 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[4%]"></div>
+</div>
+<a href="campaigndetail.html" class="w-full mt-6 bg-transparent border border-white/20 text-on-surface hover:border-primary hover:text-primary transition-colors duration-200 font-button-text text-button-text py-3 rounded inline-flex items-center justify-center">Invest</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-lowest dark:bg-surface-container-lowest w-full py-16 border-t border-white/10 flat">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-desktop max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="col-span-1 md:col-span-1 mb-8 md:mb-0">
+<span class="font-headline-sm text-headline-sm text-primary block mb-4">CineVentures</span>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">© 2024 CineVentures. The Auteur Professional standard.</p>
+</div>
+<div class="col-span-1 md:col-span-3 flex flex-col md:flex-row gap-8 md:gap-16 justify-end">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Industry Terms</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="crowdfunding.html">Film Fund</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="talentdiscovery.html">Talent Network</a>
+</div>
+</div>
+</footer>
+</body></html>

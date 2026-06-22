@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - Talent Portfolio Management</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1;
+        }
+        
+        /* Custom Scrollbar for sleekness */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0c0e12; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333539; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4d4635; 
+        }
+    </style>
+<!-- Tailwind CSS Setup -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display-lg-mobile": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "button-text": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                        "headline-sm": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display-lg": ["64px", {"lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased overflow-x-hidden selection:bg-primary/30 selection:text-primary">
+<!-- Ambient Background Lighting for Auteur Vibe -->
+<div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
+<div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-secondary-container/5 blur-[120px] rounded-full"></div>
+<div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary-container/5 blur-[150px] rounded-full"></div>
+</div>
+<!-- SideNavBar (Shared Component) -->
+<nav class="bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-2xl h-screen w-64 fixed left-0 top-0 z-40 border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4">
+<!-- Header -->
+<div class="px-4 mb-8 flex flex-col gap-2">
+<a href="index.html" class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 rounded-full overflow-hidden border border-white/10 shrink-0">
+<img alt="Creator Studio Logo" class="w-full h-full object-cover" data-alt="A sophisticated, minimalist abstract logo for a cinematic creator studio, featuring deep obsidian tones and a subtle geometric glint of gold, symbolizing high-end film production and venture capital synergy." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGI1iuXDXr3hDyVbCsXtpK3r84JZihbmoYczHHwAPlhmS-1gzEYMlE4tHxi-M-TMkJ_bQuRmS4c43sEo3VOa1wXIXHjLPY6IiytpwO3wdqwBGofgL2IwBj7syPKk_LL5k_DSryP6K5MylFlZQyuNLlOPfYu4AD5okSC3_RBbbF5ZqaiFS6O5eXwmiaoGYnM7ExC9OtqMyD4HUHtx7lhB9fzFGroPZ8QYQz2g02TJGh5ofxCfaHpXpMlL8G_GSgkaabqmmPrm_b9xVC"/>
+</div>
+<div>
+<h1 class="font-headline-sm text-headline-sm text-primary tracking-tight truncate w-full">Creator Studio</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant/70 uppercase">Auteur Mode</p>
+</div>
+</a>
+<!-- CTA -->
+<a href="registration.html" class="w-full mt-4 bg-primary text-on-primary font-button-text text-button-text py-3 px-4 rounded hover:bg-primary-fixed transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(242,202,80,0.2)]">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                New Campaign
+            </a>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 flex flex-col gap-1 overflow-y-auto">
+<!-- Inactive -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="creatordashboard.html">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">dashboard</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Dashboard</span>
+</a>
+<!-- Active (Portfolio Context) -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary bg-primary/10 border-r-2 border-primary cursor-pointer transition-all" href="portfolio.html">
+<span class="material-symbols-outlined text-[20px] fill">person_search</span>
+<span class="font-label-caps text-label-caps">Portfolio</span>
+</a>
+<!-- Inactive -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">monitoring</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Analytics</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="crowdfunding.html">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">movie_filter</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Campaigns</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">payments</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Investors</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="premiummembership.html">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">settings</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Settings</span>
+</a>
+</div>
+<!-- Footer Links -->
+<div class="mt-auto pt-4 border-t border-white/5 flex flex-col gap-1">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">help_center</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors cursor-pointer group" href="index.html">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-surface transition-colors">logout</span>
+<span class="font-label-caps text-label-caps group-hover:text-on-surface transition-colors">Logout</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="ml-64 min-h-screen p-margin-desktop max-w-container-max mx-auto flex flex-col gap-12">
+<!-- Page Header -->
+<header class="flex justify-between items-end border-b border-white/10 pb-6">
+<div>
+<p class="font-label-caps text-label-caps text-primary mb-2 tracking-widest">Talent Identity</p>
+<h2 class="font-headline-md text-headline-md text-on-surface">Portfolio Workspace</h2>
+</div>
+<div class="flex gap-4">
+<a href="talentprofile.html" class="bg-transparent border border-outline-variant text-on-surface font-button-text text-button-text py-2 px-6 rounded hover:bg-white/5 transition-all duration-200 flex items-center justify-center">
+                    Preview Profile
+                </a>
+<button class="bg-primary text-on-primary font-button-text text-button-text py-2 px-6 rounded hover:bg-primary-fixed transition-all duration-200 shadow-[0_0_10px_rgba(242,202,80,0.15)]">
+                    Save Changes
+                </button>
+</div>
+</header>
+<!-- Top Section Grid: Upload & Settings Overview -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- 1. Media Upload Zone (Drag & Drop) -->
+<section class="col-span-12 lg:col-span-8 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[20px]">Asset Ingestion</h3>
+<span class="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-1 px-3 rounded-full border border-white/5">Max 50MB / File</span>
+</div>
+<div class="relative group bg-[#1C1F26]/60 backdrop-blur-md border border-dashed border-outline-variant hover:border-primary/50 rounded-xl p-16 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden min-h-[320px]">
+<!-- Subtle hover glow -->
+<div class="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+<div class="w-16 h-16 rounded-full bg-surface-container-high border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant group-hover:text-primary transition-colors">cloud_upload</span>
+</div>
+<p class="font-body-lg text-body-lg text-on-surface text-center mb-2">Drag &amp; drop high-res stills, reels, or documents</p>
+<p class="font-body-md text-body-md text-on-surface-variant text-center mb-8 max-w-md">Supported formats: .mp4, .mov, .jpg, .png, .pdf. Assets are processed securely for industry distribution.</p>
+<button class="bg-surface-container-highest border border-outline-variant text-on-surface font-button-text text-button-text py-2 px-6 rounded hover:bg-white/10 transition-colors z-10">
+                        Browse Local Files
+                    </button>
+</div>
+</section>
+<!-- 4. Profile Settings Overview (Bento Style) -->
+<section class="col-span-12 lg:col-span-4 flex flex-col gap-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[20px]">Identity Overview</h3>
+<div class="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/5 rounded-xl p-6 flex flex-col h-full gap-6">
+<!-- Avatar & Name -->
+<div class="flex items-center gap-4 border-b border-white/5 pb-6">
+<div class="relative">
+<div class="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/30 p-0.5">
+<div class="w-full h-full rounded-full overflow-hidden bg-surface-container">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="A dramatic, high-contrast cinematic portrait of a director or actor. Deep shadows, rim lighting in cool teal, and warm amber tones on the face. Shot on 35mm film style, conveying intense professionalism and artistic vision." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC__USS7pvnfb2_vLIO0CPypsJ7KCz3wMpz3X15OLVdU-nQDA6BBV_Dm3Qru_ts_9MIM9BWvjCGqvyIoVdOBHsNwujyyQmGUlxgiVq5H3Xof0osWatpkzOZ4XfCGxmiplIgOkghHJdyaEpw9MzMIXMHrwzDX4tGxKsPGwud76EUBZah8ULdciyMoTG_gtPxvURiI2YSm3Wtv5Ft1gZczNFQlFg_vHofi6Sqs4QemF3euEB-LlthSUG6ql9twpEmmVsPPY6CqRWa47rr"/>
+</div>
+</div>
+<button class="absolute bottom-0 right-0 w-6 h-6 bg-surface-container-high rounded-full border border-white/10 flex items-center justify-center hover:bg-surface-bright transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-on-surface">edit</span>
+</button>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-[18px] leading-tight text-on-surface">Elias Thorne</h4>
+<p class="font-body-md text-body-md text-on-surface-variant text-[14px]">Cinematographer / Director</p>
+</div>
+</div>
+<!-- Quick Stats/Tags -->
+<div class="flex flex-col gap-3">
+<p class="font-label-caps text-label-caps text-on-surface-variant">Primary Disciplines</p>
+<div class="flex flex-wrap gap-2">
+<span class="bg-primary/10 text-primary border border-primary/20 px-3 py-1 rounded font-label-caps text-[10px] uppercase">Cinematography</span>
+<span class="bg-surface-container text-on-surface border border-white/10 px-3 py-1 rounded font-label-caps text-[10px] uppercase">Color Grading</span>
+<span class="bg-surface-container text-on-surface border border-white/10 px-3 py-1 rounded font-label-caps text-[10px] uppercase">VFX Supervision</span>
+</div>
+</div>
+<!-- Representation Info -->
+<div class="mt-auto bg-surface-container-low rounded-lg p-4 border border-white/5">
+<div class="flex justify-between items-center mb-2">
+<p class="font-label-caps text-label-caps text-on-surface-variant">Representation</p>
+<a class="text-primary hover:underline font-label-caps text-[10px]" href="#">Edit</a>
+</div>
+<p class="font-body-md text-body-md text-on-surface text-[14px]">Creative Artists Agency (CAA)</p>
+<p class="font-body-md text-body-md text-on-surface-variant text-[12px]">Los Angeles, CA</p>
+</div>
+</div>
+</section>
+</div>
+<!-- Middle Section: My Gallery Manager -->
+<section class="flex flex-col gap-6">
+<div class="flex justify-between items-center border-b border-white/5 pb-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Curated Gallery</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-[14px]">Manage visibility and ordering of public portfolio assets.</p>
+</div>
+<!-- Controls -->
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded border border-white/10 bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+<button class="w-10 h-10 rounded border border-white/10 bg-transparent flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all">
+<span class="material-symbols-outlined text-[20px]">view_list</span>
+</button>
+</div>
+</div>
+<!-- Grid Layout -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Gallery Item 1 -->
+<div class="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
+<img alt="Project Still 1" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A breathtaking cinematic still shot of a neon-lit futuristic cityscape at night, raining. Deep blues and vibrant magenta reflections in puddles. High contrast, anamorphic lens flare style, showcasing high-end visual effects and cinematography skills." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCjKL5qttj9TzbjO37PUYp75kC4XoUleZguzlmGqNVOP8x9Ela9oeXgdbZrqmB8Rec9fiw4Qwpl5Q1XZsvcDLMWUFjfGcPNzd1FnZrVi2vEieIHkFdLboVovdYwLSzjIOmhoVFkH064YUYJjfm3lDCKgGxBJ-AAIZFgetfKJ53nyWlNSfdDfg_EjDT-CVPhQJ_77JJ2qGpo2mUCyyo6zyMhlcjgB_YM7k8XA0AVxvIikyVm2OIfv3jdR7B066oy9gZDNz4pYSqxM2sp"/>
+<!-- Status Chip -->
+<div class="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2 py-1 rounded font-label-caps text-[10px] text-white flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span> Public
+                    </div>
+<!-- Overlay Actions (Glassmorphism) -->
+<div class="absolute inset-0 bg-gradient-to-t from-[#0F1115]/90 via-[#0F1115]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+<p class="font-button-text text-button-text text-white mb-1 truncate">Neon Reverie - Ext. Night</p>
+<p class="font-body-md text-[12px] text-on-surface-variant mb-4">Color Grade / DP</p>
+<div class="flex gap-2">
+<button class="flex-1 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-button-text text-[12px] py-1.5 rounded transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]">edit</span> Edit
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center bg-error-container/20 hover:bg-error-container/50 border border-error/20 text-error rounded transition-colors">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Gallery Item 2 -->
+<div class="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
+<img alt="Project Still 2" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A stark, minimalist black and white photograph of an empty, brutalist concrete room with a single shaft of harsh light cutting diagonally across the floor. Evokes a sense of tension and architectural scale, suitable for an auteur director's portfolio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDo6DvHQIuE7l0YM9c0-mlyiM-hueWLOYzRpTzoiVYpdtT0GQ1JoJ6VcrvWm5zLKSO7F6wJa8RbbmExkd3J5jsQJVxAsidObq3VnbhZelGWrAGEaApFi07r223_pAyLWswKca2rXY7ukJZ0l6k0-cWqu6g5vsisIqOPAMCAyU-iMKf-lWQxgNQ-Lbrah39mumthH5jJi4IW8EGcww-h62UKhjhCn7frlGWEno5EWey9dr-yOdeWTR5NXMFvDsvdadZKy47WgvU29OpV"/>
+<div class="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2 py-1 rounded font-label-caps text-[10px] text-white flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span> Public
+                    </div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0F1115]/90 via-[#0F1115]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+<p class="font-button-text text-button-text text-white mb-1 truncate">The Concrete Echo</p>
+<p class="font-body-md text-[12px] text-on-surface-variant mb-4">Director</p>
+<div class="flex gap-2">
+<button class="flex-1 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-button-text text-[12px] py-1.5 rounded transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]">edit</span> Edit
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center bg-error-container/20 hover:bg-error-container/50 border border-error/20 text-error rounded transition-colors">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Gallery Item 3 (Video Reel Type) -->
+<div class="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
+<img alt="Project Still 3" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A dynamic, action-oriented film still showing a silhouette of a person running against an explosion of warm, golden hour light and dust. High energy, cinematic grain, feeling like a high-budget action thriller." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBT36c9tJ2cOGsy801b3hOcU2hkq18DWN-zbBdG1_kvdCDtc3kwSUfbxgVWnj562swr46g8MGX1pqoJ_6eRM4JteZaKyzXz1y9xWBz-JhAtr322PVZe5GJdGgSGXVuPLpI_Pz5VshLki--NZUb5GjdSyrH0cjGU3LbVixG72SpUW0h88xxVi1ji1PoQBtpRzrovs5j3ZZPocOLY8h3xKNjQ8piCG_3-y7lXmmUQXHGbyce807htVKD0DzlN4BF_TaF8f9zoR6M-PkQL"/>
+<!-- Reel Indicator -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+<div class="w-12 h-12 rounded-full bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[24px] ml-1">play_arrow</span>
+</div>
+</div>
+<div class="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2 py-1 rounded font-label-caps text-[10px] text-white flex items-center gap-1 z-20">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> Draft
+                    </div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0F1115]/90 via-[#0F1115]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-20">
+<p class="font-button-text text-button-text text-white mb-1 truncate">2024 Showreel</p>
+<p class="font-body-md text-[12px] text-on-surface-variant mb-4">Compilation</p>
+<div class="flex gap-2">
+<button class="flex-1 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-button-text text-[12px] py-1.5 rounded transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]">edit</span> Edit
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center bg-error-container/20 hover:bg-error-container/50 border border-error/20 text-error rounded transition-colors">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Add New Placeholder -->
+<div class="rounded-xl border-2 border-dashed border-white/10 hover:border-primary/50 bg-surface-container/20 flex flex-col items-center justify-center aspect-[4/5] cursor-pointer transition-colors group">
+<div class="w-12 h-12 rounded-full bg-surface-container border border-white/5 flex items-center justify-center mb-3 group-hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[24px]">add</span>
+</div>
+<p class="font-button-text text-button-text text-on-surface-variant group-hover:text-on-surface transition-colors">Add to Gallery</p>
+</div>
+</div>
+</section>
+<!-- Bottom Section: External Links -->
+<section class="bg-[#1C1F26]/60 backdrop-blur-lg border border-white/5 p-8 rounded-xl flex flex-col gap-6">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">External Presence</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-[14px] mt-1">Connect industry profiles to authenticate your portfolio.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+<!-- IMDb Input Group -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">IMDb Pro URL</label>
+<div class="relative flex items-center">
+<div class="absolute left-4 text-on-surface-variant flex items-center">
+<span class="material-symbols-outlined text-[18px]">movie</span>
+</div>
+<input class="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all" placeholder="https://pro.imdb.com/name/..." type="text" value="https://pro.imdb.com/name/nm1234567/"/>
+<div class="absolute right-4 text-primary flex items-center">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+</div>
+</div>
+</div>
+<!-- LinkedIn Input Group -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">LinkedIn Profile</label>
+<div class="relative flex items-center">
+<div class="absolute left-4 text-on-surface-variant flex items-center">
+<span class="material-symbols-outlined text-[18px]">work</span>
+</div>
+<input class="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all" placeholder="https://linkedin.com/in/..." type="text"/>
+</div>
+</div>
+<!-- Personal Site Input Group -->
+<div class="flex flex-col gap-2 md:col-span-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Personal Reel / Website</label>
+<div class="relative flex items-center w-full lg:w-1/2">
+<div class="absolute left-4 text-on-surface-variant flex items-center">
+<span class="material-symbols-outlined text-[18px]">language</span>
+</div>
+<input class="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all" placeholder="https://www.yourdomain.com" type="text" value="https://www.eliasthorne.film"/>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

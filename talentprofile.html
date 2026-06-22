@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Talent Profile - CineVentures</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#1e2024",
+                    "on-error": "#690005",
+                    "tertiary-container": "#a4b4cd",
+                    "secondary-fixed": "#d8e2ff",
+                    "primary": "#f2ca50",
+                    "surface": "#111317",
+                    "surface-variant": "#333539",
+                    "tertiary-fixed-dim": "#b7c8e1",
+                    "surface-tint": "#e9c349",
+                    "inverse-surface": "#e2e2e8",
+                    "on-secondary-container": "#00285c",
+                    "on-secondary": "#002e69",
+                    "surface-container-highest": "#333539",
+                    "on-primary-fixed-variant": "#574500",
+                    "on-tertiary": "#213145",
+                    "on-tertiary-fixed": "#0b1c30",
+                    "error": "#ffb4ab",
+                    "on-secondary-fixed": "#001a41",
+                    "inverse-on-surface": "#2f3035",
+                    "surface-container-high": "#282a2e",
+                    "primary-fixed-dim": "#e9c349",
+                    "tertiary": "#bfd0ea",
+                    "surface-dim": "#111317",
+                    "outline-variant": "#4d4635",
+                    "tertiary-fixed": "#d3e4fe",
+                    "on-tertiary-container": "#36465b",
+                    "error-container": "#93000a",
+                    "on-primary-container": "#554300",
+                    "primary-fixed": "#ffe088",
+                    "surface-bright": "#37393e",
+                    "background": "#111317",
+                    "on-primary-fixed": "#241a00",
+                    "secondary": "#adc6ff",
+                    "on-secondary-fixed-variant": "#004493",
+                    "on-primary": "#3c2f00",
+                    "outline": "#99907c",
+                    "on-surface": "#e2e2e8",
+                    "on-surface-variant": "#d0c5af",
+                    "on-background": "#e2e2e8",
+                    "secondary-container": "#4b8eff",
+                    "primary-container": "#d4af37",
+                    "surface-container-lowest": "#0c0e12",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "on-tertiary-fixed-variant": "#38485d",
+                    "surface-container-low": "#1a1c20",
+                    "inverse-primary": "#735c00",
+                    "on-error-container": "#ffdad6"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "gutter": "24px",
+                    "container-max": "1440px",
+                    "margin-mobile": "20px",
+                    "margin-desktop": "64px",
+                    "base": "8px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Montserrat"],
+                    "body-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "display-lg-mobile": ["Montserrat"],
+                    "button-text": ["Inter"],
+                    "headline-sm": ["Montserrat"],
+                    "display-lg": ["Montserrat"],
+                    "label-caps": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "headline-md": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "display-lg-mobile": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "button-text": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-sm": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["64px", {"lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        /* Custom Utilities for Glassmorphism & Tonal Layers */
+        .glass-panel {
+            background-color: rgba(28, 31, 38, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .text-glow {
+            text-shadow: 0 0 20px rgba(242, 202, 80, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary/30 selection:text-primary">
+<!-- Shared Component: TopNavBar -->
+<nav class="bg-surface/80 dark:bg-surface/80 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10 flex justify-between items-center px-margin-desktop h-20 w-full">
+<div class="flex items-center gap-12">
+<a class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight" href="index.html">CineVentures</a>
+<div class="hidden md:flex items-center gap-8 h-full pt-1">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Discover</a>
+<!-- Active Navigation Item -->
+<a class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1 hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="talentdiscovery.html">Talent</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Ventures</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="creatordashboard.html">Studio</a>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="text-on-surface hover:text-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined">search</span>
+</button>
+<a class="font-button-text text-button-text text-on-surface hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="registration.html">Sign In</a>
+<a class="font-button-text text-button-text bg-primary text-on-primary px-6 py-2 rounded-DEFAULT hover:bg-primary-fixed transition-colors duration-200 active:scale-95 transition-transform" href="registration.html#register">Start Project</a>
+<img alt="User Profile Avatar" class="w-10 h-10 rounded-full border border-white/10 object-cover hidden md:block" data-alt="A sophisticated macro shot of a sleek, dark metallic film canister reflecting a singular, intense studio light. The composition is highly minimalist, using deep shadows and a singular warm highlight to establish an elite, cinematic, and professional mood suitable for a premium venture capital platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDx7SpNqJeBf4ncItRhezFgJ3vUtrdcza8BclXpUiiCeCKtPr3gCbZCILRJdLHNwanm53UoCxDVu_Ev0JDXinytNSMUL6rPlbUOE0RS15Y9tgHqB5bdPKX9D9PpP8fKLQWEHoOt9oOc-bNaPwgzc5bih9YmIP9XTkkFRp1jFQvmHbob1uDK9isv3Bcy5PIobXVnR0OG2mdIoUyG_w9pXjRSUIMbfN2gVmso-2rbXK_KkYT4jCHFc9u6Mcg_i-mfq7148acXMw4YnJ9U"/>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="pt-20 pb-32">
+<!-- Hero Header Section -->
+<section class="relative w-full h-[512px] min-h-[400px]">
+<!-- Cinematic Background -->
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A wide, sweeping shot of a dark, high-end film set at night. Silhouettes of massive lighting rigs and a high-end cinema camera on a crane are visible against a deeply moody, fog-filled background illuminated by a single, powerful beam of warm, golden light. The atmosphere is intense, professional, and evocative of Auteur-level filmmaking." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXx-jwivRs7apnfgAV-c14_w1nxlnaein_hBXduTDLhhPsh-dxuS_ky-bPAa-iYnomrnJWZJRvuF0lRWqGXSnvS7WICVPswQYuZnB01vHcgFW5aBUGj8-yP7h5Riw4KleLhuua0lA1oQNWc0afhbWHNm2Z8Z-oygqjN6A5BzkbWiaFVy4hc_RgmZDtT0m-pG68ymDF1O7nWMx9hQMb4H9zSlJrTnWTkYR9fq4igFSaSvrh8yb8UAymH-79A95QC43Vk5Wz_gCbTbT3')">
+<!-- Gradient Overlay to blend into background -->
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+</div>
+<!-- Profile Overview Container (Glassmorphic) -->
+<div class="relative h-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop flex items-end pb-12">
+<div class="glass-panel w-full rounded-xl p-8 flex flex-col md:flex-row items-center md:items-end gap-8 relative overflow-hidden group">
+<!-- Subtle ambient glow effect inside panel -->
+<div class="absolute -inset-10 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
+<!-- Profile Photo -->
+<div class="relative flex-shrink-0 z-10">
+<img class="w-32 h-32 md:w-48 md:h-48 rounded-full border-2 border-primary/30 object-cover shadow-2xl" data-alt="A striking, professional headshot of a visionary film director. The portrait utilizes dramatic chiaroscuro lighting, with deep cinematic shadows contrasting against a sharply focused, intense expression. The color grading is modern, slightly desaturated, with a subtle golden rim light. The subject wears dark, minimalist clothing, exuding an aura of high-stakes creative authority." src="https://lh3.googleusercontent.com/aida-public/AB6AXuALfroKeK6mDQ0c11Q675lKPYomdetzdIYTmTe2CYi-8L89Aia7pAErapPaFBFw3CcUtCTBOk5t5pnXi0kjV03WRLfWYwRiCnq8TWwgvY7Z1eNXTjN8ts7ftI0MeALYCIms0Pty5PsLtPVqqIcFCVUIcHJcUNQ3R4BYu_Oiii0iXAbSyLjyEZLFAM-IGmqjO4vR_4zXCfL7fD39lKv1ae3YOkD1GeltCRiL1TPsv9EYNJkwztns49O6NdJ98RSYsUldRvxETCS9xIYg"/>
+<div class="absolute bottom-2 right-2 w-4 h-4 bg-primary rounded-full border-2 border-surface-container animate-pulse"></div>
+</div>
+<!-- Identity & Meta -->
+<div class="flex-grow text-center md:text-left z-10">
+<div class="flex flex-col md:flex-row md:items-center gap-4 mb-2">
+<h1 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-white text-glow tracking-tight">Elena Rostova</h1>
+<span class="font-label-caps text-label-caps uppercase bg-primary/10 text-primary px-3 py-1 border border-primary/20 rounded-full self-center md:self-auto backdrop-blur-md">Directing Auteur</span>
+</div>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-6">Visionary filmmaker specializing in high-concept neo-noir thrillers and character-driven psychological dramas. Cannes Grand Prix nominee.</p>
+<div class="flex flex-wrap items-center justify-center md:justify-start gap-4">
+<a href="registration.html" class="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded-DEFAULT hover:bg-primary-fixed transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">mail</span>
+                                Contact
+                            </a>
+<a href="premiummembership.html" class="bg-transparent border border-outline text-on-surface font-button-text text-button-text px-8 py-3 rounded-DEFAULT hover:border-primary hover:text-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined">contract</span>
+                                View Terms
+                            </a>
+</div>
+</div>
+<!-- Quick Stats (Desktop Only) -->
+<div class="hidden lg:flex flex-col gap-6 pl-8 border-l border-white/10 z-10">
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Availability</p>
+<p class="font-body-md text-body-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span> Q3 2025
+                            </p>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Location</p>
+<p class="font-body-md text-body-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">location_on</span> Berlin / LA
+                            </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Body Content Grid -->
+<section class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop mt-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column (Bio & Skills) -->
+<div class="lg:col-span-4 flex flex-col gap-gutter">
+<!-- Bio Card -->
+<div class="glass-panel p-6 rounded-lg flex flex-col gap-4">
+<div class="flex items-center gap-2 border-b border-white/5 pb-4">
+<span class="material-symbols-outlined text-primary">fingerprint</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Creative Thesis</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                            My work explores the intersection of brutalist architecture and fragile human psychology. I approach production with a rigorous, almost mathematical precision, demanding high technical fidelity while allowing space for raw, unpolished performances.
+                        </p>
+<div class="mt-2 pt-4 border-t border-white/5">
+<p class="font-label-caps text-label-caps text-outline uppercase mb-2">Primary Focus</p>
+<p class="font-body-md text-body-md text-on-surface">Feature Films, Premium Limited Series</p>
+</div>
+</div>
+<!-- Skills Card -->
+<div class="glass-panel p-6 rounded-lg flex flex-col gap-4">
+<div class="flex items-center gap-2 border-b border-white/5 pb-4">
+<span class="material-symbols-outlined text-primary">psychology</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Disciplines</h2>
+</div>
+<div class="flex flex-wrap gap-2 pt-2">
+<span class="border border-white/10 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default">Method Directing</span>
+<span class="border border-white/10 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default">Script Deconstruction</span>
+<span class="border border-white/10 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default">Chiaroscuro Lighting</span>
+<span class="border border-white/10 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default">Stunt Choreography</span>
+<span class="border border-white/10 text-on-surface-variant font-label-caps text-label-caps px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default">VFX Integration</span>
+</div>
+</div>
+</div>
+<!-- Right Column (Experience & Portfolio) -->
+<div class="lg:col-span-8 flex flex-col gap-gutter">
+<!-- Portfolio Gallery Bento -->
+<div class="glass-panel p-6 rounded-lg">
+<div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">movie_filter</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Visual Portfolio</h2>
+</div>
+<button class="font-button-text text-button-text text-primary hover:text-primary-fixed transition-colors flex items-center gap-1">
+                                View Reel <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+<!-- Large Featured Item (Video Placeholder) -->
+<div class="col-span-2 row-span-2 relative rounded-DEFAULT overflow-hidden group border border-white/5 aspect-video md:aspect-auto">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A highly stylized, dramatic frame from a cinematic title sequence. The image features abstract, glowing streaks of electric blue and premium gold cutting through a pitch-black background. The aesthetic is extremely high-end, utilizing shallow depth of field and a subtle grain to emulate anamorphic 35mm film stock, typical of modern auteur cinema." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBE9vXLwAYpQJxXy59jlmVFqLL4TJQhFe5c-34lKfQ2EsMujK9VSid3Bwo8dCgvo8OtAyusWbD1uCuYd21qeaQbKQKs2QRRffvipFffrEfr7pSAARJI2EXdQQRf4NYtNYg2kEtn4GZwgbK8uU-bLK4pZeB6ZHOar7oRY_cn9vkpVVENWP_mxxN3Gd9QUWIww8BKVe2hLdguWxfRcnOd78gIWbxgJXafnASyxFfMSJ5wwQswBSbB6OAsgrqSIp8Qd4Fvi3oz8U2SoB_t"/>
+<div class="absolute inset-0 bg-surface/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+<div class="w-16 h-16 rounded-full bg-primary/90 flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1; font-size: 32px;">play_arrow</span>
+</div>
+</div>
+<div class="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-background to-transparent">
+<p class="font-label-caps text-label-caps text-primary uppercase drop-shadow-md">Director's Reel 2024</p>
+</div>
+</div>
+<!-- Gallery Stills -->
+<div class="relative rounded-DEFAULT overflow-hidden group border border-white/5 aspect-square">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A breathtaking, wide cinematic still from a high-budget science fiction film. The scene depicts a sprawling, dark, brutalist architectural interior illuminated by harsh, cold neon strip lights. The composition is stark and symmetrical, emphasizing scale and isolation. The color palette is restricted to deep blacks, cool grays, and piercing icy blue highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdO8LQuuSN0qgAFE1BmRaeQ_v2SsLBps-EiUmRNQXXb5-uH0S5FfuyKbQ2EDQOZs6Xk4VqpnEAAx4PkO85HKcPrGSGn3dMDukZ12pNPTcbupuseQkGDHiVFG5GUuitm5P0AT3F7RIxBpq25m3BBb4c_X0c59qUa2ziPtqJwOxOiBQiCnN_NcEgDNZ_61aEoV8k8DW9Ph4gg5us5EBT6tAUbzGFDKJ85Z04TLocMzWw7UIWBJM-nAi7pR5XpJ8BBI6dz1DBtLMPaD_B"/>
+</div>
+<div class="relative rounded-DEFAULT overflow-hidden group border border-white/5 aspect-square">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A moody, high-tension cinematic still from a neo-noir thriller. The image captures a rain-slicked city street at midnight, reflecting the blurred, neon glow of distant streetlamps. Deep, impenetrable shadows dominate the frame, with a singular, intense amber rim light outlining a silhouetted figure in the foreground. The mood is dangerous and sophisticated." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDR4GLOsfcqqHsSfox3ekUWCzByMn1zbaRaNKAL-gBzVw-6wcIVWPxtYKJfpfP3m1LJDM2RZZOp9B5vLq_CjCE2znw4tdYnIU5bTxKFVSEhFsj6a4R3lHB4GM_IVPj-oOm6CeCx_DNzrC5CbZbeqBoDZPDguIOdhgH1sFISaWZQamH6be-JKm1r7mORnL5WDt2NamR4V4Px3xIHWL1Vx_lw-U4_cWoj_Mv0syHIr1ieD3ZVy1On0ZLq_vAjfEz8Kb0j-Czt7PDhybih"/>
+</div>
+</div>
+</div>
+<!-- Experience Timeline -->
+<div class="glass-panel p-6 rounded-lg">
+<div class="flex items-center gap-2 border-b border-white/5 pb-4 mb-6">
+<span class="material-symbols-outlined text-primary">history</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Industry Record</h2>
+</div>
+<div class="pl-4 border-l border-white/10 relative space-y-8 pb-4">
+<!-- Timeline Item 1 -->
+<div class="relative pl-6">
+<div class="absolute w-2.5 h-2.5 bg-primary rounded-full -left-[5.5px] top-1.5 shadow-[0_0_10px_rgba(242,202,80,0.5)]"></div>
+<p class="font-label-caps text-label-caps text-primary uppercase mb-1">2023 - Present</p>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">"The Glass Protocol" (Feature Film)</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-3">Lead Director. $45M budget. A psychological thriller produced in partnership with Studio A. Currently in post-production.</p>
+<div class="flex gap-2">
+<span class="bg-surface text-on-surface-variant text-[10px] uppercase font-label-caps px-2 py-1 rounded border border-white/5">In Post</span>
+<span class="bg-surface text-on-surface-variant text-[10px] uppercase font-label-caps px-2 py-1 rounded border border-white/5">Studio A</span>
+</div>
+</div>
+<!-- Timeline Item 2 -->
+<div class="relative pl-6">
+<div class="absolute w-2.5 h-2.5 bg-surface-variant rounded-full -left-[5.5px] top-1.5 border border-white/20"></div>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">2021</p>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">"Neon Rain" (Limited Series)</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-3">Directed episodes 1, 2, and the finale. Establishing the visual language for the 8-part sci-fi series. Won DGA Award for Outstanding Directorial Achievement.</p>
+<div class="flex gap-2">
+<span class="bg-surface text-on-surface-variant text-[10px] uppercase font-label-caps px-2 py-1 rounded border border-white/5">Released</span>
+<span class="bg-primary/10 text-primary text-[10px] uppercase font-label-caps px-2 py-1 rounded border border-primary/20 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1;">emoji_events</span> DGA Winner</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Shared Component: Footer -->
+<footer class="bg-surface-container-lowest dark:bg-surface-container-lowest border-t border-white/10 w-full py-16">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<div class="md:col-span-2">
+<a href="index.html" class="font-headline-sm text-headline-sm text-primary mb-4 block">CineVentures</a>
+<p class="font-body-md text-body-md text-on-surface-variant">© 2024 CineVentures. The Auteur Professional standard.</p>
+</div>
+<div class="flex flex-col gap-4">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Industry Terms</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+</div>
+<div class="flex flex-col gap-4">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="crowdfunding.html">Film Fund</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="talentdiscovery.html">Talent Network</a>
+</div>
+</div>
+</footer>
+</body></html>

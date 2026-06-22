@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Talent Discovery - CineVentures</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "button-text": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Base styles mapped from JSON/Guidance */
+        body {
+            background-color: #111317; /* bg-background */
+            color: #e2e2e8; /* text-on-background */
+        }
+        
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111317; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333539; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4d4635; 
+        }
+
+        .glass-panel {
+            background: rgba(28, 31, 38, 0.8); /* #1C1F26 at 80% */
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body class="font-body-md text-body-md antialiased min-h-screen flex flex-col selection:bg-primary/30 selection:text-primary">
+<!-- TopNavBar Component -->
+<header class="bg-surface/80 dark:bg-surface/80 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
+<div class="flex justify-between items-center px-margin-desktop h-20 w-full max-w-container-max mx-auto">
+<!-- Brand -->
+<a href="index.html" class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="movie" data-weight="fill" style="font-variation-settings: 'FILL' 1;">movie</span>
+                CineVentures
+            </a>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-8">
+<a class="font-button-text text-button-text text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Discover</a>
+<a aria-current="page" class="font-button-text text-button-text text-primary font-bold border-b-2 border-primary pb-1 hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="talentdiscovery.html">Talent</a>
+<a class="font-button-text text-button-text text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="crowdfunding.html">Ventures</a>
+<a class="font-button-text text-button-text text-on-surface-variant hover:text-on-surface transition-colors hover:text-primary transition-all duration-200 active:scale-95 transition-transform" href="creatordashboard.html">Studio</a>
+</nav>
+<!-- Actions -->
+<div class="flex items-center gap-4">
+<a class="hidden md:block font-button-text text-button-text text-on-surface-variant border border-white/10 px-4 py-2 rounded hover:text-primary hover:border-primary/50 transition-all duration-200" href="registration.html">Sign In</a>
+<a class="font-button-text text-button-text bg-primary text-on-primary px-6 py-2 rounded hover:bg-surface-tint transition-colors active:scale-95 duration-200" href="registration.html#register">Start Project</a>
+<button class="md:hidden text-on-surface">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-grow pt-28 pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+<!-- Search & Hero Section -->
+<section class="mb-12 flex flex-col items-center text-center">
+<h1 class="font-headline-md text-headline-md text-on-background mb-6">Discover Extraordinary Talent</h1>
+<div class="w-full max-w-3xl relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full bg-surface-container border border-white/10 rounded-full py-4 pl-12 pr-6 text-on-surface focus:border-secondary-container focus:ring-1 focus:ring-secondary-container/50 focus:outline-none transition-all placeholder:text-on-surface-variant font-body-lg text-body-lg" placeholder="Search by name, role, or cinematic style..." type="text"/>
+<button class="absolute right-2 top-1/2 -translate-y-1/2 bg-primary text-on-primary rounded-full p-2 hover:bg-surface-tint transition-colors">
+<span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+<!-- Trending Tags -->
+<div class="mt-6 flex flex-wrap justify-center gap-3">
+<span class="font-label-caps text-label-caps text-on-surface-variant opacity-70 flex items-center">TRENDING:</span>
+<button class="px-3 py-1 rounded-full border border-white/10 text-on-surface-variant font-label-caps text-label-caps hover:bg-white/5 hover:text-primary transition-colors">Method Actors</button>
+<button class="px-3 py-1 rounded-full border border-white/10 text-on-surface-variant font-label-caps text-label-caps hover:bg-white/5 hover:text-primary transition-colors">Cinematographers</button>
+<button class="px-3 py-1 rounded-full border border-white/10 text-on-surface-variant font-label-caps text-label-caps hover:bg-white/5 hover:text-primary transition-colors">VFX Supervisors</button>
+<button class="px-3 py-1 rounded-full border border-white/10 text-on-surface-variant font-label-caps text-label-caps hover:bg-white/5 hover:text-primary transition-colors">Foley Artists</button>
+</div>
+</section>
+<!-- Layout Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Sidebar Filters -->
+<aside class="lg:col-span-3 glass-panel rounded-xl p-6 sticky top-32">
+<div class="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Filters</h2>
+<button class="font-button-text text-button-text text-primary/70 hover:text-primary transition-colors">Reset</button>
+</div>
+<div class="space-y-6">
+<!-- Role Filter -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Primary Role</label>
+<div class="relative">
+<select class="w-full bg-surface border border-white/10 rounded py-2 px-3 text-on-surface appearance-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container/50 outline-none cursor-pointer font-body-md">
+<option>All Roles</option>
+<option>Actor / Actress</option>
+<option>Director</option>
+<option>Cinematographer</option>
+<option>Screenwriter</option>
+<option>Editor</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- Skills Filter -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Specialized Skills</label>
+<div class="space-y-2">
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="form-checkbox rounded bg-surface border-white/10 text-primary focus:ring-primary focus:ring-offset-background" type="checkbox"/>
+<span class="text-on-surface group-hover:text-primary transition-colors">Method Acting</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="form-checkbox rounded bg-surface border-white/10 text-primary focus:ring-primary focus:ring-offset-background" type="checkbox"/>
+<span class="text-on-surface group-hover:text-primary transition-colors">Stunt Driving</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="form-checkbox rounded bg-surface border-white/10 text-primary focus:ring-primary focus:ring-offset-background" type="checkbox"/>
+<span class="text-on-surface group-hover:text-primary transition-colors">Dialect Mastery</span>
+</label>
+</div>
+</div>
+<!-- Experience Filter -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Experience (Years)</label>
+<div class="flex gap-2">
+<input class="w-1/2 bg-surface border border-white/10 rounded py-2 px-3 text-on-surface focus:border-secondary-container outline-none font-body-md placeholder:text-on-surface-variant/50" placeholder="Min" type="number"/>
+<span class="text-on-surface-variant self-center">-</span>
+<input class="w-1/2 bg-surface border border-white/10 rounded py-2 px-3 text-on-surface focus:border-secondary-container outline-none font-body-md placeholder:text-on-surface-variant/50" placeholder="Max" type="number"/>
+</div>
+</div>
+<!-- Location Filter -->
+<div class="flex flex-col gap-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Location base</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="location_on">location_on</span>
+<input class="w-full bg-surface border border-white/10 rounded py-2 pl-9 pr-3 text-on-surface focus:border-secondary-container outline-none font-body-md" placeholder="City or Region" type="text"/>
+</div>
+</div>
+<button class="w-full bg-surface-container-high border border-white/10 text-on-surface font-button-text py-2 rounded hover:border-primary/50 hover:text-primary transition-all mt-4">Apply Filters</button>
+</div>
+</aside>
+<!-- Main Content Area: Talent Grid -->
+<div class="lg:col-span-9">
+<div class="flex justify-between items-end mb-6">
+<p class="text-on-surface-variant font-body-md">Showing <span class="text-on-surface font-semibold">24</span> elite professionals</p>
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Sort by:</span>
+<select class="bg-transparent text-primary font-button-text border-none focus:ring-0 cursor-pointer text-sm">
+<option class="bg-surface text-on-surface">Relevance</option>
+<option class="bg-surface text-on-surface">Top Rated</option>
+<option class="bg-surface text-on-surface">Newest Additions</option>
+</select>
+</div>
+</div>
+<!-- Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+<!-- Talent Card 1 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A cinematic, high-contrast portrait of a serious male actor in his 30s. He is lit by a dramatic, moody blue and gold rim light against a completely dark studio background. He wears a tailored, dark textured jacket. The aesthetic is extremely high-end, fitting for an exclusive film industry portfolio." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAzrUYsokYfgr1Xe1nknfDm4z-Os1XynoOd2yEzSvy-wBpvv95kzUvRfvG2200bfzGzXXViELG17xhRv_9v3ynoVBaVTnQ9Clj10qj2qj8A0l-agp0VIdjUAOhL0LQImlP5CmPcEQycpFxhPCvpUR30wlhC7Ps_8nCtBCgOespGRRe147cH2XUqG6ng0uiPixQqUCY-yZcwVGKewJRN1ex7xghnoV24FD6epBuf62znXhCr6OoMAOZMYAVFpgU9RGc68Fy21kcIzCiP')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Julian Vance</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Lead Actor</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">4.9</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> London, UK</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 12 yrs</span>
+</div>
+</div>
+</article>
+<!-- Talent Card 2 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A striking portrait of a female cinematographer operating a high-end film camera. Soft, natural light illuminates her focused expression. The background is slightly out of focus, showing a film set with technical equipment. The aesthetic is gritty yet professional, highlighting technical expertise." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBq090AYl5xPZRDMdtBL0wR5pl6FZzS7RKVcWwB-2c87adARa0s8S-VBB1mzRoZM9MVejWJgpD2jj60M3O4MOR4GJJLIdbF6njEosY2GIH3cOxQIKnEA-UqVbpwJcXCtgRmIok36eHknhkyPYl7ahJurdvcEhBlfMsRoJytfA12Q1-7sIVemxHP2j-jzsbGrCfrsVOdYBymYT4ycj50Em9FEPUVOJgwY6lI7-F6eF6ib0xJ_kjvrG5B4Ae9L0dzHWPeTqk0zV-HR2mj')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Elena Rostova</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Cinematographer</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">5.0</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> Prague, CZ</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 8 yrs</span>
+</div>
+</div>
+</article>
+<!-- Talent Card 3 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A moody, stylized portrait of a young male film director pointing or framing a shot with his hands. He is set against a sleek, modern architectural background with cool, desaturated lighting. The overall tone is contemporary, visionary, and high-end." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDmH0MA8hVAuLl3VHyQ5XHoGul2OLj0kJi9_fO0oXk5stM5gpaP_5pc9phECvW_9WYiQ3mawotLFVhY1iIzCHQsLQtcovNTYzBGKq5ADOsOEILK2CFkLj6_T-iUF0ptpjkf8R2gG0B57r3ZcJoUfwnDZzmpVFGu0djz8a4ozz2DyjidNAkJyXayWgfT4wn-_6idlXeoa5-ITQmtCBE3W_37sVXrXynxd1P6i0BDAAWMpW-LZ83_uFATOYGJg-yko-dLbfu96sUyH7H9')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Marcus Thorne</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Director</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">4.8</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> Los Angeles, CA</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 15 yrs</span>
+</div>
+</div>
+</article>
+<!-- Talent Card 4 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="An intense, close-up portrait of a female character actress. Dramatic side lighting highlights the texture of her skin and the emotion in her eyes. The background is pure black. The photography style is reminiscent of prestige drama promotional artwork." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCEvsLZ7l4uI7O92zQ39JynFA7rpDCfGtXKttrybRnN4CJ3wghO1cyN93spDL8sTLCWBr4ys1zJAjKj0Jxs4BH6DHaqVEpVkTVkm7gfykgCUo227nXwNVJiz5K7VXkAoHWBy8ZJhUDaMpGOJy1XQq4Xgc-SCVN8VSB1dPebLe5ZvUmfuy9jQE-0Cw3dFYnfpp0Pa8m9TtIuA4tHGQyWHKwz1rG5N9McymvHzr9uYrO4M6tdx2222-hG60EzeqM3Xx0IHYpjDU-2o8Vu')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Sarah Jenkins</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Character Actor</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">4.7</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> New York, NY</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 20 yrs</span>
+</div>
+</div>
+</article>
+<!-- Talent Card 5 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A portrait of a sound designer in a high-tech studio environment. Multiple glowing monitors and mixing boards are visible out of focus in the background. The lighting is dominated by cool neon blue and purple accents. Professional, precise, technical aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCkT7g0pBDQrBRgQBqWxNIsWhuYkmDxTx8PF8Swc2KmFwnaorrxGnvpejn0Da1ZB9ndy1tWgyDQNj_l5c3ozJmzf9hIiuX3vIDx8ZzUSgVb7mi-8SVDZoI9WgscZSsN2rnZngYRnawqrj4TFA2oOVq76gA814ej-sFnZxFAEVmtyMZmMOK-WQEwrsBaJ0PRgz-9HbtxDSZB44ce03lFZTxfBy3yVHNk1ueAbNclT-URwemIW7kZmwPf6fxKCAUZBisDELBWA9pW1r5B')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">David Chen</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Sound Designer</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">4.9</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> Vancouver, BC</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 10 yrs</span>
+</div>
+</div>
+</article>
+<!-- Talent Card 6 -->
+<article class="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300" onclick="window.location.href='talentprofile.html'">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A dynamic, action-oriented portrait of a stunt performer mid-jump or in a dramatic pose. The setting looks like a warehouse or industrial backlot with harsh, high-contrast lighting simulating an action movie sequence. High energy, gritty aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCmCXGE1rl-C5V3jcnLoLPLePE7U4O8R7rkNoRcS6pDyLroCysWCcvJboQo5TXOdjCTxpAs5BMmQOVbLZAURZPHo7azf2vEp4RB5zm_GEqGAMd-Dq1zser9tW09Wz19WW5d5Lf_b_5SUg2KrtSzqxuH9Ll7Cpmx71wEc-KvVje9ovF0fppN1zs8kg9Z7YU30ctSbHMZMj-SPOBYyt1zT73GopUt1akqkOglT4VxPfiLf-OXayaqjR8rL0gdXXZ0oBFBNWWm20SzUifo')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+<div class="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Amara Singh</h3>
+<p class="font-label-caps text-label-caps text-primary tracking-widest mt-1">Stunt Coordinator</p>
+</div>
+<div class="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-button-text text-sm font-bold text-on-surface">5.0</span>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span> Atlanta, GA</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="work_history">work_history</span> 14 yrs</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Pagination (Simple) -->
+<div class="mt-12 flex justify-center gap-2">
+<button class="w-10 h-10 rounded border border-white/10 flex items-center justify-center text-on-surface-variant hover:border-primary/50 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded bg-primary/10 border border-primary text-primary font-button-text flex items-center justify-center">1</button>
+<button class="w-10 h-10 rounded border border-white/10 flex items-center justify-center text-on-surface hover:border-primary/50 hover:text-primary transition-colors font-button-text">2</button>
+<button class="w-10 h-10 rounded border border-white/10 flex items-center justify-center text-on-surface hover:border-primary/50 hover:text-primary transition-colors font-button-text">3</button>
+<span class="w-10 h-10 flex items-center justify-center text-on-surface-variant">...</span>
+<button class="w-10 h-10 rounded border border-white/10 flex items-center justify-center text-on-surface-variant hover:border-primary/50 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer Component -->
+<footer class="bg-surface-container-lowest dark:bg-surface-container-lowest w-full py-16 border-t border-white/10">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-1 md:col-span-1 flex flex-col gap-4">
+<a href="index.html" class="font-headline-sm text-headline-sm text-primary flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="movie" data-weight="fill" style="font-variation-settings: 'FILL' 1;">movie</span>
+                    CineVentures
+                </a>
+<p class="font-body-md text-body-md text-on-surface-variant">© 2024 CineVentures. The Auteur Professional standard.</p>
+</div>
+<div class="col-span-1 md:col-span-3 flex flex-wrap gap-8 justify-start md:justify-end">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Industry Terms</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="crowdfunding.html">Film Fund</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors" href="talentdiscovery.html">Talent Network</a>
+</div>
+</div>
+</footer>
+</body></html>

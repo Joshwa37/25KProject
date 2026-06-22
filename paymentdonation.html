@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineVentures - Donation Checkout</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Montserrat:wght@600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1e2024",
+                        "on-error": "#690005",
+                        "tertiary-container": "#a4b4cd",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary": "#f2ca50",
+                        "surface": "#111317",
+                        "surface-variant": "#333539",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "surface-tint": "#e9c349",
+                        "inverse-surface": "#e2e2e8",
+                        "on-secondary-container": "#00285c",
+                        "on-secondary": "#002e69",
+                        "surface-container-highest": "#333539",
+                        "on-primary-fixed-variant": "#574500",
+                        "on-tertiary": "#213145",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#001a41",
+                        "inverse-on-surface": "#2f3035",
+                        "surface-container-high": "#282a2e",
+                        "primary-fixed-dim": "#e9c349",
+                        "tertiary": "#bfd0ea",
+                        "surface-dim": "#111317",
+                        "outline-variant": "#4d4635",
+                        "tertiary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#36465b",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#554300",
+                        "primary-fixed": "#ffe088",
+                        "surface-bright": "#37393e",
+                        "background": "#111317",
+                        "on-primary-fixed": "#241a00",
+                        "secondary": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-primary": "#3c2f00",
+                        "outline": "#99907c",
+                        "on-surface": "#e2e2e8",
+                        "on-surface-variant": "#d0c5af",
+                        "on-background": "#e2e2e8",
+                        "secondary-container": "#4b8eff",
+                        "primary-container": "#d4af37",
+                        "surface-container-lowest": "#0c0e12",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "surface-container-low": "#1a1c20",
+                        "inverse-primary": "#735c00",
+                        "on-error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "64px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Montserrat"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg-mobile": ["Montserrat"],
+                        "button-text": ["Inter"],
+                        "headline-sm": ["Montserrat"],
+                        "display-lg": ["Montserrat"],
+                        "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "button-text": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom styles to handle specific glassmorphism and animations */
+        .glass-panel {
+            background-color: rgba(28, 31, 38, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        .input-glass {
+            background-color: #0F1115;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .input-glass:focus {
+            border-color: #4b8eff;
+            box-shadow: 0 0 10px rgba(75, 142, 255, 0.2);
+            outline: none;
+        }
+
+        .tier-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .tier-card:hover {
+            border-color: rgba(242, 202, 80, 0.5);
+            background-color: rgba(242, 202, 80, 0.05);
+        }
+        
+        .tier-card.selected {
+            border-color: #f2ca50;
+            background-color: rgba(242, 202, 80, 0.1);
+            box-shadow: 0 0 20px rgba(242, 202, 80, 0.15);
+        }
+
+        .step-transition {
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .hidden-step {
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            position: absolute;
+            visibility: hidden;
+        }
+
+        .active-step {
+            opacity: 1;
+            transform: translateY(0);
+            position: relative;
+            visibility: visible;
+        }
+        
+        body {
+            background-color: #0F1115; /* Level 0 floor */
+            color: #e2e2e8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-body-md text-on-surface antialiased bg-background">
+<!-- Suppressed TopNavBar: Transactional Intent -->
+<!-- Suppressed BottomNavBar: Transactional Intent -->
+<!-- Main Content Canvas -->
+<main class="flex-grow flex items-center justify-center py-margin-desktop px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto relative overflow-hidden">
+<!-- Subtle Background Glow -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] pointer-events-none z-0"></div>
+<!-- Checkout Container -->
+<div class="glass-panel rounded-xl w-full max-w-4xl z-10 p-6 md:p-10 shadow-2xl relative">
+<!-- Header Section -->
+<div class="text-center mb-10 relative">
+<a href="campaigndetail.html" class="absolute left-0 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 font-button-text text-sm">
+    <span class="material-symbols-outlined text-sm">arrow_back</span> Back
+</a>
+<h1 class="font-headline-md text-headline-md text-primary mb-2">Back this Venture</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Your contribution fuels independent cinema. Select a tier or enter a custom amount.</p>
+</div>
+<!-- Progress Indicators -->
+<div class="flex items-center justify-center mb-10 max-w-md mx-auto">
+<div class="flex items-center w-full">
+<div class="flex flex-col items-center flex-1" id="nav-step-1">
+<div class="w-8 h-8 rounded-full bg-primary text-background flex items-center justify-center font-button-text text-button-text mb-2 transition-colors duration-300">1</div>
+<span class="font-label-caps text-label-caps text-primary transition-colors duration-300">Amount</span>
+</div>
+<div class="flex-1 h-px bg-white/10 mx-2 relative">
+<div class="absolute top-0 left-0 h-full bg-primary w-0 transition-all duration-500" id="nav-line-1"></div>
+</div>
+<div class="flex flex-col items-center flex-1" id="nav-step-2">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-button-text text-button-text mb-2 transition-colors duration-300">2</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant transition-colors duration-300">Payment</span>
+</div>
+</div>
+</div>
+<!-- Forms Container -->
+<div class="relative min-h-[400px]">
+<!-- STEP 1: Amount & Tier Selection -->
+<div class="step-transition active-step w-full" id="step-1">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<!-- Left Col: Custom Amount -->
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-6">Pledge Amount</h2>
+<div class="relative mb-8">
+<span class="absolute left-4 top-1/2 -translate-y-1/2 font-headline-sm text-headline-sm text-on-surface-variant">$</span>
+<input class="input-glass w-full h-16 pl-10 pr-4 rounded-lg font-headline-sm text-headline-sm text-on-surface placeholder-on-surface-variant/50 focus:ring-0" id="customAmount" placeholder="Enter amount" type="number"/>
+</div>
+<div class="glass-panel rounded-lg p-6 mb-6">
+<h3 class="font-button-text text-button-text text-primary mb-2 flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="info" style="font-variation-settings: 'FILL' 0;">info</span>
+                                    Venture Guarantee
+                                </h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Your card will only be charged if the project reaches its minimum funding goal by the deadline.</p>
+</div>
+</div>
+<!-- Right Col: Reward Tiers -->
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-6">Select a Tier</h2>
+<div class="flex flex-col gap-4">
+<!-- Tier 1 -->
+<div class="tier-card glass-panel rounded-lg p-4 flex items-start gap-4 border border-white/10" onclick="selectTier(this, 50)">
+<div class="w-6 h-6 rounded-full border border-white/20 flex-shrink-0 flex items-center justify-center mt-1 tier-radio">
+<div class="w-3 h-3 rounded-full bg-primary opacity-0 transition-opacity"></div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-button-text text-button-text text-on-surface">Digital Backer</span>
+<span class="font-button-text text-button-text text-primary">$50+</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2">Exclusive digital copy of the film upon release, plus your name in the digital credits.</p>
+</div>
+</div>
+<!-- Tier 2 -->
+<div class="tier-card glass-panel rounded-lg p-4 flex items-start gap-4 border border-white/10 selected" onclick="selectTier(this, 150)">
+<div class="w-6 h-6 rounded-full border border-primary flex-shrink-0 flex items-center justify-center mt-1 tier-radio">
+<div class="w-3 h-3 rounded-full bg-primary opacity-100 transition-opacity"></div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-button-text text-button-text text-on-surface">Premiere Access</span>
+<span class="font-button-text text-button-text text-primary">$150+</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2">Digital Backer rewards, plus two tickets to a regional premiere screening.</p>
+</div>
+</div>
+<!-- Tier 3 -->
+<div class="tier-card glass-panel rounded-lg p-4 flex items-start gap-4 border border-white/10" onclick="selectTier(this, 500)">
+<div class="w-6 h-6 rounded-full border border-white/20 flex-shrink-0 flex items-center justify-center mt-1 tier-radio">
+<div class="w-3 h-3 rounded-full bg-primary opacity-0 transition-opacity"></div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-button-text text-button-text text-on-surface">Associate Producer</span>
+<span class="font-button-text text-button-text text-primary">$500+</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2">All previous rewards, IMDb credit, and a signed physical poster by the director.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-10 flex justify-end">
+<button class="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded hover:bg-primary-container transition-colors duration-200 flex items-center gap-2" onclick="goToStep(2)">
+                            Continue to Payment
+                            <span class="material-symbols-outlined text-sm" data-icon="arrow_forward" style="font-variation-settings: 'FILL' 0;">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- STEP 2: Payment Details -->
+<div class="step-transition hidden-step w-full" id="step-2">
+<div class="max-w-2xl mx-auto">
+<div class="flex justify-between items-center mb-8 pb-4 border-b border-white/10">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Payment Method</h2>
+<div class="text-right">
+<span class="font-label-caps text-label-caps text-on-surface-variant block mb-1">Total Pledge</span>
+<span class="font-headline-sm text-headline-sm text-primary" id="displayTotal">$150.00</span>
+</div>
+</div>
+<!-- Wallet Options -->
+<div class="grid grid-cols-2 gap-4 mb-8">
+<button class="glass-panel border border-white/10 rounded-lg py-3 flex items-center justify-center gap-2 hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined text-on-surface" data-icon="account_balance_wallet" style="font-variation-settings: 'FILL' 0;">account_balance_wallet</span>
+<span class="font-button-text text-button-text text-on-surface">Pay</span>
+</button>
+<button class="glass-panel border border-white/10 rounded-lg py-3 flex items-center justify-center gap-2 hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined text-on-surface" data-icon="credit_card" style="font-variation-settings: 'FILL' 0;">credit_card</span>
+<span class="font-button-text text-button-text text-on-surface">Card</span>
+</button>
+</div>
+<div class="relative flex items-center py-4 mb-8">
+<div class="flex-grow border-t border-white/10"></div>
+<span class="flex-shrink-0 mx-4 text-on-surface-variant font-label-caps text-label-caps">OR PAY WITH CARD</span>
+<div class="flex-grow border-t border-white/10"></div>
+</div>
+<!-- Card Form -->
+<form class="space-y-6" onsubmit="event.preventDefault(); goToStep(3);">
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-2">Cardholder Name</label>
+<input class="input-glass w-full rounded py-3 px-4 font-body-md text-body-md text-on-surface focus:ring-0" placeholder="Name on card" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-2">Card Number</label>
+<div class="relative">
+<input class="input-glass w-full rounded py-3 pl-4 pr-10 font-body-md text-body-md text-on-surface focus:ring-0" placeholder="0000 0000 0000 0000" required="" type="text"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant" data-icon="credit_card" style="font-variation-settings: 'FILL' 0;">credit_card</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-2">Expiry Date</label>
+<input class="input-glass w-full rounded py-3 px-4 font-body-md text-body-md text-on-surface focus:ring-0" placeholder="MM/YY" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-2">CVC</label>
+<input class="input-glass w-full rounded py-3 px-4 font-body-md text-body-md text-on-surface focus:ring-0" placeholder="123" required="" type="text"/>
+</div>
+</div>
+<div class="flex justify-between items-center mt-10">
+<button class="text-on-surface-variant hover:text-on-surface font-button-text text-button-text flex items-center gap-2 transition-colors" onclick="goToStep(1)" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_back" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+                                    Back
+                                </button>
+<button class="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded hover:bg-primary-container transition-colors duration-200 flex items-center gap-2" type="submit">
+<span class="material-symbols-outlined text-sm" data-icon="lock" style="font-variation-settings: 'FILL' 0;">lock</span>
+                                    Complete Pledge
+                                </button>
+</div>
+</form>
+</div>
+</div>
+<!-- STEP 3: Success Screen -->
+<div class="step-transition hidden-step w-full h-full flex flex-col items-center justify-center text-center py-10" id="step-3">
+<div class="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mb-6 relative">
+<div class="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-20"></div>
+<span class="material-symbols-outlined text-5xl text-primary" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface mb-4">Pledge Secured.</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto mb-8">Thank you for your contribution. You are now officially part of the production journey.</p>
+<div class="glass-panel border border-white/10 rounded-lg p-6 max-w-sm w-full mb-8 text-left">
+<div class="flex justify-between items-center mb-3">
+<span class="font-body-md text-body-md text-on-surface-variant">Amount Pledged</span>
+<span class="font-button-text text-button-text text-on-surface" id="receiptTotal">$150.00</span>
+</div>
+<div class="flex justify-between items-center mb-3">
+<span class="font-body-md text-body-md text-on-surface-variant">Selected Tier</span>
+<span class="font-button-text text-button-text text-on-surface" id="receiptTier">Premiere Access</span>
+</div>
+<div class="flex justify-between items-center pt-3 border-t border-white/5">
+<span class="font-body-md text-body-md text-on-surface-variant">Transaction ID</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">CV-8924A1</span>
+</div>
+</div>
+<button class="border border-white/20 text-on-surface font-button-text text-button-text px-8 py-3 rounded hover:bg-white/5 transition-colors duration-200" onclick="window.location.href='campaigndetail.html'">
+                        Return to Project
+                    </button>
+</div>
+</div>
+</div>
+</main>
+<!-- Suppressed Footer: Transactional Intent -->
+<script>
+        let currentAmount = 150;
+        let currentTierName = "Premiere Access";
+
+        function selectTier(element, amount) {
+            // Remove selection from all
+            document.querySelectorAll('.tier-card').forEach(card => {
+                card.classList.remove('selected');
+                card.querySelector('.tier-radio').classList.remove('border-primary');
+                card.querySelector('.tier-radio').classList.add('border-white/20');
+                card.querySelector('.tier-radio div').classList.remove('opacity-100');
+                card.querySelector('.tier-radio div').classList.add('opacity-0');
+            });
+
+            // Add selection to clicked
+            element.classList.add('selected');
+            element.querySelector('.tier-radio').classList.remove('border-white/20');
+            element.querySelector('.tier-radio').classList.add('border-primary');
+            element.querySelector('.tier-radio div').classList.remove('opacity-0');
+            element.querySelector('.tier-radio div').classList.add('opacity-100');
+
+            // Update Input
+            document.getElementById('customAmount').value = amount;
+            currentAmount = amount;
+            currentTierName = element.querySelector('span.text-on-surface').innerText;
+        }
+
+        // Initialize input with default tier amount
+        document.getElementById('customAmount').value = currentAmount;
+
+        // Listen for custom input changes
+        document.getElementById('customAmount').addEventListener('input', function(e) {
+            currentAmount = e.target.value || 0;
+            // Deselect tiers if custom amount doesn't match exactly (simple logic for demo)
+             document.querySelectorAll('.tier-card').forEach(card => {
+                card.classList.remove('selected');
+                card.querySelector('.tier-radio').classList.remove('border-primary');
+                card.querySelector('.tier-radio').classList.add('border-white/20');
+                card.querySelector('.tier-radio div').classList.remove('opacity-100');
+                card.querySelector('.tier-radio div').classList.add('opacity-0');
+            });
+            currentTierName = "Custom Pledge";
+        });
+
+        function goToStep(stepNumber) {
+            // Hide all steps
+            document.querySelectorAll('.step-transition').forEach(el => {
+                el.classList.remove('active-step');
+                el.classList.add('hidden-step');
+            });
+
+            // Show target step
+            const target = document.getElementById(`step-${stepNumber}`);
+            if(target) {
+                // Slight delay to allow opacity transition out before popping in
+                setTimeout(() => {
+                    target.classList.remove('hidden-step');
+                    target.classList.add('active-step');
+                }, 50);
+            }
+
+            // Update Progress indicators
+            if(stepNumber === 2) {
+                // Formatting currency
+                const formattedAmount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(currentAmount);
+                document.getElementById('displayTotal').innerText = formattedAmount;
+                document.getElementById('receiptTotal').innerText = formattedAmount;
+                document.getElementById('receiptTier').innerText = currentTierName;
+
+                // Update Nav UI
+                document.getElementById('nav-step-1').querySelector('div').classList.replace('bg-primary', 'bg-surface-variant');
+                document.getElementById('nav-step-1').querySelector('div').classList.replace('text-background', 'text-on-surface-variant');
+                document.getElementById('nav-step-1').querySelector('span').classList.replace('text-primary', 'text-on-surface-variant');
+                
+                document.getElementById('nav-line-1').style.width = '100%';
+
+                document.getElementById('nav-step-2').querySelector('div').classList.replace('bg-surface-variant', 'bg-primary');
+                document.getElementById('nav-step-2').querySelector('div').classList.replace('text-on-surface-variant', 'text-background');
+                document.getElementById('nav-step-2').querySelector('span').classList.replace('text-on-surface-variant', 'text-primary');
+            } else if (stepNumber === 1) {
+                 // Revert Nav UI
+                document.getElementById('nav-step-1').querySelector('div').classList.replace('bg-surface-variant', 'bg-primary');
+                document.getElementById('nav-step-1').querySelector('div').classList.replace('text-on-surface-variant', 'text-background');
+                document.getElementById('nav-step-1').querySelector('span').classList.replace('text-on-surface-variant', 'text-primary');
+                
+                document.getElementById('nav-line-1').style.width = '0%';
+
+                document.getElementById('nav-step-2').querySelector('div').classList.replace('bg-primary', 'bg-surface-variant');
+                document.getElementById('nav-step-2').querySelector('div').classList.replace('text-background', 'text-on-surface-variant');
+                document.getElementById('nav-step-2').querySelector('span').classList.replace('text-primary', 'text-on-surface-variant');
+            } else if (stepNumber === 3) {
+                 // Hide nav on success
+                 document.querySelector('.max-w-md.mx-auto').style.display = 'none';
+                 document.querySelector('.text-center.mb-10').style.display = 'none';
+            }
+        }
+    </script>
+</body></html>

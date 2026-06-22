@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Campaign Details - CineVentures</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#1e2024",
+                    "on-error": "#690005",
+                    "tertiary-container": "#a4b4cd",
+                    "secondary-fixed": "#d8e2ff",
+                    "primary": "#f2ca50",
+                    "surface": "#111317",
+                    "surface-variant": "#333539",
+                    "tertiary-fixed-dim": "#b7c8e1",
+                    "surface-tint": "#e9c349",
+                    "inverse-surface": "#e2e2e8",
+                    "on-secondary-container": "#00285c",
+                    "on-secondary": "#002e69",
+                    "surface-container-highest": "#333539",
+                    "on-primary-fixed-variant": "#574500",
+                    "on-tertiary": "#213145",
+                    "on-tertiary-fixed": "#0b1c30",
+                    "error": "#ffb4ab",
+                    "on-secondary-fixed": "#001a41",
+                    "inverse-on-surface": "#2f3035",
+                    "surface-container-high": "#282a2e",
+                    "primary-fixed-dim": "#e9c349",
+                    "tertiary": "#bfd0ea",
+                    "surface-dim": "#111317",
+                    "outline-variant": "#4d4635",
+                    "tertiary-fixed": "#d3e4fe",
+                    "on-tertiary-container": "#36465b",
+                    "error-container": "#93000a",
+                    "on-primary-container": "#554300",
+                    "primary-fixed": "#ffe088",
+                    "surface-bright": "#37393e",
+                    "background": "#111317",
+                    "on-primary-fixed": "#241a00",
+                    "secondary": "#adc6ff",
+                    "on-secondary-fixed-variant": "#004493",
+                    "on-primary": "#3c2f00",
+                    "outline": "#99907c",
+                    "on-surface": "#e2e2e8",
+                    "on-surface-variant": "#d0c5af",
+                    "on-background": "#e2e2e8",
+                    "secondary-container": "#4b8eff",
+                    "primary-container": "#d4af37",
+                    "surface-container-lowest": "#0c0e12",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "on-tertiary-fixed-variant": "#38485d",
+                    "surface-container-low": "#1a1c20",
+                    "inverse-primary": "#735c00",
+                    "on-error-container": "#ffdad6"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "gutter": "24px",
+                    "container-max": "1440px",
+                    "margin-mobile": "20px",
+                    "margin-desktop": "64px",
+                    "base": "8px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Montserrat"],
+                    "body-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "display-lg-mobile": ["Montserrat"],
+                    "button-text": ["Inter"],
+                    "headline-sm": ["Montserrat"],
+                    "display-lg": ["Montserrat"],
+                    "label-caps": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "headline-md": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "display-lg-mobile": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "button-text": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-sm": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["64px", {"lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .glass-panel {
+            @apply bg-surface-container/80 backdrop-blur-[20px] border border-white/10;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased selection:bg-primary/30 selection:text-primary min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<nav class="fixed top-0 w-full z-50 bg-surface/80 dark:bg-surface/80 backdrop-blur-xl border-b border-white/10 flat no shadows flex justify-between items-center px-margin-desktop h-20">
+<div class="flex items-center gap-12">
+<a class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight" href="index.html">CineVentures</a>
+<div class="hidden md:flex items-center gap-8 font-body-md text-body-md">
+<a class="text-on-surface-variant hover:text-on-surface transition-colors" href="crowdfunding.html">Discover</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors" href="talentdiscovery.html">Talent</a>
+<!-- Active State -->
+<a class="text-primary font-bold border-b-2 border-primary pb-1 active:scale-95 transition-transform" href="crowdfunding.html">Ventures</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors" href="creatordashboard.html">Studio</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<a class="font-button-text text-button-text text-on-surface-variant border border-surface-variant hover:border-white/20 px-6 py-2.5 rounded-DEFAULT transition-all duration-200 flex items-center justify-center" href="registration.html">
+                Sign In
+            </a>
+<a class="font-button-text text-button-text bg-primary text-on-primary px-6 py-2.5 rounded-DEFAULT hover:opacity-90 transition-opacity active:scale-95 flex items-center justify-center" href="registration.html#register">
+                Start Project
+            </a>
+<button aria-label="User Profile Avatar" class="ml-2 w-10 h-10 rounded-full overflow-hidden border border-white/10">
+<img alt="Profile" class="w-full h-full object-cover" data-alt="A cinematic, high-contrast professional headshot of a film director. Deep shadows on one side of the face, lit by a soft, cool blue rim light and a warm golden key light. Minimalist dark background. High-end Auteur style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTDcqmVq70aqMjVjjZuJna5qx3uIGVKWfepO-YTdnsFDoTwCbH0U2nL28D8C4XLj3Zol9EmaznZq8pUITOupkr3o1yhu2RIAEeiiWt-1Wr0UbhPUEg-2m4ZsRGYzxVK6rd10XYU-1JiWB2pF7_hB2c4_aWNk4fgN07ghU4Mr2e-M6S-M4LmkrL1kXH22bJRWNmwd5jsdBaNKkxiViJAbgT8hXGrSwHP04LROBwMokQMRBbbx6ShnMz-HXprb9BP4CBeJqQuiTkE1Ad"/>
+</button>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-grow pt-20">
+<!-- Top Banner -->
+<div class="w-full h-[512px] relative overflow-hidden border-b border-white/5">
+<div class="absolute inset-0 bg-cover bg-center w-full h-full opacity-60" data-alt="A sprawling, wide-angle cinematic shot of a rain-slicked metropolis at night. Neon signs reflect in puddles. Deep, immersive dark tones with vibrant splashes of magenta and electric blue. The scene is devoid of clear subjects, setting a moody, suspenseful atmosphere typical of a high-budget sci-fi noir thriller." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD08nqrfGa28dVEqPEoB0SIvyyGzxpD_NxUjViFZH5WNE8o9-7INUEM_uoYKpXil2GMeh43zw1t3PYWEBUiqMJ67oc5VONIwMZIQrsVojIDl1z-5j8RYOxyuzwgrln6_gkE-v0GCGfJ5IsWWHF5DEBQQdXktAFtV8ReCmZXoJSJJqEICb9SCJ0BFbOCZ0cDNBbtLxl_ZSweTIAGSasMSTVs_NSMA2SEhLprRfrjg9R-dNq-wRCrU0hPDx-UqM2ye_GGA-YZfPqGGSg7')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full max-w-container-max mx-auto px-margin-desktop pb-12 flex items-end justify-between">
+<div>
+<span class="inline-block px-3 py-1 bg-surface-variant/50 border border-white/10 rounded text-label-caps font-label-caps text-on-surface-variant mb-4 uppercase tracking-widest backdrop-blur-sm">In Pre-Production</span>
+<h1 class="font-display-lg text-display-lg text-on-surface mb-2">Neon Meridian</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">A visually stunning neo-noir thriller exploring the boundaries of consciousness in a sprawling, unforgiving metropolis. Directed by visionary auteur Elias Thorne.</p>
+</div>
+<div class="hidden md:flex gap-4">
+<button class="w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:bg-white/5 transition-colors group">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">share</span>
+</button>
+<button class="w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:bg-white/5 transition-colors group">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">favorite</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Content Grid -->
+<div class="max-w-container-max mx-auto px-margin-desktop py-16 grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Left Column: Story & Details -->
+<div class="md:col-span-8 flex flex-col gap-12">
+<!-- The Project -->
+<section>
+<h2 class="font-headline-md text-headline-md text-on-surface mb-6 border-b border-white/5 pb-4">The Vision</h2>
+<div class="prose prose-invert prose-p:font-body-md prose-p:text-on-surface-variant max-w-none">
+<p class="mb-4">Neon Meridian is more than a film; it's a sensory experience designed to challenge our perceptions of reality. Set against the backdrop of a decaying, over-industrialized future city, the story follows a rogue archivist who discovers a sequence of memories that don't belong to any living person.</p>
+<p>We are employing cutting-edge practical effects combined with subtle, high-end digital compositing to create a world that feels tangibly real, yet subtly wrong. The aesthetic is heavily influenced by the chiaroscuro lighting of classic noir, updated with the harsh, synthetic colors of modern technology.</p>
+</div>
+</section>
+<!-- Cinematic Poster / Still -->
+<div class="w-full h-96 rounded-lg overflow-hidden border border-white/10 relative">
+<img alt="Neon Meridian Concept Art" class="w-full h-full object-cover" data-alt="A highly stylized, vertical film poster layout. The main subject is a solitary figure silhouetted against a massive, glowing holographic advertisement in a dark, cyberpunk city alleyway. The color palette is restricted to deep blacks, stark whites, and a single, intense shade of primary yellow. The visual style is minimalist and high-contrast, evoking a premium cinematic release." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMLi7sVKRjWkXXDzDyWFpo05GUJjY_B26R_4-vEwq7Ra6O4M9g8VxBqW_89OzxTude66T_D-ppDp0sl_gtWVjbDNbzXNHME1pZFEqWpUTfSeOC64qEaQfeWMYeJoyW1hNbNhbN5z66y-rSFf86_Ba2fbJbihKgbsnPwtL7Z_MHju1xk-dRpts47SQv-1ZQbLIL3KC1oQNEYXXP6Gft7hMmgqebKqmBw8C7Urfh8jW5FdY8NyicBssLPaXZ4NXZpRw7LSgOlfZJT57Q"/>
+<div class="absolute bottom-4 right-4 glass-panel px-4 py-2 rounded flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">image</span>
+<span class="font-label-caps text-label-caps text-on-surface uppercase">Concept Art 01</span>
+</div>
+</div>
+<!-- Creator Bio -->
+<section class="glass-panel p-8 rounded-xl flex gap-8 items-start cursor-pointer hover:border-white/20 transition-all" onclick="window.location.href='talentprofile.html'">
+<div class="w-24 h-24 rounded-full overflow-hidden shrink-0 border border-white/10">
+<img alt="Elias Thorne" class="w-full h-full object-cover" data-alt="A moody, high-end black and white portrait of a filmmaker looking thoughtfully away from the camera. The lighting is cinematic, highlighting the texture of their dark turtleneck. The background is a completely smooth, dark gray gradient. Minimalist and sophisticated." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvAdbA1IfUraiKOED7ZonsC7thQkTCGdkrRos1TkPdW163tqeV1S8RwWpPxdI2PM6F77IrP4CIU7wUd3aeW5nbcwwlxRM7WH6OSwzCG4r5Ufz97tqpEP3p6anLmxaDUWqb0oSYeVUIZ95SWTwIrzNQB1LXLETXunHTv5R8rhQMkLg0ud98wiyGrLCdiJ0NDYly-A3f1A1foakeqBFOrpcRbaLnXg2TeGslZt4UzRFxpAPg7Px69V37NFU5ZFgCYVlA5TC8kveFfl7A"/>
+</div>
+<div>
+<div class="flex items-center gap-3 mb-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Elias Thorne</h3>
+<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<p class="font-label-caps text-label-caps text-primary uppercase tracking-widest mb-4">Director / Writer</p>
+<p class="font-body-md text-body-md text-on-surface-variant">An award-winning director known for visually arresting narratives. Thorne's previous short film 'Echoes in the Static' won the Grand Jury Prize at the Auteur Independent Festival. Neon Meridian marks his feature-length debut, expanding on the themes of memory and artificiality.</p>
+</div>
+</section>
+<!-- Timeline -->
+<section>
+<h2 class="font-headline-md text-headline-md text-on-surface mb-8 border-b border-white/5 pb-4">Production Timeline</h2>
+<div class="flex flex-col gap-6 relative before:absolute before:inset-y-0 before:left-[11px] before:w-px before:bg-white/10">
+<div class="flex gap-6 relative z-10">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(242,202,80,0.3)]">
+<div class="w-2 h-2 rounded-full bg-background"></div>
+</div>
+<div class="glass-panel p-6 rounded-lg flex-grow">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-button-text text-button-text text-on-surface">Script Finalization</h4>
+<span class="font-label-caps text-label-caps text-primary">COMPLETED</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Locking in the final draft with script doctors and lead cast.</p>
+</div>
+</div>
+<div class="flex gap-6 relative z-10">
+<div class="w-6 h-6 rounded-full bg-surface-variant border-2 border-primary flex items-center justify-center shrink-0">
+<div class="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+</div>
+<div class="glass-panel p-6 rounded-lg flex-grow border-primary/30">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-button-text text-button-text text-on-surface">Principal Photography</h4>
+<span class="font-label-caps text-label-caps text-secondary-container">IN PROGRESS</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Shooting on location in Eastern Europe to capture brutalist architecture.</p>
+</div>
+</div>
+<div class="flex gap-6 relative z-10">
+<div class="w-6 h-6 rounded-full bg-background border-2 border-surface-variant flex items-center justify-center shrink-0">
+</div>
+<div class="p-6 rounded-lg flex-grow border border-white/5 bg-surface/30">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-button-text text-button-text text-on-surface-variant">Post-Production</h4>
+<span class="font-label-caps text-label-caps text-on-surface-variant/50">UPCOMING</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">VFX, sound design, and scoring by the Budapest Film Orchestra.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Funding & Action -->
+<div class="md:col-span-4 flex flex-col gap-8">
+<!-- Live Tracker Sticky Container -->
+<div class="sticky top-28 flex flex-col gap-8">
+<!-- Funding Status Card -->
+<div class="glass-panel p-8 rounded-xl border-primary/20 relative overflow-hidden">
+<!-- Subtle background glow -->
+<div class="absolute -top-20 -right-20 w-40 h-40 bg-primary/10 blur-[50px] rounded-full pointer-events-none"></div>
+<div class="mb-6">
+<div class="flex justify-between items-baseline mb-2">
+<span class="font-display-lg-mobile text-display-lg-mobile text-primary tracking-tight">$1,245,000</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">USD</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">pledged of $1,500,000 goal</p>
+<!-- Progress Bar -->
+<div class="w-full h-1.5 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary-container to-primary rounded-full" style="width: 83%;"></div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4 mb-8">
+<div>
+<span class="block font-headline-sm text-headline-sm text-on-surface">3,420</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Backers</span>
+</div>
+<div>
+<span class="block font-headline-sm text-headline-sm text-on-surface">14</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Days Left</span>
+</div>
+</div>
+<a href="paymentdonation.html" class="w-full font-button-text text-button-text bg-primary text-on-primary py-4 rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center gap-2 active:scale-[0.98]">
+                            Back This Project
+                            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">arrow_forward</span>
+</a>
+<p class="text-center font-label-caps text-label-caps text-on-surface-variant/70 mt-4 flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+                            All or nothing funding
+                        </p>
+</div>
+<!-- Reward Tiers -->
+<div>
+<h3 class="font-button-text text-button-text text-on-surface uppercase tracking-widest mb-4 pl-2 border-l-2 border-primary">Select a Tier</h3>
+<div class="flex flex-col gap-4">
+<!-- Tier 1 -->
+<div class="glass-panel p-6 rounded-lg cursor-pointer hover:border-white/30 transition-colors group" onclick="window.location.href='paymentdonation.html'">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-lg">Digital Premiere</h4>
+<span class="font-button-text text-button-text text-primary">$25</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mb-4">Early access link to stream the film in 4K before theatrical release, plus your name in the digital credits.</p>
+<span class="font-label-caps text-label-caps text-on-surface-variant/50 group-hover:text-primary transition-colors">Select Tier →</span>
+</div>
+<!-- Tier 2 -->
+<div class="glass-panel p-6 rounded-lg cursor-pointer border-primary/40 relative overflow-hidden group" onclick="window.location.href='paymentdonation.html'">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="flex justify-between items-start mb-2 relative z-10">
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-lg">Physical Artifacts</h4>
+<span class="font-button-text text-button-text text-primary">$150</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm mb-4 relative z-10">Includes digital tier + Limited edition embossed script, an exclusive 24x36 poster, and access to director's commentary track.</p>
+<span class="font-label-caps text-label-caps text-secondary-container bg-secondary-container/10 px-2 py-1 rounded inline-block mb-2 relative z-10">Most Popular</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Donation History Feed -->
+<section class="max-w-container-max mx-auto px-margin-desktop pb-24">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-8 border-b border-white/5 pb-4">Recent Backers</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Feed Item -->
+<div class="glass-panel p-5 rounded-lg flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center text-on-surface-variant font-label-caps">JD</div>
+<div class="flex-grow">
+<div class="flex justify-between items-center">
+<span class="font-button-text text-button-text text-on-surface">J. Doe</span>
+<span class="font-label-caps text-label-caps text-primary">$150</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">2 minutes ago</span>
+</div>
+</div>
+<!-- Feed Item -->
+<div class="glass-panel p-5 rounded-lg flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center text-on-surface-variant font-label-caps">MK</div>
+<div class="flex-grow">
+<div class="flex justify-between items-center">
+<span class="font-button-text text-button-text text-on-surface">M. Kors</span>
+<span class="font-label-caps text-label-caps text-primary">$25</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">15 minutes ago</span>
+</div>
+</div>
+<!-- Feed Item -->
+<div class="glass-panel p-5 rounded-lg flex items-center gap-4 border-primary/20">
+<div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-label-caps">
+<span class="material-symbols-outlined text-[18px]">star</span>
+</div>
+<div class="flex-grow">
+<div class="flex justify-between items-center">
+<span class="font-button-text text-button-text text-on-surface">Anonymous</span>
+<span class="font-label-caps text-label-caps text-primary">$1,000</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">1 hour ago</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-16 bg-surface-container-lowest dark:bg-surface-container-lowest border-t border-white/10 flat">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-1 md:col-span-1 flex flex-col gap-4">
+<a href="index.html" class="font-headline-sm text-headline-sm text-primary tracking-tight block mb-4">CineVentures</a>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Empowering auteur cinema through decentralized venture funding and community patronage.</p>
+</div>
+<div class="col-span-1 md:col-span-3 flex justify-end items-end gap-8 font-body-md text-body-md">
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Industry Terms</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="crowdfunding.html">Film Fund</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="talentdiscovery.html">Talent Network</a>
+</div>
+<div class="col-span-1 md:col-span-4 mt-8 pt-8 border-t border-white/5 flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface-variant text-sm">© 2024 CineVentures. The Auteur Professional standard.</span>
+<div class="flex gap-4">
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#"><span class="material-symbols-outlined">movie</span></a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#"><span class="material-symbols-outlined">language</span></a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>
