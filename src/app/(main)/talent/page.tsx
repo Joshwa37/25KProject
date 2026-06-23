@@ -123,6 +123,65 @@ export default function TalentDiscoveryPage() {
               </div>
             </div>
 
+            {/* Age Range Filter */}
+            <div className="flex flex-col gap-2">
+              <label className="font-label-caps text-label-caps text-on-surface-variant">
+                Age Range
+              </label>
+              <div className="relative">
+                <select className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-on-surface appearance-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container/50 outline-none cursor-pointer font-body-md">
+                  <option>All Ages</option>
+                  <option>Under 18</option>
+                  <option>18-25</option>
+                  <option>26-35</option>
+                  <option>36-50</option>
+                  <option>50+</option>
+                </select>
+                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            {/* Height Filter */}
+            <div className="flex flex-col gap-2">
+              <label className="font-label-caps text-label-caps text-on-surface-variant">
+                Height
+              </label>
+              <div className="relative">
+                <select className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-on-surface appearance-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container/50 outline-none cursor-pointer font-body-md">
+                  <option>Any Height</option>
+                  <option>Under 5'0"</option>
+                  <option>5'0" - 5'5"</option>
+                  <option>5'6" - 5'11"</option>
+                  <option>6'0" +</option>
+                </select>
+                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            {/* Color Tone Filter */}
+            <div className="flex flex-col gap-2">
+              <label className="font-label-caps text-label-caps text-on-surface-variant">
+                Color Tone
+              </label>
+              <div className="relative">
+                <select className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-on-surface appearance-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container/50 outline-none cursor-pointer font-body-md">
+                  <option>All Color Tones</option>
+                  <option>Fair</option>
+                  <option>Medium</option>
+                  <option>Olive</option>
+                  <option>Brown</option>
+                  <option>Dark</option>
+                </select>
+                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
             {/* Skills Filter */}
             <div className="flex flex-col gap-2">
               <label className="font-label-caps text-label-caps text-on-surface-variant">
@@ -225,7 +284,7 @@ export default function TalentDiscoveryPage() {
             {talents.map((talent) => (
               <Link
                 key={talent.name}
-                href="/talentprofile"
+                href={talent.name === "Elena Rostova" ? "/talent/1" : talent.name === "Julian Vance" ? "/talent/2" : "/talent/3"}
                 className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
               >
                 <div

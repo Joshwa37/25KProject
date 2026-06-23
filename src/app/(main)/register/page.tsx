@@ -8,7 +8,7 @@ type TabId = "signin" | "register" | "forgot";
 
 export default function RegistrationPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabId>("signin");
+  const [activeTab, setActiveTab] = useState<TabId>("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -34,18 +34,18 @@ export default function RegistrationPage() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (cleanEmail === "admin@arishu.com") {
-      router.push("/admindashboard");
+      router.push("/admin");
     } else if (cleanEmail === "creator@arishu.com" || cleanEmail === "director@arishu.com") {
-      router.push("/creatordashboard");
+      router.push("/creator");
     } else {
-      router.push("/userdashboard");
+      router.push("/dashboard");
     }
   };
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
     // Simulate user creation
-    router.push("/creatordashboard");
+    router.push("/creator");
   };
 
   const handleForgot = (e: React.FormEvent) => {
@@ -83,8 +83,8 @@ export default function RegistrationPage() {
       <div className="w-full max-w-md bg-surface-container/80 backdrop-blur-2xl border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col relative z-10 mx-margin-mobile">
         {/* Tab Navigation */}
         <div className="flex border-b border-white/5">
-          <button
-            onClick={() => setActiveTab("signin")}
+          <Link
+            href="/login"
             className={`flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 border-b-2 ${
               activeTab === "signin"
                 ? "text-primary border-primary bg-primary/5 font-bold"
@@ -92,8 +92,9 @@ export default function RegistrationPage() {
             }`}
           >
             Sign In
-          </button>
-          <button
+          </Link>
+          <Link
+            href="/register"
             onClick={() => setActiveTab("register")}
             className={`flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 border-b-2 ${
               activeTab === "register"
@@ -102,7 +103,7 @@ export default function RegistrationPage() {
             }`}
           >
             Register
-          </button>
+          </Link>
         </div>
 
         <div className="p-8">

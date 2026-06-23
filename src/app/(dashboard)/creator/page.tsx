@@ -214,7 +214,7 @@ export default function CreatorDashboardPage() {
                           {tx.name === "Anonymous" ? "AL" : "SJ"}
                         </div>
                       )}
-                      <Link href="/talentprofile" className="text-on-surface group-hover:text-primary transition-colors">
+                      <Link href="/talent/1" className="text-on-surface group-hover:text-primary transition-colors">
                         {tx.name}
                       </Link>
                     </td>

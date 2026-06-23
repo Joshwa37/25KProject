@@ -9,10 +9,12 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { name: "Talent Discovery", href: "/talentdiscovery" },
-    { name: "Talent Profile", href: "/talentprofile" },
+    { name: "Home", href: "/" },
+    { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
-    { name: "Creator Studio", href: "/creatordashboard" },
+    { name: "Membership", href: "/membership" },
+    { name: "About", href: "/about" },
+    { name: "Creator Hub", href: "/creator" },
   ];
 
   return (
@@ -48,18 +50,18 @@ export default function Navbar() {
         {/* Actions & Avatar */}
         <div className="hidden md:flex items-center space-x-4">
           <Link
-            href="/registration"
+            href="/login"
             className="text-on-surface-variant hover:text-primary transition-colors font-button-text text-button-text px-4 py-2"
           >
             Sign In
           </Link>
           <Link
-            href="/registration"
+            href="/login"
             className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-6 py-2.5 rounded"
           >
-            Actor Login
+            Login / Sign Up
           </Link>
-          <Link href="/userdashboard" className="ml-2">
+          <Link href="/dashboard" className="ml-2">
             <img
               alt="User Profile Avatar"
               className="w-10 h-10 rounded-full border border-outline-variant object-cover cursor-pointer hover:border-primary transition-colors"
@@ -96,18 +98,18 @@ export default function Navbar() {
           ))}
           <hr className="border-white/10 my-2" />
           <Link
-            href="/registration"
+            href="/login"
             onClick={() => setMobileOpen(false)}
             className="text-on-surface-variant hover:text-primary text-body-lg font-body-lg"
           >
             Sign In
           </Link>
           <Link
-            href="/registration"
+            href="/login"
             onClick={() => setMobileOpen(false)}
             className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text text-button-text py-3 rounded"
           >
-            Actor Login
+            Login / Sign Up
           </Link>
         </div>
       )}

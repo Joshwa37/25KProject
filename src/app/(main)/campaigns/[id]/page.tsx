@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-export default function CampaignDetailPage() {
+export function generateStaticParams() {
+  return [{ id: "1" }, { id: "2" }, { id: "3" }];
+}
+
+export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <div className="flex-grow pt-8">
       {/* Top Banner */}
@@ -66,7 +71,7 @@ export default function CampaignDetailPage() {
           </div>
 
           {/* Creator Bio */}
-          <Link href="/talentprofile" className="glass-panel p-8 rounded-xl flex gap-8 items-start cursor-pointer hover:border-white/20 transition-all">
+          <Link href="/talent/2" className="glass-panel p-8 rounded-xl flex gap-8 items-start cursor-pointer hover:border-white/20 transition-all">
             <div className="w-24 h-24 rounded-full overflow-hidden shrink-0 border border-white/10">
               <img
                 alt="Elias Thorne Headshot"

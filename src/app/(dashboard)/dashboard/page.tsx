@@ -116,7 +116,7 @@ export default function UserDashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Action 1 */}
             <Link
-              href="/portfolio"
+              href="/creator/portfolio"
               className="group bg-surface-container-low border border-white/5 hover:border-primary/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -130,7 +130,7 @@ export default function UserDashboardPage() {
             </Link>
             {/* Action 2 */}
             <Link
-              href="/talentdiscovery"
+              href="/talent"
               className="group bg-surface-container-low border border-white/5 hover:border-secondary-container/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-secondary-container/0 to-secondary-container/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -144,7 +144,7 @@ export default function UserDashboardPage() {
             </Link>
             {/* Action 3 */}
             <Link
-              href="/registration#register"
+              href="/login"
               className="group bg-surface-container-low border border-white/5 hover:border-primary/50 rounded-xl p-6 text-left transition-all duration-300 relative overflow-hidden flex flex-col h-full"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>

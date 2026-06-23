@@ -33,7 +33,7 @@ export default function PortfolioPage() {
         </div>
         <div className="flex gap-4">
           <Link
-            href="/talentprofile"
+            href="/talent/1"
             className="bg-transparent border border-outline-variant text-on-surface font-button-text text-button-text py-2 px-6 rounded hover:bg-white/5 transition-all duration-200 flex items-center justify-center"
           >
             Preview Profile

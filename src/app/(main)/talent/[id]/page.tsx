@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-export default function TalentProfilePage() {
+export function generateStaticParams() {
+  return [{ id: "1" }, { id: "2" }, { id: "3" }];
+}
+
+export default async function TalentProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <div className="flex-grow pt-8 pb-32">
       {/* Hero Header Section */}
@@ -47,7 +52,7 @@ export default function TalentProfilePage() {
               </p>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                 <Link
-                  href="/registration"
+                  href="/login"
                   className="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded-DEFAULT hover:bg-primary-fixed transition-colors flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
@@ -56,7 +61,7 @@ export default function TalentProfilePage() {
                   Contact
                 </Link>
                 <Link
-                  href="/premiummembership"
+                  href="/membership"
                   className="bg-transparent border border-outline text-on-surface font-button-text text-button-text px-8 py-3 rounded-DEFAULT hover:border-primary hover:text-primary transition-colors flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined">contract</span>

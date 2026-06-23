@@ -42,34 +42,81 @@ export default function HomePage() {
     <div className="w-full text-on-surface antialiased flex flex-col items-center">
       {/* 1. Hero Section (Card layout matching reference mockup) */}
       <section className="w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-28 pb-16">
-        <div className="relative w-full h-[620px] rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16">
+        <div className="relative w-full rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16 min-h-[720px]">
           <div className="absolute inset-0 w-full h-full">
             <img
-              className="object-cover object-top w-full h-full opacity-60"
+              className="object-cover object-top w-full h-full opacity-40"
               alt="A cinematic wide-angle shot of a film set"
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuDi0cpCCJ3bRYcPBq_XPnqWu6J9Gz2rKokz3OK_fZqvAVXOj-aqkCpzqWQpH_wAau__Wz1TqCEM6JOjF3aBaLRKT9nmYaNGdMQvD96x3Fx-w79HDzC37CTV9EMEcBlWE89oYmrCUB_I5IluXtbbqSrzxvnayqWb8Qv7J_NcvxFDV7WqeFYM-GoGQ0GnCVx6_oreiOpF7uEXakpTLmU0aSTMryeKIUrssdqmZTDDqz4y1-x9vfYbUF16kQzTSI1IZo1ImXgv3NsWTqe8"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/50 to-black"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/70 to-black"></div>
           </div>
           
           <div className="relative z-10 max-w-4xl flex flex-col items-center gap-6">
             <div className="text-primary font-label-caps text-label-caps tracking-widest bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-2">
-              HELP CINEMA THRIVE
+              ⭐ HELP CINEMA THRIVE
             </div>
-            <h1 className="font-display-lg-mobile text-display-lg-mobile md:font-display-lg md:text-display-lg text-on-surface tracking-tight leading-tight">
-              The Global Platform for <span className="text-primary">Film Talent &amp; Film Funding</span>.
+            
+            <h1 className="font-display-lg-mobile text-[40px] leading-[48px] md:text-[72px] md:leading-[80px] text-white font-extrabold tracking-wider text-center flex flex-col uppercase">
+              <span>FIND TALENT.</span>
+              <span className="text-primary text-glow">FUND PROJECTS.</span>
+              <span>CREATE CINEMA.</span>
             </h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
-              Showcase your skills, discover professionals, and raise funding for your next film project.
+
+            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed mt-2">
+              A global platform where filmmakers, actors, and creators connect, collaborate, and bring powerful stories to life through talent discovery and crowdfunding.
             </p>
-            <div className="mt-6">
+
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Link
-                href="/registration"
-                className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-8 py-4 rounded-lg shadow-lg inline-flex items-center gap-2"
+                href="/talent"
+                className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg shadow-lg inline-flex items-center gap-2 font-bold"
               >
-                Actor Login
-                <span className="material-symbols-outlined text-[18px]">login</span>
+                Discover Talent
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </Link>
+              <Link
+                href="/login"
+                className="bg-transparent border border-outline text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg inline-flex items-center gap-2"
+              >
+                Start a Project
+                <span className="material-symbols-outlined text-[18px]">add_circle</span>
+              </Link>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 w-full max-w-4xl border-t border-white/10 pt-10 mt-12">
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2 text-primary">
+                  <span className="material-symbols-outlined text-2xl md:text-3xl">groups</span>
+                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">1,200+</span>
+                </div>
+                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Creators</span>
+              </div>
+              
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2 text-primary">
+                  <span className="material-symbols-outlined text-2xl md:text-3xl">movie</span>
+                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">850+</span>
+                </div>
+                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Projects</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2 text-primary">
+                  <span className="material-symbols-outlined text-2xl md:text-3xl">currency_rupee</span>
+                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">₹25M+</span>
+                </div>
+                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Funds Raised</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2 text-primary">
+                  <span className="material-symbols-outlined text-2xl md:text-3xl">public</span>
+                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">20+</span>
+                </div>
+                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Countries</span>
+              </div>
             </div>
           </div>
         </div>
@@ -163,7 +210,7 @@ export default function HomePage() {
                     <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
                   </div>
                   <Link
-                    href="/campaigndetail"
+                    href="/campaigns/1"
                     className="w-full bg-transparent border border-primary/20 text-primary hover:bg-primary hover:text-[#0F1115] transition-all duration-300 font-button-text text-button-text py-3 rounded-lg flex items-center justify-center gap-1"
                   >
                     Invest
@@ -235,7 +282,7 @@ export default function HomePage() {
                     <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
                   </div>
                   <Link
-                    href="/campaigndetail"
+                    href="/campaigns/3"
                     className="w-full bg-transparent border border-primary/20 text-primary hover:bg-primary hover:text-[#0F1115] transition-all duration-300 font-button-text text-button-text py-3 rounded-lg flex items-center justify-center gap-1"
                   >
                     Invest
@@ -278,7 +325,7 @@ export default function HomePage() {
             People From Around The World Joined Our Creative Network.
           </p>
           <Link
-            href="/registration"
+            href="/login"
             className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-8 py-3.5 rounded-lg font-bold shadow-xl inline-flex items-center gap-2"
           >
             Actor Login

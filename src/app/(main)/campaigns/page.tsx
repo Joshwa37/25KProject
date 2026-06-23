@@ -89,7 +89,12 @@ export default function CampaignsPage() {
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter">
         {campaigns.map((camp) => (
           <Link
-            href="/campaigndetail"
+            href={
+              camp.title === "Echoes in the Dust" ? "/campaigns/1" :
+              camp.title === "The Monolith" ? "/campaigns/2" :
+              camp.title === "Brass & Bone" ? "/campaigns/3" :
+              "/campaigns/1"
+            }
             key={camp.title}
             className={`group bg-surface-container/80 backdrop-blur-[20px] border rounded-xl overflow-hidden flex flex-col hover:border-white/20 transition-all duration-300 relative cursor-pointer ${
               camp.funded ? "border-primary/30 shadow-[0_0_30px_rgba(242,202,80,0.05)]" : "border-white/10"

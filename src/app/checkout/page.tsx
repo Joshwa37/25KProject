@@ -77,7 +77,7 @@ export default function CheckoutPage() {
         {step !== 3 && (
           <div className="text-center mb-10 relative">
             <Link
-              href="/campaigndetail"
+              href="/campaigns/1"
               className="absolute left-0 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 font-button-text text-sm"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span> Back
@@ -336,7 +336,7 @@ export default function CheckoutPage() {
               </div>
             </div>
             <Link
-              href="/campaigndetail"
+              href="/campaigns/1"
               className="border border-white/20 text-on-surface font-button-text text-button-text px-8 py-3 rounded hover:bg-white/5 transition-colors duration-200"
             >
               Return to Project

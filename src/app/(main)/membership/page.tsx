@@ -35,7 +35,7 @@ export default function PremiumMembershipPage() {
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>
                 star
               </span>
-              <span className="font-body-md text-body-md text-on-surface font-semibold">Verified Professional Badge</span>
+              <span className="font-body-md text-body-md text-on-surface font-semibold">Verified Professional Status</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
@@ -47,11 +47,11 @@ export default function PremiumMembershipPage() {
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
-              <span className="font-body-md text-body-md text-on-surface">0% Platform Fee on Ventures</span>
+              <span className="font-body-md text-body-md text-on-surface">Priority Casting Placement</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
-              <span className="font-body-md text-body-md text-on-surface">Direct Messaging Network Access</span>
+              <span className="font-body-md text-body-md text-on-surface">Featured Profile Spotlight</span>
             </li>
           </ul>
           <Link
@@ -83,7 +83,7 @@ export default function PremiumMembershipPage() {
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>
                 star
               </span>
-              <span className="font-body-md text-body-md text-on-surface font-semibold">Verified Professional Badge</span>
+              <span className="font-body-md text-body-md text-on-surface font-semibold">Verified Professional Status</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
@@ -95,11 +95,11 @@ export default function PremiumMembershipPage() {
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
-              <span className="font-body-md text-body-md text-on-surface">0% Platform Fee on Ventures</span>
+              <span className="font-body-md text-body-md text-on-surface">Priority Casting Placement</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">check</span>
-              <span className="font-body-md text-body-md text-on-surface">Direct Messaging Network Access</span>
+              <span className="font-body-md text-body-md text-on-surface">Featured Profile Spotlight</span>
             </li>
           </ul>
           <Link

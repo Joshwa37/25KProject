@@ -12,20 +12,20 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
   const pathname = usePathname();
 
   // Determine which dashboard is active to make the link context-aware
-  let dashboardHref = "/userdashboard";
-  if (pathname.includes("creatordashboard")) {
-    dashboardHref = "/creatordashboard";
-  } else if (pathname.includes("admindashboard")) {
-    dashboardHref = "/admindashboard";
+  let dashboardHref = "/dashboard";
+  if (pathname.startsWith("/creator")) {
+    dashboardHref = "/creator";
+  } else if (pathname.startsWith("/admin")) {
+    dashboardHref = "/admin";
   }
 
   const sidebarLinks = [
     { name: "Dashboard", href: dashboardHref, icon: "dashboard", fillIcon: true },
-    { name: "Portfolio", href: "/portfolio", icon: "person_search" },
+    { name: "Portfolio", href: "/creator/portfolio", icon: "person_search" },
     { name: "Analytics", href: "#", icon: "monitoring" },
     { name: "Campaigns", href: "/campaigns", icon: "movie_filter" },
     { name: "Investors", href: "#", icon: "payments" },
-    { name: "Settings", href: "/premiummembership", icon: "settings" },
+    { name: "Settings", href: "/membership", icon: "settings" },
   ];
 
   return (
@@ -82,7 +82,7 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
 
       {/* CTA */}
       <Link
-        href="/portfolio"
+        href="/creator/portfolio"
         className="mt-4 mb-4 bg-primary text-[#0F1115] hover:bg-surface-tint font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>

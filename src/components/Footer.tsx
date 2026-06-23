@@ -22,7 +22,7 @@ export default function Footer() {
           <Link href="/campaigns" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
             Film Fund
           </Link>
-          <Link href="/talentdiscovery" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
+          <Link href="/talent" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
             Talent Network
           </Link>
         </div>
