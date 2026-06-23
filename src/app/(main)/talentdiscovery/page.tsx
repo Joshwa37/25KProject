@@ -95,7 +95,7 @@ export default function TalentDiscoveryPage() {
       {/* Layout Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
         {/* Sidebar Filters */}
-        <aside className="lg:col-span-3 glass-panel rounded-xl p-6 sticky top-32">
+        <aside className="lg:col-span-3 glass-panel rounded-xl p-6 lg:sticky lg:top-32">
           <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">Filters</h2>
             <button className="font-button-text text-button-text text-primary/70 hover:text-primary transition-colors">

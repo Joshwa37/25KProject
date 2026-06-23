@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export default function SideNavBar() {
+interface SideNavBarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
   const pathname = usePathname();
 
   // Determine which dashboard is active to make the link context-aware
@@ -24,7 +29,16 @@ export default function SideNavBar() {
   ];
 
   return (
-    <nav className="h-screen w-64 fixed left-0 top-0 z-40 bg-surface-container/90 backdrop-blur-2xl border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4 overflow-y-auto">
+    <nav className={`h-screen w-64 fixed left-0 top-0 z-40 bg-surface-container/90 backdrop-blur-2xl border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4 overflow-y-auto transition-transform duration-300 ${
+      isOpen ? "translate-x-0" : "-translate-x-full"
+    } md:translate-x-0`}>
+      {/* Mobile Close Button */}
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 md:hidden text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
+      >
+        <span className="material-symbols-outlined text-[24px]">close</span>
+      </button>
       {/* Header */}
       <Link href="/" className="flex flex-col mb-8 px-4">
         <div className="h-10 w-10 rounded bg-surface border border-white/10 flex items-center justify-center mb-4 overflow-hidden">
