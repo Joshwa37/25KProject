@@ -8,6 +8,84 @@ interface FAQItem {
   answer: string;
 }
 
+const disciplines = [
+  {
+    name: "Actor / Actress",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
+      </svg>
+    ),
+  },
+  {
+    name: "Director",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9h16.5M7.5 3.75L9.75 9M13.5 3.75L15.75 9M7.5 9l-2.25 5M13.5 9l-2.25 5" />
+      </svg>
+    ),
+  },
+  {
+    name: "Cinematographer",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.25 7.75h10.5A1.5 1.5 0 0 1 15.25 9.25v5.5a1.5 1.5 0 0 1-1.5 1.5H3.25a1.5 1.5 0 0 1-1.5-1.5v-5.5a1.5 1.5 0 0 1 1.5-1.5z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15.25 10.25l4.5-2.5v8.5l-4.5-2.5" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 16.25v2.5M6 18.75h6" />
+      </svg>
+    ),
+  },
+  {
+    name: "Screenwriter",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12" />
+      </svg>
+    ),
+  },
+  {
+    name: "Producer",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.75" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="3.75" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="7.5" r="1" fill="currentColor" />
+        <circle cx="12" cy="16.5" r="1" fill="currentColor" />
+        <circle cx="7.5" cy="12" r="1" fill="currentColor" />
+        <circle cx="16.5" cy="12" r="1" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    name: "Film Editor",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="M20 4L8.5 11M8.5 13L20 20M8.12 12h7.88" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    name: "Sound Designer",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h2M7 8v8M11 5v14M15 9v6M19 12h2" />
+      </svg>
+    ),
+  },
+  {
+    name: "VFX Supervisor",
+    icon: (
+      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 21l5.096-.813a10.05 10.05 0 005.096-2.548l3.185-3.185a1.5 1.5 0 00-2.122-2.122l-3.185 3.185a10.05 10.05 0 00-2.548 5.096zM15 3h6m-3-3v6M4 8h3" />
+      </svg>
+    ),
+  }
+];
+
 export default function HomePage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
@@ -82,6 +160,80 @@ export default function HomePage() {
               <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
               Start a Project
             </Link>
+          </div>
+        </div>
+
+        {/* Infinite Scrolling Discipline Slideshow */}
+        <div className="w-full relative z-10 mt-16 md:mt-24 overflow-hidden py-4 border-y border-white/5 bg-black/10">
+          <style dangerouslySetInnerHTML={{__html: `
+            @keyframes marquee {
+              0% { transform: translateX(0%); }
+              100% { transform: translateX(-50%); }
+            }
+            .animate-marquee {
+              display: flex;
+              width: max-content;
+              animation: marquee 35s linear infinite;
+            }
+            .animate-marquee:hover {
+              animation-play-state: paused;
+            }
+          `}} />
+          
+          <div className="text-center mb-6">
+            <span className="font-label-caps text-label-caps text-on-surface-variant opacity-60 tracking-widest text-[10px] md:text-xs">
+              EXPLORE CREATIVE DISCIPLINES
+            </span>
+          </div>
+
+          <div className="relative w-full overflow-hidden">
+            {/* Gradient masks to fade out the edges for a premium cinematic transition */}
+            <div className="absolute left-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none"></div>
+            <div className="absolute right-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none"></div>
+            
+            <div className="animate-marquee flex items-center">
+              {/* Loop 1 */}
+              {disciplines.map((item, idx) => (
+                <Link
+                  key={`marq-1-${idx}`}
+                  href={`/talent`}
+                  className="glass-panel group flex items-center gap-4 py-3.5 px-6 rounded-xl border border-white/5 hover:border-primary/30 hover:bg-white/5 active:scale-95 transition-all shrink-0 mx-3 min-w-[220px] cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all duration-300">
+                    {item.icon}
+                  </div>
+                  <div className="text-left">
+                    <div className="font-headline-sm text-sm text-on-surface font-semibold group-hover:text-primary transition-colors">
+                      {item.name}
+                    </div>
+                    <div className="text-[9px] text-on-surface-variant font-label-caps tracking-wider opacity-60 mt-0.5">
+                      EXPLORE TALENT
+                    </div>
+                  </div>
+                </Link>
+              ))}
+              
+              {/* Loop 2 */}
+              {disciplines.map((item, idx) => (
+                <Link
+                  key={`marq-2-${idx}`}
+                  href={`/talent`}
+                  className="glass-panel group flex items-center gap-4 py-3.5 px-6 rounded-xl border border-white/5 hover:border-primary/30 hover:bg-white/5 active:scale-95 transition-all shrink-0 mx-3 min-w-[220px] cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all duration-300">
+                    {item.icon}
+                  </div>
+                  <div className="text-left">
+                    <div className="font-headline-sm text-sm text-on-surface font-semibold group-hover:text-primary transition-colors">
+                      {item.name}
+                    </div>
+                    <div className="text-[9px] text-on-surface-variant font-label-caps tracking-wider opacity-60 mt-0.5">
+                      EXPLORE TALENT
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
