@@ -55,7 +55,7 @@ export default function PremiumMembershipPage() {
             </li>
           </ul>
           <Link
-            href="/paymentdonation"
+            href="/checkout"
             className="w-full py-3 px-6 rounded border border-white/20 text-on-surface font-button-text text-button-text hover:bg-white/10 transition-colors flex items-center justify-center"
           >
             Subscribe Monthly
@@ -103,7 +103,7 @@ export default function PremiumMembershipPage() {
             </li>
           </ul>
           <Link
-            href="/paymentdonation"
+            href="/checkout"
             className="w-full py-4 px-6 rounded bg-primary text-on-primary font-button-text text-button-text hover:bg-primary/90 transition-colors active:scale-95 shadow-lg shadow-primary/20 flex items-center justify-center relative z-10"
           >
             Subscribe Yearly

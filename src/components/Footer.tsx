@@ -19,7 +19,7 @@ export default function Footer() {
           <Link href="#" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
             Privacy Policy
           </Link>
-          <Link href="/crowdfunding" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
+          <Link href="/campaigns" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">
             Film Fund
           </Link>
           <Link href="/talentdiscovery" className="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors">

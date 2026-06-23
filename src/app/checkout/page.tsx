@@ -12,7 +12,7 @@ interface Tier {
   description: string;
 }
 
-export default function PaymentDonationPage() {
+export default function CheckoutPage() {
   const [step, setStep] = useState<Step>(1);
   const [amount, setAmount] = useState<number>(0);
   const [tierName, setTierName] = useState<string>("Custom Pledge");

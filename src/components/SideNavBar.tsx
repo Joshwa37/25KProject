@@ -18,7 +18,7 @@ export default function SideNavBar() {
     { name: "Dashboard", href: dashboardHref, icon: "dashboard", fillIcon: true },
     { name: "Portfolio", href: "/portfolio", icon: "person_search" },
     { name: "Analytics", href: "#", icon: "monitoring" },
-    { name: "Campaigns", href: "/crowdfunding", icon: "movie_filter" },
+    { name: "Campaigns", href: "/campaigns", icon: "movie_filter" },
     { name: "Investors", href: "#", icon: "payments" },
     { name: "Settings", href: "/premiummembership", icon: "settings" },
   ];

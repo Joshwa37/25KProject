@@ -9,10 +9,10 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { name: "Discover", href: "/talentdiscovery" },
-    { name: "Talent", href: "/talentdiscovery" },
-    { name: "Campaigns", href: "/crowdfunding" },
-    { name: "Studio", href: "/creatordashboard" },
+    { name: "Talent Discovery", href: "/talentdiscovery" },
+    { name: "Talent Profile", href: "/talentprofile" },
+    { name: "Campaigns", href: "/campaigns" },
+    { name: "Creator Studio", href: "/creatordashboard" },
   ];
 
   return (

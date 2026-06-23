@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function CrowdfundingPage() {
+export default function CampaignsPage() {
   const campaigns = [
     {
       title: "Echoes in the Dust",

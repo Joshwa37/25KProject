@@ -157,7 +157,7 @@ export default function CampaignDetailPage() {
                 </div>
               </div>
               <Link
-                href="/paymentdonation"
+                href="/checkout"
                 className="w-full font-button-text text-button-text bg-primary text-on-primary py-4 rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 Back This Project
@@ -178,7 +178,7 @@ export default function CampaignDetailPage() {
               </h3>
               <div className="flex flex-col gap-4">
                 {/* Tier 1 */}
-                <Link href="/paymentdonation" className="glass-panel p-6 rounded-lg cursor-pointer hover:border-white/30 transition-colors group block">
+                <Link href="/checkout" className="glass-panel p-6 rounded-lg cursor-pointer hover:border-white/30 transition-colors group block">
                   <div className="flex justify-between items-start mb-2">
                     <h4 className="font-headline-sm text-headline-sm text-on-surface text-lg">Digital Premiere</h4>
                     <span className="font-button-text text-button-text text-primary">$25</span>
@@ -192,7 +192,7 @@ export default function CampaignDetailPage() {
                 </Link>
 
                 {/* Tier 2 */}
-                <Link href="/paymentdonation" className="glass-panel p-6 rounded-lg cursor-pointer hover:border-white/30 transition-colors group block relative overflow-hidden">
+                <Link href="/checkout" className="glass-panel p-6 rounded-lg cursor-pointer hover:border-white/30 transition-colors group block relative overflow-hidden">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                   <div className="flex justify-between items-start mb-2 relative z-10">
                     <h4 className="font-headline-sm text-headline-sm text-on-surface text-lg">Physical Artifacts</h4>

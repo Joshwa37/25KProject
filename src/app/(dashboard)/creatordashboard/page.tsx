@@ -41,7 +41,7 @@ export default function CreatorDashboardPage() {
           <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">Project: Neon Horizon</h1>
         </div>
         <Link
-          href="/paymentdonation"
+          href="/checkout"
           className="bg-transparent border border-outline-variant text-on-surface hover:bg-white/5 hover:border-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group"
         >
           <span className="material-symbols-outlined group-hover:text-primary transition-colors">
