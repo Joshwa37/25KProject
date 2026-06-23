@@ -45,11 +45,11 @@ export default function HomePage() {
         <div className="relative w-full rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16 py-20 md:py-28">
           <div className="absolute inset-0 w-full h-full">
             <img
-              className="object-cover object-top w-full h-full opacity-40"
+              className="object-cover object-center w-full h-full opacity-60"
               alt="A cinematic wide-angle shot of a film set"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDi0cpCCJ3bRYcPBq_XPnqWu6J9Gz2rKokz3OK_fZqvAVXOj-aqkCpzqWQpH_wAau__Wz1TqCEM6JOjF3aBaLRKT9nmYaNGdMQvD96x3Fx-w79HDzC37CTV9EMEcBlWE89oYmrCUB_I5IluXtbbqSrzxvnayqWb8Qv7J_NcvxFDV7WqeFYM-GoGQ0GnCVx6_oreiOpF7uEXakpTLmU0aSTMryeKIUrssdqmZTDDqz4y1-x9vfYbUF16kQzTSI1IZo1ImXgv3NsWTqe8"
+              src="/hero-bg.png"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/70 to-black"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/60 to-black"></div>
           </div>
           
           <div className="relative z-10 max-w-4xl flex flex-col items-center gap-6">
