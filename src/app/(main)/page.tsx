@@ -42,7 +42,7 @@ export default function HomePage() {
     <div className="w-full text-on-surface antialiased flex flex-col items-center">
       {/* 1. Hero Section (Card layout matching reference mockup) */}
       <section className="w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-28 pb-16">
-        <div className="relative w-full rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16 min-h-[720px]">
+        <div className="relative w-full rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16 py-20 md:py-28">
           <div className="absolute inset-0 w-full h-full">
             <img
               className="object-cover object-top w-full h-full opacity-40"
@@ -82,41 +82,6 @@ export default function HomePage() {
                 Start a Project
                 <span className="material-symbols-outlined text-[18px]">add_circle</span>
               </Link>
-            </div>
-
-            {/* Stats Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 w-full max-w-4xl border-t border-white/10 pt-10 mt-12">
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex items-center gap-2 text-primary">
-                  <span className="material-symbols-outlined text-2xl md:text-3xl">groups</span>
-                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">1,200+</span>
-                </div>
-                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Creators</span>
-              </div>
-              
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex items-center gap-2 text-primary">
-                  <span className="material-symbols-outlined text-2xl md:text-3xl">movie</span>
-                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">850+</span>
-                </div>
-                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Projects</span>
-              </div>
-
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex items-center gap-2 text-primary">
-                  <span className="material-symbols-outlined text-2xl md:text-3xl">currency_rupee</span>
-                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">₹25M+</span>
-                </div>
-                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Funds Raised</span>
-              </div>
-
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex items-center gap-2 text-primary">
-                  <span className="material-symbols-outlined text-2xl md:text-3xl">public</span>
-                  <span className="text-2xl md:text-3xl font-bold font-headline-md text-white">20+</span>
-                </div>
-                <span className="font-label-caps text-[10px] md:text-label-caps text-on-surface-variant uppercase tracking-wider">Countries</span>
-              </div>
             </div>
           </div>
         </div>
@@ -295,44 +260,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Community/Counter Section */}
-      <section className="w-full py-24 bg-surface-container-lowest border-y border-white/5 relative overflow-hidden flex flex-col items-center">
-        {/* Grayscale/Gold Background Glows */}
-        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-primary/5 rounded-full blur-[100px] pointer-events-none"></div>
-        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-96 h-96 bg-secondary/5 rounded-full blur-[100px] pointer-events-none"></div>
-
-        {/* Outer Circular Floating Avatars (Representing Community) */}
-        <div className="hidden lg:block absolute left-24 top-16 w-14 h-14 rounded-full border border-primary/20 overflow-hidden opacity-50 grayscale hover:grayscale-0 hover:opacity-100 hover:border-primary transition-all duration-300">
-          <img alt="User 1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRPss3ZVgt9ZRQPZwSpt0bj1_NruzaFzQYaaOosQWO04QNvCMrkapm1i_1C7g5WDeauX7s9JI6AwT3USyPZ6hmNoCaNFwWY2shwMpr6DLj8Z2rCg4n4YQSHudC0q78YfFJHD6aOzg76kUxcfmsqIZqREGI3nyfocWoL427OH4-1KD_gSYXagGScrN_2BL50pgd2oteOMe9EG4nhj7bu7NH2dYzTsp_Jjfxwllxol5mlpLwB7umiYMSuh9maUoGJI_B130MEJtWhqC1" />
-        </div>
-        <div className="hidden lg:block absolute left-36 bottom-20 w-16 h-16 rounded-full border border-primary/20 overflow-hidden opacity-60 grayscale hover:grayscale-0 hover:opacity-100 hover:border-primary transition-all duration-300">
-          <img alt="User 2" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSZ01mP_dj8kRq9eNqwRkPhc0HBjy2DBgEPqRjMrtjorEpObIUnWHZN94q_Vz-6HkkGjpywf0aoe5jmHiPc3FRa2uzkK0yHuNOld1Qq72nO5IfylyHYYODTL3ryOSDe7DHhm0pydntNa1A_4GIB-b4dFgfv4c4QG9SGgxq6_HIiqH4Omjvk0u4_cqro4ZBlZylxJaERN_P2p2vhgiCUTWwJJzBH4xt6ifnBY-pDkdahoCdBH5_adnbPELJCNX5oFGlG2hmVaGcPH1W" />
-        </div>
-        <div className="hidden lg:block absolute right-24 top-20 w-16 h-16 rounded-full border border-primary/20 overflow-hidden opacity-50 grayscale hover:grayscale-0 hover:opacity-100 hover:border-primary transition-all duration-300">
-          <img alt="User 3" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs9z_GQ51nXwa34oCbRqvwXAI08SpZGrdtvsHjDFFdZT8litisKiDr9IQKG-F23e2kDRFUGzqQyWbNdyUuX7mn1MAgwgH0l1erNX4lRbaDaIzJjjuOb4oVN_SGIyqxTWtYfFuSRWaTcZbCrNf8ksxtiV2AA34znxtB0r0PhqR1_7LWnlVKIKAla1GgOgzTnKl3PVPOu3S2T3waivmDJKU8cl_uMn82TjAidf7c4m-wPbIOw__C9E3w870nzzY-O2K0hx8N8aEacnkh" />
-        </div>
-        <div className="hidden lg:block absolute right-40 bottom-16 w-14 h-14 rounded-full border border-primary/20 overflow-hidden opacity-60 grayscale hover:grayscale-0 hover:opacity-100 hover:border-primary transition-all duration-300">
-          <img alt="User 4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0BAMyXNPFFupyNQ8ipdHKJ-hcBIdPHepnZbeOW6QkiFgpwuJ10nTjscmlwxd4CufwMz8V-2p-M2srhS_l0JSW3IrVvJhS4rUrwhJpMsvs9zdaMoU5UrASTN5dbDkyvPTHG20ybhksbtEhnLwB7FFld6Rcb5pcowYBFFycvl3WwGVisJK6-v8akvMRJQI2C9nKj31MCxiWsJSsx8irIfDSF-rCx-b3geND4gc74oH2ZYZCog3ulDk8Yquxwp6VCWeL221_jELzwmr-" />
-        </div>
-
-        {/* Counter Content */}
-        <div className="relative z-10 text-center max-w-xl px-margin-mobile flex flex-col items-center">
-          <span className="font-button-text text-button-text text-primary tracking-widest uppercase mb-4">Be The Part Of Arishu Creators Hub</span>
-          <h2 className="text-[72px] md:text-[96px] font-black text-on-surface tracking-tighter leading-none font-headline-md my-2">
-            217,924+
-          </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mb-10 max-w-sm">
-            People From Around The World Joined Our Creative Network.
-          </p>
-          <Link
-            href="/login"
-            className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-8 py-3.5 rounded-lg font-bold shadow-xl inline-flex items-center gap-2"
-          >
-            Actor Login
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-          </Link>
-        </div>
-      </section>
 
       {/* 5. Frequently Asked Questions */}
       <section className="w-full py-20 px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto">
