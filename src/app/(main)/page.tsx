@@ -40,49 +40,48 @@ export default function HomePage() {
 
   return (
     <div className="w-full text-on-surface antialiased flex flex-col items-center">
-      {/* 1. Hero Section (Card layout matching reference mockup) */}
-      <section className="w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-28 pb-16">
-        <div className="relative w-full rounded-3xl overflow-hidden border border-primary/20 shadow-2xl flex flex-col items-center justify-center text-center p-8 md:p-16 py-20 md:py-28">
-          <div className="absolute inset-0 w-full h-full">
-            <img
-              className="object-cover object-center w-full h-full opacity-60"
-              alt="A cinematic wide-angle shot of a film set"
-              src="/hero-bg.png"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/60 to-black"></div>
+      {/* 1. Hero Section (Full-width cinematic background without card container) */}
+      <section className="w-full relative overflow-hidden py-24 md:py-36 flex flex-col items-center justify-center text-center">
+        <div className="absolute inset-0 w-full h-full">
+          <img
+            className="object-cover object-center w-full h-full opacity-60"
+            alt="A cinematic wide-angle shot of a film set"
+            src="/hero-bg.png"
+          />
+          {/* Subtle gradient to fade into background at top and bottom */}
+          <div className="absolute inset-0 bg-gradient-to-b from-background via-black/40 to-background"></div>
+        </div>
+        
+        <div className="relative z-10 max-w-4xl px-margin-mobile md:px-margin-desktop flex flex-col items-center gap-6">
+          <div className="text-primary font-label-caps text-label-caps tracking-widest bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-2">
+            ⭐ HELP CINEMA THRIVE
           </div>
           
-          <div className="relative z-10 max-w-4xl flex flex-col items-center gap-6">
-            <div className="text-primary font-label-caps text-label-caps tracking-widest bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-2">
-              ⭐ HELP CINEMA THRIVE
-            </div>
-            
-            <h1 className="font-display-lg-mobile text-[40px] leading-[48px] md:text-[72px] md:leading-[80px] text-white font-extrabold tracking-wider text-center flex flex-col uppercase">
-              <span>FIND TALENT.</span>
-              <span className="text-primary text-glow">FUND PROJECTS.</span>
-              <span>CREATE CINEMA.</span>
-            </h1>
+          <h1 className="font-display-lg-mobile text-[40px] leading-[48px] md:text-[72px] md:leading-[80px] text-white font-extrabold tracking-wider text-center flex flex-col uppercase">
+            <span>FIND TALENT.</span>
+            <span className="text-primary text-glow">FUND PROJECTS.</span>
+            <span>CREATE CINEMA.</span>
+          </h1>
 
-            <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed mt-2">
-              A global platform where filmmakers, actors, and creators connect, collaborate, and bring powerful stories to life through talent discovery and crowdfunding.
-            </p>
+          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed mt-2">
+            A global platform where filmmakers, actors, and creators connect, collaborate, and bring powerful stories to life through talent discovery and crowdfunding.
+          </p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Link
-                href="/talent"
-                className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg shadow-lg inline-flex items-center gap-2 font-bold"
-              >
-                Discover Talent
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </Link>
-              <Link
-                href="/login"
-                className="bg-transparent border border-outline text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg inline-flex items-center gap-2"
-              >
-                Start a Project
-                <span className="material-symbols-outlined text-[18px]">add_circle</span>
-              </Link>
-            </div>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link
+              href="/talent"
+              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg shadow-lg inline-flex items-center gap-2 font-bold"
+            >
+              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+              Discover Talent
+            </Link>
+            <Link
+              href="/login"
+              className="bg-transparent border border-outline text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg inline-flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+              Start a Project
+            </Link>
           </div>
         </div>
       </section>
