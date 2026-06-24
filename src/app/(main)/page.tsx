@@ -238,175 +238,262 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Features Section (Launch, Fast As Flash) */}
-      <section className="w-full bg-surface-container-lowest py-20 px-margin-mobile md:px-margin-desktop border-y border-white/5">
+      {/* 2. How It Works Section */}
+      <section className="w-full bg-surface-container-lowest/50 py-20 px-margin-mobile md:px-margin-desktop border-y border-white/5">
         <div className="max-w-container-max mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-headline-md text-headline-md text-on-surface">
-              Launch, Fast As <span className="text-primary">Flash</span>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
+              <span className="material-symbols-outlined text-[14px]">movie</span>
+              How It Works
+            </div>
+            <h2 className="font-display-lg-mobile md:font-display-lg text-3xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase">
+              LAUNCH, <span className="text-primary">FUND</span> & GROW
             </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant mt-3">
-              Produce at the speed of thought! Elevate your project in just a minute with our lightning-fast talent &amp; funding platform.
+            <p className="font-body-md text-body-md text-on-surface-variant/80 mt-4 max-w-2xl mx-auto leading-relaxed">
+              From vision to reality — we help creators launch their projects, reach the right audience and raise the support they deserve.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-start gap-4">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>flash_on</span>
-              </div>
-              <h3 className="font-headline-sm text-headline-sm text-on-surface">Ignite Impact</h3>
-              <p className="font-body-md text-body-md text-on-surface-variant text-sm leading-relaxed">
-                Spark interest by sharing your vision and the positive impact it brings. Clearly explain how contributions will make a meaningful difference.
-              </p>
+          <div className="relative">
+            {/* Dotted lines with center gold dots (desktop only) */}
+            <div className="hidden md:block absolute top-[64px] left-[16.666%] right-[16.666%] h-[1px] border-t-2 border-dashed border-primary/20 z-0">
+              <div className="absolute top-1/2 left-[25%] -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-primary shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
+              <div className="absolute top-1/2 left-[75%] -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-primary shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
             </div>
 
-            {/* Feature 2 */}
-            <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-start gap-4">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>campaign</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
+              {/* Step 1 */}
+              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
+                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">01</span>
+                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                  <span className="material-symbols-outlined text-3xl">rocket_launch</span>
+                </div>
+                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">LAUNCH PROJECT</h3>
+                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
+                  Create your film project and share your story with the world.
+                </p>
+                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                </Link>
               </div>
-              <h3 className="font-headline-sm text-headline-sm text-on-surface">Spread The Word</h3>
-              <p className="font-body-md text-body-md text-on-surface-variant text-sm leading-relaxed">
-                Leverage the speed of social media and online networks. Share your fundraising campaign swiftly across various film platforms.
-              </p>
-            </div>
 
-            {/* Feature 3 */}
-            <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-start gap-4">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>public</span>
+              {/* Step 2 */}
+              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
+                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">02</span>
+                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                  <span className="material-symbols-outlined text-3xl">campaign</span>
+                </div>
+                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">PROMOTE CAMPAIGN</h3>
+                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
+                  Get discovered, build momentum and reach the right audience.
+                </p>
+                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                </Link>
               </div>
-              <h3 className="font-headline-sm text-headline-sm text-on-surface">Connect Globally</h3>
-              <p className="font-body-md text-body-md text-on-surface-variant text-sm leading-relaxed">
-                Build a strong social network around your project. Encourage supporters to share the campaign within their local cinema communities.
-              </p>
+
+              {/* Step 3 */}
+              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
+                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">03</span>
+                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                  <span className="material-symbols-outlined text-3xl">movie</span>
+                </div>
+                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">FUND PRODUCTION</h3>
+                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
+                  Receive support from fans, backers and film lovers worldwide.
+                </p>
+                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Urgent Campaigns Section */}
+      {/* 3. Featured Campaigns Section */}
       <section className="w-full py-20 px-margin-mobile md:px-margin-desktop">
         <div className="max-w-container-max mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-headline-md text-headline-md text-on-surface">
-              Urgent <span className="text-primary">Campaigns!</span>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
+              <span className="material-symbols-outlined text-[14px]">star</span>
+              Featured Campaigns
+            </div>
+            <h2 className="font-display-lg-mobile md:font-display-lg text-3xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase">
+              PROJECTS SEEKING <span className="text-primary">SUPPORT</span>
             </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant mt-3">
-              Time is of the essence! Join our mission NOW to make an immediate impact. Every second counts!
+            <p className="font-body-md text-body-md text-on-surface-variant/80 mt-4 max-w-2xl mx-auto leading-relaxed">
+              Explore creative projects from talented filmmakers and help bring their stories to life.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Campaign 1 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/10 transition-all duration-300 group">
+            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
               <div className="h-56 relative overflow-hidden">
                 <img
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
                   alt="Dystopian landscape"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxvFGgcKBe3FMz7IKDKhfvc5fAoHSQVY_gQZOGuftAVXxdH60_OTDNpxW9ukD4vgK9smymKcEB37QIh8kePkVOvftJMllAkAg74i1TPKRSpzwB0wJGj0tMrA0S4yOK-4OKzRUqs2lsMICeopPDmfOMI-hOPjEwWcfVMqqnniYIt4twHE33mn0t96ZgEueVcHmXhbSLYEOd1ujJ6-GtxZ9eJWsx1ogSnZChB8aSBSpz3wnOA6fPBJLWX0geuoBuqoidE-MUfoQ7Juzh"
                 />
-                <div className="absolute top-4 left-4 bg-primary text-[#0F1115] px-3 py-1 rounded font-label-caps text-[10px] font-bold">
+                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
                   Pre-Production
                 </div>
+                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
+                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
+                </div>
               </div>
-              <div className="p-6 flex-1 flex flex-col">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2">The Monolith Project</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant text-sm mb-6 line-clamp-2 leading-relaxed">
-                  A grounded sci-fi thriller exploring consciousness in a collapsing society.
-                </p>
-                <div className="mt-auto">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2">
-                    <span>$0 Raised</span>
-                    <span className="text-primary">7 days left</span>
+              <Link href="/campaigns/1" className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">BEYOND HORIZON</h3>
+                  <span className="font-body-md text-xs text-on-surface-variant/80">A Sci-Fi Adventure Film</span>
+                </div>
+                
+                <div className="mt-6">
+                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
+                    <span>₹0 RAISED</span>
+                    <span className="text-primary">0% FUNDED</span>
                   </div>
                   <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
                     <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
                   </div>
-                  <Link
-                    href="/campaigns/1"
-                    className="w-full bg-transparent border border-primary/20 text-primary hover:bg-primary hover:text-[#0F1115] transition-all duration-300 font-button-text text-button-text py-3 rounded-lg flex items-center justify-center gap-1"
-                  >
-                    Invest
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </Link>
+                  
+                  {/* Grid stats */}
+                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">18</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">254</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 pl-1">
+                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </Link>
             </div>
 
             {/* Campaign 2 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/10 transition-all duration-300 group">
+            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
               <div className="h-56 relative overflow-hidden">
                 <img
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
                   alt="Diner scene still"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQWco89B_zfQApiBnYMggFQrIMQwSsotG4yiLoc17x-mQzpUma0F6Z3V3zhQZkzEiEpzqfEx3FVYFabq51nzstZ2ffbPxtCVBH4KULGgkpV6MqfSl-MB4cLMH-sf4poO99Xhv_WFkDiTF_orXReF9ZEkfS9qQVCv-sL0hypbBZByVTTAfreXqef4kkbpOHgFp-pyUDYeUyt1lLQRjEwopwzsSiAXAYTKTqZw6GEj3z5H_y3dAY_51VCduGEKtAaDiW0tCYBInxX_PJ"
                 />
-                <div className="absolute top-4 left-4 bg-primary text-[#0F1115] px-3 py-1 rounded font-label-caps text-[10px] font-bold">
-                  Funding Met
+                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
+                  Funding Live
+                </div>
+                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
+                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
                 </div>
               </div>
-              <div className="p-6 flex-1 flex flex-col">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2">Midnight Diner</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant text-sm mb-6 line-clamp-2 leading-relaxed">
-                  An intimate anthology of stories unfolding over a single night in a small-town diner.
-                </p>
-                <div className="mt-auto">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2">
-                    <span>$0 Raised</span>
-                    <span className="text-primary">19 days left</span>
+              <Link href="/campaigns/2" className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">ECHOES OF SILENCE</h3>
+                  <span className="font-body-md text-xs text-on-surface-variant/80">A Drama / Romance Film</span>
+                </div>
+                
+                <div className="mt-6">
+                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
+                    <span>₹0 RAISED</span>
+                    <span className="text-primary">0% FUNDED</span>
                   </div>
                   <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
                     <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
                   </div>
-                  <button
-                    className="w-full bg-white/5 text-on-surface-variant/40 cursor-not-allowed font-button-text text-button-text py-3 rounded-lg flex items-center justify-center gap-1 border border-white/5"
-                    disabled
-                  >
-                    Closed
-                    <span className="material-symbols-outlined text-[16px]">lock</span>
-                  </button>
+                  
+                  {/* Grid stats */}
+                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">24</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">193</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 pl-1">
+                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </Link>
             </div>
 
             {/* Campaign 3 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/10 transition-all duration-300 group">
+            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
               <div className="h-56 relative overflow-hidden">
                 <img
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
                   alt="Action racing still"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIPdvlYxe-8SHy4NiaNj-TIwplH_AWg0ILKcmXWripIO1_mzsaFIgoFqrX_y8lA7jDr9rRCBXLAiffjd_8UU2UuCqolXU3lEYgzB0kb1Lw4h7kAykP8KiEF1THf548UYuB_X0o1UF10EsKd3nK3koO8kS7w9gVSFQdQdX25DVKSQLtWJmdtiAlnzOUegjwsvQbDB1Yd6J0u5bj-LimMJBzq76josMvfm0JmKY5LVyWEqIQQJLkI-lhoabZiIy__BetC8FI_13PRPzo"
                 />
-                <div className="absolute top-4 left-4 bg-primary text-[#0F1115] px-3 py-1 rounded font-label-caps text-[10px] font-bold">
+                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
                   Development
                 </div>
+                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
+                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
+                </div>
               </div>
-              <div className="p-6 flex-1 flex flex-col">
-                <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2">Apex Drift</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant text-sm mb-6 line-clamp-2 leading-relaxed">
-                  A high-stakes street racing drama set in the neon-drenched underbelly of Neo-Tokyo.
-                </p>
-                <div className="mt-auto">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2">
-                    <span>$0 Raised</span>
-                    <span className="text-primary">23 days left</span>
+              <Link href="/campaigns/3" className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">MIDNIGHT CHASE</h3>
+                  <span className="font-body-md text-xs text-on-surface-variant/80">An Action / Thriller Film</span>
+                </div>
+                
+                <div className="mt-6">
+                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
+                    <span>₹0 RAISED</span>
+                    <span className="text-primary">0% FUNDED</span>
                   </div>
                   <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
                     <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
                   </div>
-                  <Link
-                    href="/campaigns/3"
-                    className="w-full bg-transparent border border-primary/20 text-primary hover:bg-primary hover:text-[#0F1115] transition-all duration-300 font-button-text text-button-text py-3 rounded-lg flex items-center justify-center gap-1"
-                  >
-                    Invest
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </Link>
+                  
+                  {/* Grid stats */}
+                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">10</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
+                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">312</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 pl-1">
+                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
+                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
+                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </Link>
             </div>
+          </div>
+
+          {/* View All Campaigns Button */}
+          <div className="flex justify-center mt-16">
+            <Link
+              href="/campaigns"
+              className="px-8 py-3.5 border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 font-button-text text-button-text font-bold rounded-lg flex items-center gap-2"
+            >
+              VIEW ALL CAMPAIGNS
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </Link>
           </div>
         </div>
       </section>
