@@ -68,7 +68,7 @@ export default function TalentDiscoveryPage() {
             placeholder="Search by name, role, or cinematic style..."
             type="text"
           />
-          <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-primary text-on-primary rounded-full p-2 hover:bg-surface-tint transition-colors">
+          <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-primary text-on-primary rounded-full w-10 h-10 flex items-center justify-center hover:bg-surface-tint transition-colors">
             <span className="material-symbols-outlined">arrow_forward</span>
           </button>
         </div>
