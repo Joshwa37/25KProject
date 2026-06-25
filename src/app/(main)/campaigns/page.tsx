@@ -3,170 +3,254 @@ import Link from "next/link";
 export default function CampaignsPage() {
   const campaigns = [
     {
+      id: "1",
       title: "Echoes in the Dust",
       creator: "Julian Vance",
-      category1: "Indie",
-      category2: "Thriller",
-      timeLeft: "14 Days Left",
-      raised: "$0",
-      goal: "$100k",
-      progress: 0,
-      funded: false,
+      categories: ["Thriller", "Sci-Fi"],
+      timeLeft: "18 Days Left",
+      days: 18,
+      raised: "₹18,45,000",
+      goal: "₹30,00,000",
+      progress: 61,
+      backers: 256,
+      description: "A mysterious signal, a buried secret, and a race against time to save humanity.",
       image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCn1TTGCTxv-xapEI1HJlUtZKlGpeJKsRXvFSNJsOIuq8uLw5kC0ufaW7kgIYUt70LrczrIKl-gT_pbgJHZ9qmanoZNtWGf1gYYijv51cIEP1BawV3yXbo7pR-qDgH0MTQ5dxVtrjXYRQz-lrglumzGBPoh3wurbSNStIXCD6DVthaYY8iPPMvPNmCdMWbgg3myTP5mEVeTpqB9YcUzAPakHw6U_UIicWZPVUFwJ9RmQGz5RxTcGeL0E7cgvX6RdwbWq0H9PFwLIxAj",
-      creatorAvatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuCGMv9aUolapVLj0V-jvut-osffbqTwKvwmaQ-g5uhLcrPgUwcdSCqvLk-yMG9GM3V4mSNxaKWzyWuvXBk7uMlQCha8jbHUIaK_iEzWi4e-UkoNwyXOu-zt9o1FCqPDcn7na4_GwidC4QCxgqLzBTI5le_e4qpc2dqpCokUa8JSRX3Hdy94UDZk-5qZ8EnFJgDUCEzjMgpn_ncF1qKSQL5WD-UWMse8VEfT1rP5AKeLEhLSlExQZhVuZSly2zI1iHVxpb0ttdXPkLhv",
     },
     {
+      id: "2",
       title: "The Monolith",
       creator: "Render Studio Inc.",
-      category1: "VFX",
-      category2: "Sci-Fi",
-      timeLeft: "12 Days Left",
-      raised: "$0",
-      goal: "$1M",
-      progress: 0,
-      funded: false,
+      categories: ["Sci-Fi", "Epic"],
+      timeLeft: "23 Days Left",
+      days: 23,
+      raised: "₹42,30,000",
+      goal: "₹60,00,000",
+      progress: 70,
+      backers: 412,
+      description: "When a colossal monolith appears on Earth, humanity's future changes forever.",
       image: "https://lh3.googleusercontent.com/aida-public/AB6AXuAUAbLewdFDEGmlrMGTA2mDrsOWKOE54vvfmAP4NOLAGHhU7b-UBfyttCffLufXd5_9Ap4EtG3bqtLncZ5Sfr3fBZTOLggW5-Q-9e2F5YnZMTSvKvQNW2DCKGMUFAlR5AxG6OjbeyptyRYcH5Bga22Fnh_8UZzXBDNb-GP0EcCaMrsqy0XbvMjUUX1x2z93kPYFURWxu94d6q7M39yEtt9bM2msQ2eW_wMyTY5xCVMGHUxiOKzP_DE33RBV8yrq3qmsbebWskX7Q2BI",
-      creatorAvatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuChPDo0xZMpixQjMZPyvNk3xO8EPmeS5a864rQ24wJTcVV570BOXzCs-h7oNfKYLBg9yJiZmpDZK2ggMw9vVIWPRD3KHQtFcT4m9qUXIcxZXF3EGKTh2rHXfIQK0Z4Jw61rB_guCvj0_P2MCUXaNT4hzSblK5SOJmy1l1K15TTWAOMQkMVE5dqZRAuCPk0ek5ilIn8spdYdy2Q1aJmAhAJBHBAdVGvGEXznzwwOA2YnfH-jVVbNx0EGizOZnGxVIfy2zfybaZlpJlvN",
     },
     {
+      id: "3",
       title: "Brass & Bone",
       creator: "Elena Rostova",
-      category1: "Documentary",
-      category2: null,
-      timeLeft: "45 Days Left",
-      raised: "$0",
-      goal: "$80k",
-      progress: 0,
-      funded: false,
+      categories: ["Documentary"],
+      timeLeft: "31 Days Left",
+      days: 31,
+      raised: "₹9,60,000",
+      goal: "₹20,00,000",
+      progress: 48,
+      backers: 484,
+      description: "The untold journey of a jazz legend and his fight for what truly matters.",
       image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDlBWDhEXp34WkIGhxXwqZvpaL2eDXuEOvWt6sG2i2sSMerd5gA6xcWupFwnEycP-OCokQn7XufI6_3ItFkOWAkwj6bYubm99OLhoGhrntTC6m1Qf5GSAkMSUNEgmGAWZLy1fF_u8AshHntqNfsY4nYupvDseEVo0WDx1937f8KG412IlFdo8oPjIeuPFXGfaBJI7nSSlEaPYkIdniaSfT5qtuKMIGwP30UzTkOjEUVwiJRV58czvOghMz5D0GrlXmtsW6uARDaoH0z",
-      creatorAvatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuDJAlRg-bZibRMJHJIH4AVYAiY_luTAXPsJWUiibwKHhAVwlbGvpXCLoFGjvaNbrOTCpJvZj3ZPP_pjWlgPvX_RJ9yyRXqOa-9-lA0_XFRpK9m87XpuRLayZHwhLrHYcXBBty9C4HE5oCrT53wsy4AwQCLEQyDbt4YtHkal2WDXY025TgdT15umZuHV-MQuL61XORrFhmuRzD8LE2V28qhK2ptiLPV-OWEbTXrELamDHTObdNDirqVhH444Oig6Itv91t2BBS8HvJT9",
     },
     {
+      id: "4",
       title: "Sundown Run",
       creator: "Apex Productions",
-      category1: "Feature",
-      category2: "Action",
-      timeLeft: "2 Days Left",
-      raised: "$0",
-      goal: "$500k",
-      progress: 0,
-      funded: false,
+      categories: ["Action", "Drama"],
+      timeLeft: "12 Days Left",
+      days: 12,
+      raised: "₹15,80,000",
+      goal: "₹20,00,000",
+      progress: 79,
+      backers: 379,
+      description: "One drive. One decision. No turning back.",
       image: "https://lh3.googleusercontent.com/aida-public/AB6AXuB6mzG1FRoAN6_pxFkYjbPw7iJuYY0ZLff1UlcgP1QRONkK_l7iOIrzEPJ20bAua9UUg2MUQC4xwslpoIfTaDQaue_ZtVZtzg1_g0pHkzBvklGULlzNHwzEmWnuHMGumP4lW8MtfUxilto2m8pz3J0U5dd12ZYZeZY2S6y_2itf5e6guIO5_C2xM4bSKICGM9GLaGZsIfWBqtteg1KMuH_jAQds0EQg_5GbnebCcfRwvir6wH8z2NpDoxoqfWkCzgzbnlY_ZtrFPAfU",
-      creatorAvatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuALFwaa9Ljnvxp6o0Yi999bPVUowNZqyaBShRp12qqMSjHfWV6YvBXeNjlHv_jDL9ubx9Sm5D5K6ccAS27mbp55ZE78gJ2Pbe3OooWXBalQt-hBIKxP4j0rpSImq8cpCPQCe972LCT-O8KJPKnqKW_8UTRWbLNf2TxKXWcVBxy7oBpjAu89684mmDlcZzZPDV1Np8zdDdC7XF7uoOlpUu3YM7kF0nmAV1CP6a4bi_vPzeHabZP96q0-C2SKfdigx_fhIKp6FKhmyFwB",
     },
   ];
 
   return (
-    <div className="flex-grow pt-32 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
-      {/* Header & Filters */}
-      <header className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="font-headline-md text-headline-md text-on-surface mb-2">Discover Campaigns</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-            Invest in the next generation of cinematic visionaries. Explore active funding rounds across multiple disciplines.
+    <div className="flex-grow pb-24">
+      {/* 1. Cinematic Header Banner */}
+      <section className="w-full relative overflow-hidden bg-[#090a0c] border-b border-white/5 py-16 md:py-24 mb-12">
+        {/* Banner Background Image on the right side */}
+        <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 h-full z-0 hidden md:block">
+          <img
+            className="object-cover object-center w-full h-full opacity-70"
+            alt="Director's chair and studio spotlight set"
+            src="/campaigns_banner_bg.png"
+          />
+          {/* Subtle gradient to fade into background on left */}
+          <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-[#090a0c] to-transparent"></div>
+        </div>
+
+        <div className="relative z-10 max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop w-full flex flex-col gap-4">
+          <div className="text-primary font-label-caps text-xs tracking-widest uppercase flex items-center gap-2">
+            Discover Campaigns <span className="w-6 h-[1px] bg-primary/40"></span>
+          </div>
+
+          <h1 className="font-display-lg text-4xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase leading-tight max-w-2xl">
+            Invest in <span className="text-primary">Stories</span> That Matter.
+          </h1>
+
+          <p className="font-body-lg text-body-lg text-on-surface-variant/80 max-w-xl leading-relaxed">
+            Explore handpicked film projects from visionary creators across multiple disciplines and support the stories that inspire.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface px-4 py-2 rounded-full hover:border-primary transition-colors bg-primary/10 border-primary text-primary">
-            All
-          </button>
-          <button className="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">
-            Indie
-          </button>
-          <button className="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">
-            Feature
-          </button>
-          <button className="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">
-            Documentary
-          </button>
-          <button className="font-label-caps text-label-caps bg-surface-container border border-outline-variant text-on-surface-variant px-4 py-2 rounded-full hover:border-on-surface transition-colors">
-            VFX
-          </button>
-        </div>
-      </header>
+      </section>
 
-      {/* Project Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter">
-        {campaigns.map((camp) => (
-          <Link
-            href={
-              camp.title === "Echoes in the Dust" ? "/campaigns/1" :
-              camp.title === "The Monolith" ? "/campaigns/2" :
-              camp.title === "Brass & Bone" ? "/campaigns/3" :
-              "/campaigns/1"
-            }
-            key={camp.title}
-            className={`group bg-surface-container/80 backdrop-blur-[20px] border rounded-xl overflow-hidden flex flex-col hover:border-white/20 transition-all duration-300 relative cursor-pointer ${
-              camp.funded ? "border-primary/30 shadow-[0_0_30px_rgba(242,202,80,0.05)]" : "border-white/10"
-            }`}
-          >
-            <div className="relative w-full aspect-[4/5] overflow-hidden">
-              <div
-                className={`absolute top-3 right-3 z-10 backdrop-blur-md rounded px-2 py-1 flex items-center gap-1 shadow-lg border ${
-                  camp.funded
-                    ? "bg-primary/10 border-primary/20 text-primary"
-                    : "bg-surface-container-high/90 border-white/10 text-on-surface"
+      {/* 2. Content Section */}
+      <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+        {/* Header & Filters */}
+        <header className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-white/5">
+          <div className="flex flex-wrap gap-2">
+            {["All", "Feature Films", "Documentary", "Short Films", "Web Series", "VFX & Animation"].map((cat) => (
+              <button
+                key={cat}
+                className={`font-label-caps text-[11px] tracking-wider border rounded-full px-4 py-2 hover:border-primary transition-all duration-300 ${
+                  cat === "All"
+                    ? "bg-primary/10 border-primary text-primary"
+                    : "bg-surface-container/40 border-white/10 text-on-surface-variant hover:text-primary"
                 }`}
               >
-                <span className="material-symbols-outlined text-[14px]">
-                  {camp.funded ? "check_circle" : camp.timeLeft.includes("2 Days") ? "local_fire_department" : "schedule"}
-                </span>
-                <span className={`font-label-caps text-label-caps ${camp.funded ? "text-primary" : "text-on-surface"}`}>
-                  {camp.funded ? "Funded" : camp.timeLeft}
-                </span>
-              </div>
-              <div
-                className="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700"
-                style={{ backgroundImage: `url('${camp.image}')` }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
-              <div className="absolute bottom-0 left-0 w-full p-4">
-                <div className="flex gap-2 mb-2">
-                  <span className="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">
-                    {camp.category1}
-                  </span>
-                  {camp.category2 && (
-                    <span className="bg-surface/50 backdrop-blur-sm border border-outline-variant rounded px-2 py-0.5 font-label-caps text-label-caps text-on-surface-variant text-[10px]">
-                      {camp.category2}
-                    </span>
-                  )}
-                </div>
-                <h2 className="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1 group-hover:text-primary transition-colors">
-                  {camp.title}
-                </h2>
-                <div className="flex items-center gap-2">
-                  <img
-                    alt="Creator Avatar"
-                    className="w-5 h-5 rounded-full object-cover grayscale opacity-80"
-                    src={camp.creatorAvatar}
-                  />
-                  <span className="font-body-md text-body-md text-on-surface-variant text-sm">
-                    by {camp.creator}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="p-4 flex flex-col flex-grow justify-between bg-surface-container">
-              <div className="mb-4">
-                <div className="flex justify-between font-body-md text-body-md text-sm mb-2">
-                  <span className="text-on-surface-variant">
-                    Raised: <strong className={camp.funded ? "text-primary" : "text-on-surface"}>{camp.raised}</strong>
-                  </span>
-                  <span className="text-on-surface-variant">Goal: {camp.goal}</span>
-                </div>
-                <div className="w-full h-[4px] bg-surface-variant rounded-full overflow-hidden">
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 font-button-text text-sm">
+            <span className="text-on-surface-variant/60">Sort by:</span>
+            <button className="text-primary font-bold hover:text-white flex items-center gap-1">
+              Newest
+              <span className="material-symbols-outlined text-sm">expand_more</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Project Grid */}
+        <div className="relative">
+          {/* Slider Arrow (Desktop only, positioned on the right edge of grid) */}
+          <button className="hidden xl:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-8 z-30 w-12 h-12 rounded-full border border-primary/30 text-primary bg-background/80 hover:bg-primary/5 hover:border-primary transition-all duration-300 items-center justify-center shadow-lg shadow-black/40">
+            <span className="material-symbols-outlined">chevron_right</span>
+          </button>
+
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+            {campaigns.map((camp) => (
+              <Link
+                href={
+                  camp.id === "1" ? "/campaigns/1" :
+                  camp.id === "2" ? "/campaigns/2" :
+                  camp.id === "3" ? "/campaigns/3" :
+                  "/campaigns/1"
+                }
+                key={camp.id}
+                className="group glass-panel border border-white/5 hover:border-primary/15 rounded-2xl overflow-hidden flex flex-col hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 relative cursor-pointer"
+              >
+                {/* Card Image Wrapper */}
+                <div className="relative w-full aspect-[4/3] md:aspect-[1.4] overflow-hidden">
+                  {/* Time left tag */}
+                  <div className="absolute top-3 left-3 z-10 bg-background/80 border border-primary/30 text-primary rounded-full px-3 py-1 flex items-center gap-1 shadow-md backdrop-blur-sm">
+                    <span className="material-symbols-outlined text-xs">schedule</span>
+                    <span className="font-label-caps text-[9px] font-bold tracking-wider">{camp.timeLeft}</span>
+                  </div>
+                  {/* Bookmark tag */}
+                  <div className="absolute top-3 right-3 z-10 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors shadow-md">
+                    <span className="material-symbols-outlined text-[16px]">bookmark</span>
+                  </div>
                   <div
-                    className={`h-full rounded-full ${
-                      camp.funded ? "bg-gradient-to-r from-secondary-container to-primary" : "bg-secondary-container"
-                    }`}
-                    style={{ width: `${camp.progress}%` }}
-                  ></div>
+                    className="w-full h-full bg-cover bg-center group-hover:scale-102 transition-transform duration-500 opacity-80 group-hover:opacity-100"
+                    style={{ backgroundImage: `url('${camp.image}')` }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
                 </div>
-              </div>
+
+                {/* Card Body */}
+                <div className="p-5 flex-grow flex flex-col justify-between">
+                  <div>
+                    {/* Category Tags */}
+                    <div className="flex gap-2 mb-3">
+                      {camp.categories.map((c) => (
+                        <span key={c} className="bg-surface/50 border border-primary/20 rounded px-2 py-0.5 font-label-caps text-[9px] text-primary tracking-wider font-bold">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                    {/* Title */}
+                    <h2 className="font-headline-sm text-base md:text-lg text-on-surface line-clamp-1 mb-1 font-bold group-hover:text-primary transition-colors uppercase">
+                      {camp.title}
+                    </h2>
+                    {/* Creator with Verified Badge */}
+                    <div className="flex items-center gap-1.5 mt-1.5">
+                      <span className="font-body-md text-xs text-on-surface-variant/80">
+                        by {camp.creator}
+                      </span>
+                      <span className="material-symbols-outlined text-primary text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                        verified
+                      </span>
+                    </div>
+                    {/* Description */}
+                    <p className="font-body-md text-xs text-on-surface-variant/80 mt-3 line-clamp-2 leading-relaxed">
+                      {camp.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6">
+                    {/* Raised Info */}
+                    <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
+                      <span>{camp.raised} raised</span>
+                      <span className="text-primary">{camp.progress}% funded</span>
+                    </div>
+                    {/* Progress Bar */}
+                    <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
+                      <div
+                        className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-500"
+                        style={{ width: `${camp.progress}%` }}
+                      ></div>
+                    </div>
+
+                    {/* Stats columns */}
+                    <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                      <div className="flex flex-col items-center gap-1.5 pr-1 border-r border-white/10">
+                        <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                        <span className="font-bold text-on-surface text-xs mt-0.5">{camp.backers}</span>
+                        <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Backers</span>
+                      </div>
+                      <div className="flex flex-col items-center gap-1.5 px-1 border-r border-white/10">
+                        <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
+                        <span className="font-bold text-on-surface text-xs mt-0.5">{camp.days}</span>
+                        <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Days Left</span>
+                      </div>
+                      <div className="flex flex-col items-center gap-1.5 pl-1">
+                        <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
+                        <span className="font-bold text-on-surface text-xs mt-0.5">{camp.goal}</span>
+                        <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </section>
+        </div>
+
+        {/* Bottom CTA Panel */}
+        <div className="mt-16 border border-white/10 rounded-2xl bg-surface-container/10 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+          <div className="flex items-center gap-4 text-left">
+            <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary flex-shrink-0">
+              <svg viewBox="0 0 24 24" className="w-6 h-6 text-primary flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="6" width="20" height="14" rx="2" />
+                <path d="M2 10h20" />
+                <path d="m6 6 4 4" />
+                <path d="m12 6 4 4" />
+                <path d="m18 6 4 4" />
+              </svg>
             </div>
+            <div>
+              <h3 className="font-bold text-on-surface text-lg">Have a project to fund?</h3>
+              <p className="text-sm text-on-surface-variant/80 mt-1 max-w-xl">
+                Submit your campaign and get discovered by backers who believe in your vision.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/login"
+            className="px-6 py-3 border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 font-button-text text-button-text font-bold rounded-lg flex items-center gap-2 flex-shrink-0"
+          >
+            Submit Your Campaign
+            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
           </Link>
-        ))}
-      </section>
+        </div>
+      </div>
     </div>
   );
 }
