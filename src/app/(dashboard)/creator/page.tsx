@@ -4,7 +4,7 @@ export default function CreatorDashboardPage() {
   const transactions = [
     {
       name: "Elias Vance",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAuGXXL1lcOt8dmfSVSKrjWV65zosC_DZw84-HdO5-BWLEx2HrLiktMPCv0m75F1euvaAyDC6RxGs9P-zJWYR-P64VfuTVpR6PAa6T3aMMRQcyyxzfeqR64SiJEKbJvyh1HP-cmnqjoFE2-wMrIWTOU2S8iL26yhPict3D5c3_ySiyWmYCAO_3fGYzfgClbJKHOEB0zwbXHAM0m3R969dGO295WLkD-S8BbJ6N2pN0QtZgQ-LcN4-JlT5APBPzATJKEGKIlyRcX3pm0",
+      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuGXXL1lcOt8dmfSVSKrjWV65zosC_DZw84-HdO5-BWLEx2HrLiktMPCv0m75F1euvaAyDC6RxGs9P-zJWYR-P64VfuTVpR6PAa6T3aMMRQcyyxzfeqR64SiJEKbJvyh1HP-cmnqjoFE2-wMrIWTOU2S8iL26yhPict3D5c3_ySiyWmYCAO_3fGYzfgClbJKHOEB0zwbXHAM0m3R969dGO295WLkD-S8BbJ6N2pN0QtZgQ-LcN4-JlT5APBPzATJKEGKIlyRcX3pm0",
       amount: "$0",
       tier: "Executive Producer",
       date: "Oct 30, 2026",
@@ -13,7 +13,7 @@ export default function CreatorDashboardPage() {
       name: "Sarah Jenkins",
       avatar: null,
       amount: "$0",
-      tier: "Digital Premiere",
+      tier: "Highest. Premiere",
       date: "Oct 29, 2026",
     },
     {
@@ -27,7 +27,7 @@ export default function CreatorDashboardPage() {
       name: "Anonymous",
       avatar: null,
       amount: "$0",
-      tier: "Angel Investor",
+      tier: "Angel. Investor",
       date: "Oct 28, 2026",
     },
   ];
@@ -42,11 +42,9 @@ export default function CreatorDashboardPage() {
         </div>
         <Link
           href="/checkout"
-          className="bg-transparent border border-outline-variant text-on-surface hover:bg-white/5 hover:border-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group"
+          className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group"
         >
-          <span className="material-symbols-outlined group-hover:text-primary transition-colors">
-            account_balance_wallet
-          </span>
+          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
           Request Payout
         </Link>
       </header>
@@ -54,187 +52,212 @@ export default function CreatorDashboardPage() {
       {/* Bento Grid Content */}
       <div className="grid grid-cols-12 gap-gutter">
         {/* Total Funds Raised */}
-        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/80 backdrop-blur-[20px] border border-white/10 rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group hover:border-primary/50 transition-colors duration-500">
-          <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 rounded-full blur-[80px] group-hover:bg-primary/20 transition-all duration-500 pointer-events-none"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-8">
+        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group transition-all duration-500 min-h-[220px]">
+          <div className="relative z-10 flex-1 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
               <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px]">monetization_on</span>
+                <span className="material-symbols-outlined text-[18px] text-primary">monetization_on</span>
                 Total Funds Raised
               </h3>
-              <span className="bg-surface-bright/50 border border-white/5 text-primary font-label-caps text-[10px] px-2 py-1 rounded">
+              <span className="border border-primary/40 text-primary font-label-caps text-[10px] px-2 py-0.5 rounded bg-primary/5">
                 0% FUNDED
               </span>
             </div>
-            <div className="mb-2">
+            <div className="my-6">
               <span className="font-display-lg text-display-lg text-on-surface tracking-tight">$0</span>
             </div>
-            <p className="font-body-md text-body-md text-secondary mb-8 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[16px]">trending_up</span>
+            <p className="font-body-md text-body-md text-primary flex items-center gap-1">
+              <span className="material-symbols-outlined text-[18px] text-primary">trending_up</span>
               0% vs Last Week
             </p>
           </div>
-          <div className="relative z-10 w-full bg-surface-container-highest rounded-full h-1 overflow-hidden mt-auto">
-            <div className="bg-gradient-to-r from-secondary to-primary h-full rounded-full" style={{ width: "0%" }}></div>
+          {/* Subtle golden wave SVG decoration at the bottom right */}
+          <div className="absolute bottom-0 right-0 w-48 h-20 opacity-30 pointer-events-none z-0">
+            <svg className="w-full h-full text-primary" viewBox="0 0 100 45" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 40 C30 38, 60 15, 100 8" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M0 35 C30 33, 60 10, 100 3" stroke="currentColor" strokeWidth="0.75" strokeDasharray="2 2" />
+            </svg>
           </div>
         </div>
 
-        {/* Analytics Chart Simulation */}
-        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/80 backdrop-blur-[20px] border border-white/10 rounded-xl p-8 flex flex-col relative overflow-hidden">
-          <div className="flex items-center justify-between mb-8">
+        {/* Donation Velocity (Last 30 Days) */}
+        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col relative overflow-hidden min-h-[220px]">
+          <div className="flex items-center justify-between mb-6">
             <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">bar_chart</span>
+              <span className="material-symbols-outlined text-[18px] text-primary">show_chart</span>
               Donation Velocity (Last 30 Days)
             </h3>
             <div className="flex gap-2">
-              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-1">
+              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-0.5">
                 1W
               </button>
-              <button className="font-label-caps text-[10px] text-primary bg-primary/10 px-2 py-1 rounded">
+              <button className="font-label-caps text-[10px] text-primary border border-primary/50 bg-primary/5 px-2 py-0.5 rounded">
                 1M
               </button>
-              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-1">
+              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-0.5">
                 ALL
               </button>
             </div>
           </div>
-          {/* Simulated Bar Chart */}
-          <div className="flex-1 flex items-end justify-between gap-1 mt-4 border-b border-white/5 pb-2 min-h-[120px]">
-            <div className="w-full bg-primary/20 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group">
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 text-[10px] hidden group-hover:block border border-white/10">
-                $0
+          
+          {/* Line Chart Grid & SVG Line */}
+          <div className="flex-1 flex flex-col justify-end mt-4">
+            <div className="relative w-full h-24 flex items-end">
+              {/* Y Axis Labels (absolute positioned on the left) */}
+              <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between text-on-surface-variant text-[10px] font-label-caps text-left pointer-events-none z-10">
+                <span>$1K</span>
+                <span>$500</span>
+                <span>$0</span>
+              </div>
+              
+              {/* Chart Grid Lines & Gold Trend Line */}
+              <div className="flex-grow h-full ml-10 relative">
+                {/* Horizontal Grid lines */}
+                <div className="absolute inset-x-0 top-0 border-t border-white/[0.05] border-dashed"></div>
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-white/[0.05] border-dashed"></div>
+                <div className="absolute inset-x-0 bottom-0 border-t border-white/[0.05] border-dashed"></div>
+                
+                {/* Gold Flat Trend Line & Markers */}
+                <div className="absolute inset-x-0 bottom-0 h-[2px] flex items-center justify-between px-2">
+                  <div className="w-full h-full bg-primary relative">
+                    {/* Oct 1 Node */}
+                    <div className="absolute left-[5%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
+                    {/* Oct 15 Node */}
+                    <div className="absolute left-[50%] -translate-x-1/2 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
+                    {/* Oct 30 Node */}
+                    <div className="absolute right-[5%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="w-full bg-primary/20 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group">
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 text-[10px] hidden group-hover:block border border-white/10">
-                $0
-              </div>
+            
+            {/* X Axis Labels */}
+            <div className="flex justify-between mt-3 pl-12 pr-4 font-label-caps text-[10px] text-on-surface-variant">
+              <span>Oct 1</span>
+              <span>Oct 15</span>
+              <span>Oct 30</span>
             </div>
-            <div className="w-full bg-primary/40 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/30 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/50 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/40 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/70 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group">
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 text-[10px] text-primary hidden group-hover:block border border-primary/50">
-                $0
-              </div>
-            </div>
-            <div className="w-full bg-primary/60 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/40 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/20 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/30 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-            <div className="w-full bg-primary/50 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] relative group"></div>
-          </div>
-          <div className="flex justify-between mt-2 font-label-caps text-[10px] text-on-surface-variant">
-            <span>Oct 1</span>
-            <span>Oct 15</span>
-            <span>Oct 30</span>
           </div>
         </div>
 
-        {/* Demographics Breakdown */}
-        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/80 backdrop-blur-[20px] border border-white/10 rounded-xl p-8 flex flex-col">
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2 mb-6">
-            <span className="material-symbols-outlined text-[16px]">public</span>
-            Backer Demographics
-          </h3>
-          <div className="flex flex-col gap-6 mt-2">
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="font-body-md text-on-surface text-sm">North America</span>
-                <span className="font-label-caps text-primary">0%</span>
+        {/* Backer Demographics */}
+        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col justify-between min-h-[380px]">
+          <div>
+            <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2 mb-6">
+              <span className="material-symbols-outlined text-[18px] text-primary">public</span>
+              Backer Demographics
+            </h3>
+            
+            <div className="flex flex-col gap-6 mt-4">
+              <div className="border-b border-white/[0.04] pb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-body-md text-on-surface text-sm">North America</span>
+                  <span className="font-label-caps text-primary">0%</span>
+                </div>
+                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
+                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
+                </div>
               </div>
-              <div className="w-full bg-surface-container-highest rounded-full h-[2px]">
-                <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
+              
+              <div className="border-b border-white/[0.04] pb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-body-md text-on-surface text-sm">Europe (UK/EU)</span>
+                  <span className="font-label-caps text-primary">0%</span>
+                </div>
+                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
+                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="font-body-md text-on-surface text-sm">Europe (UK/EU)</span>
-                <span className="font-label-caps text-secondary">0%</span>
+              
+              <div className="border-b border-white/[0.04] pb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-body-md text-on-surface text-sm">Asia Pacific</span>
+                  <span className="font-label-caps text-primary">0%</span>
+                </div>
+                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
+                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
+                </div>
               </div>
-              <div className="w-full bg-surface-container-highest rounded-full h-[2px]">
-                <div className="bg-secondary h-full rounded-full" style={{ width: "0%" }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="font-body-md text-on-surface text-sm">Asia Pacific</span>
-                <span className="font-label-caps text-tertiary">0%</span>
-              </div>
-              <div className="w-full bg-surface-container-highest rounded-full h-[2px]">
-                <div className="bg-tertiary h-full rounded-full" style={{ width: "0%" }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="font-body-md text-on-surface text-sm">Other Regions</span>
-                <span className="font-label-caps text-on-surface-variant">0%</span>
-              </div>
-              <div className="w-full bg-surface-container-highest rounded-full h-[2px]">
-                <div className="bg-outline h-full rounded-full" style={{ width: "0%" }}></div>
+              
+              <div className="pb-2">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-body-md text-on-surface text-sm">Other Regions</span>
+                  <span className="font-label-caps text-primary">0%</span>
+                </div>
+                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
+                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
+                </div>
               </div>
             </div>
           </div>
+          
+          <button className="mt-8 w-full border border-primary/45 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+            View Full Analytics
+            <span className="material-symbols-outlined text-[16px] text-primary">arrow_outward</span>
+          </button>
         </div>
 
         {/* Recent Transactions Table */}
-        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/80 backdrop-blur-[20px] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-          <div className="p-6 border-b border-white/5 flex justify-between items-center bg-surface/30">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">receipt_long</span>
-              Recent Transactions
-            </h3>
-            <button className="font-button-text text-[12px] text-primary hover:underline">View All</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-surface-container-highest/20 border-b border-white/5">
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Reward Tier</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
-                </tr>
-              </thead>
-              <tbody className="font-body-md text-sm">
-                {transactions.map((tx, idx) => (
-                  <tr
-                    key={idx}
-                    className="border-b border-white/5 hover:bg-white/5 transition-colors group cursor-pointer"
-                  >
-                    <td className="p-4 flex items-center gap-3">
-                      {tx.avatar ? (
-                        <div className="w-8 h-8 rounded bg-surface border border-white/10 overflow-hidden shrink-0">
-                          <img className="w-full h-full object-cover" alt={tx.name} src={tx.avatar} />
-                        </div>
-                      ) : (
-                        <div className="w-8 h-8 rounded bg-surface border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface-variant bg-surface-container-highest text-[10px] font-bold">
-                          {tx.name === "Anonymous" ? "AL" : "SJ"}
-                        </div>
-                      )}
-                      <Link href="/talent/1" className="text-on-surface group-hover:text-primary transition-colors">
-                        {tx.name}
-                      </Link>
-                    </td>
-                    <td className="p-4 text-on-surface font-medium">{tx.amount}</td>
-                    <td className="p-4">
-                      <span
-                        className={`inline-block border px-2 py-1 rounded-sm font-label-caps text-[10px] ${
-                          tx.tier.includes("Producer") || tx.tier.includes("Angel")
-                            ? "bg-primary/10 text-primary border-primary/20"
-                            : "bg-surface-bright/50 border-white/10 text-on-surface"
-                        }`}
-                      >
-                        {tx.tier}
-                      </span>
-                    </td>
-                    <td className="p-4 text-on-surface-variant text-right">{tx.date}</td>
+        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl flex flex-col justify-between overflow-hidden min-h-[380px]">
+          <div>
+            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
+              <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
+                Recent Transactions
+              </h3>
+              <button className="font-button-text text-xs text-primary hover:underline hover:text-primary-container transition-colors">
+                View All
+              </button>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/5 bg-white/[0.01]">
+                    <th className="p-4 pl-6 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
+                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
+                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Reward Tier</th>
+                    <th className="p-4 pr-6 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="font-body-md text-sm">
+                  {transactions.map((tx, idx) => (
+                    <tr
+                      key={idx}
+                      className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
+                    >
+                      <td className="p-4 pl-6 flex items-center gap-3">
+                        {tx.avatar ? (
+                          <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shrink-0">
+                            <img className="w-full h-full object-cover" alt={tx.name} src={tx.avatar} />
+                          </div>
+                        ) : (
+                          <div className="w-8 h-8 rounded-lg border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface bg-white/5 text-[10px] font-bold font-label-caps">
+                            {tx.name === "Anonymous" ? "AL" : "SJ"}
+                          </div>
+                        )}
+                        <span className="text-on-surface group-hover:text-primary font-semibold transition-colors">
+                          {tx.name}
+                        </span>
+                      </td>
+                      <td className="p-4 text-on-surface font-medium">{tx.amount}</td>
+                      <td className="p-4">
+                        <span
+                          className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
+                            tx.tier.includes("Producer") || tx.tier.includes("Angel")
+                              ? "bg-primary/10 border-primary/30 text-primary"
+                              : "bg-white/5 border-white/10 text-on-surface"
+                          }`}
+                        >
+                          {tx.tier}
+                        </span>
+                      </td>
+                      <td className="p-4 pr-6 text-on-surface-variant text-right text-xs">{tx.date}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

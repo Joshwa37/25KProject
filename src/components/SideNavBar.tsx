@@ -41,12 +41,8 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
       </button>
       {/* Header */}
       <Link href="/" className="flex flex-col mb-8 px-4">
-        <div className="h-10 w-10 rounded bg-surface border border-white/10 flex items-center justify-center mb-4 overflow-hidden">
-          <img
-            className="w-full h-full object-cover"
-            alt="Arishu Creators Hub Logo"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhBdeB2tJUDHD_cDd0i4xBbrnGoz1RwK-g1eTWn0uu-nBHX3GwtLuwtC7ualfFTRYoTyKeQesZnVzMyiT2Q67jnPRGHP7zl74iv0m798HQoIM_-BpfD0-FilObcQCgpDLpUawdkVybYI3rsLSxH97gLJ1l2d2pFGtHbCSYjAjT_yAKESx1e-seWk2nx0bN8rojq9OS4fOb7Ztmwo5Z8GoH8SQfmJ0W58DO3OJ89dsp3wB5ETlKd5KTbGJVT21sRyRU8HjrTwUKmRFP"
-          />
+        <div className="h-10 w-10 rounded bg-surface border border-primary/40 flex items-center justify-center mb-4">
+          <span className="material-symbols-outlined text-primary text-xl">movie</span>
         </div>
         <h1 className="font-headline-sm text-headline-sm text-primary tracking-tight">Creator Studio</h1>
         <p className="font-label-caps text-label-caps text-on-surface-variant mt-1">Auteur Mode</p>
@@ -60,10 +56,10 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
             <Link
               key={link.name}
               href={link.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all ${
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all border ${
                 isActive
-                  ? "text-primary bg-primary/10 border-r-2 border-primary font-bold"
-                  : "text-on-surface-variant hover:bg-white/5 hover:text-on-surface"
+                  ? "text-primary bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-primary/60 font-bold shadow-[inset_0_0_8px_rgba(242,202,80,0.1)]"
+                  : "text-on-surface-variant border-transparent hover:bg-white/5 hover:text-on-surface"
               }`}
             >
               <span
@@ -83,10 +79,10 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
       {/* CTA */}
       <Link
         href="/creator/portfolio"
-        className="mt-4 mb-4 bg-primary text-[#0F1115] hover:bg-surface-tint font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
+        className="mt-4 mb-4 border border-primary/50 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2"
       >
-        <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>
-          work
+        <span className="material-symbols-outlined text-primary" style={{ fontSize: "18px" }}>
+          folder_open
         </span>
         Actor Workspace
       </Link>
