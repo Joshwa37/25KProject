@@ -28,17 +28,22 @@ export default function PortfolioPage() {
       {/* Page Header */}
       <header className="flex justify-between items-end border-b border-white/10 pb-6">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">Talent Identity</p>
+          <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">TALENT IDENTITY</p>
           <h2 className="font-headline-md text-headline-md text-on-surface">Portfolio Workspace</h2>
+          <p className="text-sm text-on-surface-variant/80 mt-1">
+            Manage your assets, profile, and public visibility.
+          </p>
         </div>
         <div className="flex gap-4">
           <Link
             href="/talent/1"
-            className="bg-transparent border border-outline-variant text-on-surface font-button-text text-button-text py-2 px-6 rounded hover:bg-white/5 transition-all duration-200 flex items-center justify-center"
+            className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
           >
+            <span className="material-symbols-outlined text-[18px]">visibility</span>
             Preview Profile
           </Link>
-          <button className="bg-primary text-on-primary font-button-text text-button-text py-2 px-6 rounded hover:bg-primary-fixed transition-all duration-200 shadow-[0_0_10px_rgba(242,202,80,0.15)] animate-none">
+          <button className="bg-transparent border border-primary/40 text-primary hover:bg-primary/5 hover:border-primary font-button-text text-button-text py-2 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2">
+            <span className="material-symbols-outlined text-[18px]">save</span>
             Save Changes
           </button>
         </div>
@@ -49,37 +54,59 @@ export default function PortfolioPage() {
         {/* 1. Media Upload Zone */}
         <section className="col-span-12 lg:col-span-8 flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px]">Asset Ingestion</h3>
-            <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-1 px-3 rounded-full border border-white/5">
+            <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px] font-bold">ASSET INGESTION</h3>
+            <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-1 px-3 rounded-full border border-white/5 flex items-center gap-1.5">
               Max 50MB / File
+              <span className="material-symbols-outlined text-[14px]">info</span>
             </span>
           </div>
-          <div className="relative group bg-[#1C1F26]/60 backdrop-blur-md border border-dashed border-outline-variant hover:border-primary/50 rounded-xl p-16 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden min-h-[320px]">
+          <div className="relative group bg-[#111216]/60 backdrop-blur-md border border-dashed border-white/10 hover:border-primary/30 rounded-xl p-10 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden min-h-[320px]">
             <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-            <div className="w-16 h-16 rounded-full bg-surface-container-high border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-              <span className="material-symbols-outlined text-[32px] text-on-surface-variant group-hover:text-primary transition-colors">
+            <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform duration-300 bg-primary/5 text-primary shadow-lg shadow-black/45">
+              <span className="material-symbols-outlined text-[32px]">
                 cloud_upload
               </span>
             </div>
-            <p className="font-body-lg text-body-lg text-on-surface text-center mb-2">
-              Drag &amp; drop high-res stills, reels, or documents
+            <p className="font-body-lg text-body-lg text-on-surface text-center mb-2 font-bold">
+              Drag &amp; drop high-res files here
             </p>
-            <p className="font-body-md text-body-md text-on-surface-variant text-center mb-8 max-w-md">
-              Supported formats: .mp4, .mov, .jpg, .png, .pdf. Assets are processed securely for industry distribution.
+            <p className="font-body-md text-body-md text-on-surface-variant/80 text-center mb-8 max-w-md">
+              Supported formats: .mp4, .mov, .jpg, .png, .pdf
+              <span className="block mt-1 text-xs text-on-surface-variant/60">Assets are processed securely for industry distribution.</span>
             </p>
-            <button className="bg-surface-container-highest border border-outline-variant text-on-surface font-button-text text-button-text py-2 px-6 rounded hover:bg-white/10 transition-colors z-10">
+            <button className="bg-transparent border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 font-button-text text-button-text py-2 px-6 rounded-lg transition-colors z-10 flex items-center gap-2">
+              <span className="material-symbols-outlined">folder_open</span>
               Browse Local Files
             </button>
+
+            {/* File format badges */}
+            <div className="flex gap-3 justify-center mt-8 flex-wrap relative z-10">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-on-surface-variant bg-white/[0.01]">
+                <span className="material-symbols-outlined text-[16px] text-primary">movie</span> MP4
+              </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-on-surface-variant bg-white/[0.01]">
+                <span className="material-symbols-outlined text-[16px] text-primary">movie</span> MOV
+              </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-on-surface-variant bg-white/[0.01]">
+                <span className="material-symbols-outlined text-[16px] text-primary">image</span> JPG
+              </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-on-surface-variant bg-white/[0.01]">
+                <span className="material-symbols-outlined text-[16px] text-primary">image</span> PNG
+              </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-on-surface-variant bg-white/[0.01]">
+                <span className="material-symbols-outlined text-[16px] text-primary">description</span> PDF
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* 4. Profile Settings Overview */}
+        {/* Profile Settings Overview */}
         <section className="col-span-12 lg:col-span-4 flex flex-col gap-4">
-          <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px]">Identity Overview</h3>
+          <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px] font-bold">PROFILE OVERVIEW</h3>
           <div className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/5 rounded-xl p-6 flex flex-col h-full gap-6">
             <div className="flex items-center gap-4 border-b border-white/5 pb-6">
               <div className="relative">
-                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/30 p-0.5">
+                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary p-0.5 shadow-lg">
                   <div className="w-full h-full rounded-full overflow-hidden bg-surface-container">
                     <img
                       alt="User Profile"
@@ -88,12 +115,17 @@ export default function PortfolioPage() {
                     />
                   </div>
                 </div>
-                <button className="absolute bottom-0 right-0 w-6 h-6 bg-surface-container-high rounded-full border border-white/10 flex items-center justify-center hover:bg-surface-bright transition-colors cursor-pointer">
+                <button className="absolute bottom-0 right-0 w-6 h-6 bg-surface-container-high rounded-full border border-white/10 flex items-center justify-center hover:bg-surface-bright transition-colors cursor-pointer shadow-md">
                   <span className="material-symbols-outlined text-[14px] text-on-surface">edit</span>
                 </button>
               </div>
               <div>
-                <h4 className="font-headline-md text-headline-md text-[18px] leading-tight text-on-surface">Elias Thorne</h4>
+                <h4 className="font-headline-md text-[18px] leading-tight text-on-surface font-bold flex items-center gap-1.5">
+                  Elias Thorne
+                  <span className="material-symbols-outlined text-primary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    verified
+                  </span>
+                </h4>
                 <p className="font-body-md text-body-md text-on-surface-variant text-[14px]">Cinematographer / Director</p>
               </div>
             </div>
@@ -111,15 +143,25 @@ export default function PortfolioPage() {
                 </span>
               </div>
             </div>
-            <div className="mt-auto bg-surface-container-low rounded-lg p-4 border border-white/5">
-              <div className="flex justify-between items-center mb-2">
+            <div className="mt-auto bg-surface-container-low rounded-lg p-4 border border-white/5 flex flex-col gap-2">
+              <div className="flex justify-between items-center">
                 <p className="font-label-caps text-label-caps text-on-surface-variant">Representation</p>
-                <Link href="#" className="text-primary hover:underline font-label-caps text-[10px]">
-                  Edit
+                <Link href="#" className="text-primary hover:underline font-label-caps text-[10px] flex items-center gap-1">
+                  Edit <span className="material-symbols-outlined text-[12px]">edit</span>
                 </Link>
               </div>
               <p className="font-body-md text-body-md text-on-surface text-[14px]">Creative Artists Agency (CAA)</p>
-              <p className="font-body-md text-body-md text-on-surface-variant text-[12px]">Los Angeles, CA</p>
+              <p className="font-body-md text-body-md text-on-surface-variant text-[12px] flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px] text-primary">location_on</span>
+                Los Angeles, CA
+              </p>
+              <Link
+                href="/talent/1"
+                className="w-full py-2.5 px-4 rounded-lg border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 flex items-center justify-center gap-2 font-button-text text-xs mt-3"
+              >
+                View Public Profile
+                <span className="material-symbols-outlined text-xs">open_in_new</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -163,10 +205,13 @@ export default function PortfolioPage() {
                   </div>
                 </div>
               )}
-              <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2 py-1 rounded font-label-caps text-[10px] text-white flex items-center gap-1 z-20">
+              <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2.5 py-1 rounded-full font-label-caps text-[10px] text-white flex items-center gap-1.5 z-20">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${item.status === "Public" ? "bg-secondary-container" : "bg-outline"}`}
-                ></span>{" "}
+                  className="material-symbols-outlined text-primary text-[12px]"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {item.status === "Public" ? "public" : "lock"}
+                </span>{" "}
                 {item.status}
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-[#0F1115]/90 via-[#0F1115]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-20">
@@ -194,62 +239,6 @@ export default function PortfolioPage() {
             <p className="font-button-text text-button-text text-on-surface-variant group-hover:text-on-surface transition-colors">
               Add to Gallery
             </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Bottom Section: External Links */}
-      <section className="bg-[#1C1F26]/60 backdrop-blur-lg border border-white/5 p-8 rounded-xl flex flex-col gap-6">
-        <div>
-          <h3 className="font-headline-sm text-headline-sm text-on-surface">External Presence</h3>
-          <p className="font-body-md text-body-md text-on-surface-variant text-[14px] mt-1">
-            Connect industry profiles to authenticate your portfolio.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-          <div className="flex flex-col gap-2">
-            <label className="font-label-caps text-label-caps text-on-surface-variant">IMDb Pro URL</label>
-            <div className="relative flex items-center">
-              <div className="absolute left-4 text-on-surface-variant flex items-center">
-                <span className="material-symbols-outlined text-[18px]">movie</span>
-              </div>
-              <input
-                className="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all"
-                placeholder="https://pro.imdb.com/name/..."
-                type="text"
-                defaultValue="https://pro.imdb.com/name/nm1234567/"
-              />
-              <div className="absolute right-4 text-primary flex items-center">
-                <span className="material-symbols-outlined text-[16px]">check_circle</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="font-label-caps text-label-caps text-on-surface-variant">LinkedIn Profile</label>
-            <div className="relative flex items-center">
-              <div className="absolute left-4 text-on-surface-variant flex items-center">
-                <span className="material-symbols-outlined text-[18px]">work</span>
-              </div>
-              <input
-                className="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all"
-                placeholder="https://linkedin.com/in/..."
-                type="text"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 md:col-span-2">
-            <label className="font-label-caps text-label-caps text-on-surface-variant">Personal Reel / Website</label>
-            <div className="relative flex items-center w-full lg:w-1/2">
-              <div className="absolute left-4 text-on-surface-variant flex items-center">
-                <span className="material-symbols-outlined text-[18px]">language</span>
-              </div>
-              <input
-                className="w-full bg-[#0F1115] border border-white/10 rounded-lg py-3 pl-12 pr-4 text-on-surface font-body-md text-[14px] focus:outline-none focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all"
-                placeholder="https://www.yourdomain.com"
-                type="text"
-                defaultValue="https://www.eliasthorne.film"
-              />
-            </div>
           </div>
         </div>
       </section>
