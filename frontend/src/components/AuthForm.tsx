@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
-type TabId = "signin" | "register" | "forgot";
-type SigninMethod = "password" | "whatsapp";
+type TabId = "signin" | "register";
 
 interface AuthFormProps {
   defaultTab?: TabId;
@@ -15,7 +14,6 @@ interface AuthFormProps {
 export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>(defaultTab);
-  const [signinMethod, setSigninMethod] = useState<SigninMethod>("whatsapp");
 
   // Input states
   const [phone, setPhone] = useState("");
@@ -104,7 +102,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: cleanPhone }),
+        body: JSON.stringify({ phone: cleanPhone, isRegistering: false }),
       });
 
       const resData = await response.json();
@@ -141,7 +139,11 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: cleanPhone }),
+        body: JSON.stringify({ 
+          phone: cleanPhone, 
+          isRegistering: true, 
+          email: registerEmail.trim().toLowerCase() 
+        }),
       });
 
       const resData = await response.json();

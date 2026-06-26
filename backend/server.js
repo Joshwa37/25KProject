@@ -46,7 +46,7 @@ function getDeterministicPassword(phone) {
 
 // Endpoint: Send OTP to WhatsApp
 app.post("/api/auth/send-otp", async (req, res) => {
-  const { phone } = req.body;
+  const { phone, isRegistering, email } = req.body;
 
   if (!phone) {
     return res.status(400).json({ error: "Phone number is required." });
@@ -58,12 +58,99 @@ app.post("/api/auth/send-otp", async (req, res) => {
     return res.status(400).json({ error: "Phone number must include country code (e.g., +91...)." });
   }
 
-  // Generate 6-digit OTP
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
-
   try {
-    // 1. Insert OTP into Supabase table
+    // 1. Validate based on registration flow
+    if (isRegistering) {
+      if (!email) {
+        return res.status(400).json({ error: "Email address is required for registration." });
+      }
+
+      const cleanEmail = email.trim().toLowerCase();
+
+      // Check if phone number is already registered
+      const { data: phoneProfile, error: phoneProfileError } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("phone", cleanPhone)
+        .maybeSingle();
+
+      if (phoneProfileError) {
+        console.error("Database phone check error:", phoneProfileError);
+        return res.status(500).json({ error: "Database verification failed." });
+      }
+
+      if (phoneProfile) {
+        return res.status(400).json({ error: "This phone number is already registered. Please sign in instead." });
+      }
+
+      // Check if email is already registered
+      const { data: emailProfile, error: emailProfileError } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("email", cleanEmail)
+        .maybeSingle();
+
+      if (emailProfileError) {
+        console.error("Database email check error:", emailProfileError);
+        return res.status(500).json({ error: "Database verification failed." });
+      }
+
+      if (emailProfile) {
+        return res.status(400).json({ error: "This email address is already registered." });
+      }
+
+      // Clean up orphaned auth users (users in auth.users but not in profiles)
+      try {
+        const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+        if (listError) {
+          console.error("Error listing users for cleanup:", listError);
+        } else if (users) {
+          const orphanedUser = users.find(u => u.phone === cleanPhone || u.email === cleanEmail);
+          if (orphanedUser) {
+            // Check if profile exists
+            const { data: profile } = await supabaseAdmin
+              .from("profiles")
+              .select("id")
+              .eq("id", orphanedUser.id)
+              .maybeSingle();
+
+            if (!profile) {
+              console.log(`Found orphaned auth user ${orphanedUser.id} with phone ${cleanPhone} / email ${cleanEmail}. Deleting...`);
+              const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(orphanedUser.id);
+              if (deleteError) {
+                console.error("Error deleting orphaned auth user:", deleteError);
+              } else {
+                console.log(`Successfully deleted orphaned user ${orphanedUser.id}`);
+              }
+            }
+          }
+        }
+      } catch (cleanupErr) {
+        console.error("Orphaned user cleanup failed:", cleanupErr);
+      }
+    } else {
+      // Sign In Flow: Verify the user is registered
+      const { data: profile, error: profileCheckError } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("phone", cleanPhone)
+        .maybeSingle();
+
+      if (profileCheckError) {
+        console.error("Database profile check error:", profileCheckError);
+        return res.status(500).json({ error: "Database verification failed." });
+      }
+
+      if (!profile) {
+        return res.status(400).json({ error: "This phone number is not registered. Please register first." });
+      }
+    }
+
+    // Generate 6-digit OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
+
+    // 2. Insert OTP into Supabase table
     const { error: dbError } = await supabaseAdmin
       .from("whatsapp_otps")
       .insert({
@@ -78,7 +165,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
       return res.status(500).json({ error: "Failed to generate OTP record." });
     }
 
-    // 2. Send via Twilio WhatsApp Sandbox
+    // 3. Send via Twilio WhatsApp Sandbox
     if (twilioClient) {
       try {
         await twilioClient.messages.create({
