@@ -24,7 +24,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
-  const [selectedRole, setSelectedRole] = useState("actor");
+  const [selectedRole, setSelectedRole] = useState("user");
   const [forgotEmail, setForgotEmail] = useState("");
 
   // OTP Verification states
@@ -63,6 +63,16 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       if (redirectTo) {
         router.push(redirectTo);
         return;
+      }
+
+      // Check if there is a referrer page on our same website
+      const referrer = document.referrer;
+      if (referrer && referrer.includes(window.location.host)) {
+        // Prevent redirect loops back to login/register pages
+        if (!referrer.includes("/login") && !referrer.includes("/register")) {
+          window.location.href = referrer;
+          return;
+        }
       }
     }
 
@@ -243,17 +253,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     setActiveTab("signin");
   };
 
-  const roles = [
-    { label: "Actor", value: "actor" },
-    { label: "Director", value: "director" },
-    { label: "Editor", value: "editor" },
-    { label: "DoP", value: "cinematographer" },
-    { label: "Music", value: "music" },
-    { label: "Writer", value: "writer" },
-    { label: "Producer", value: "producer" },
-    { label: "VFX", value: "vfx" },
-    { label: "Crew", value: "crew" },
-  ];
+  // Roles array removed
 
   return (
     <div className="flex-grow flex items-center justify-center relative min-h-screen py-32 md:py-40">
@@ -524,32 +524,11 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                   <div className="mb-6">
                     <h1 className="font-headline-sm text-headline-sm text-on-surface mb-2">Join the Ecosystem</h1>
                     <p className="font-body-md text-body-md text-on-surface-variant text-sm">
-                      Select your primary discipline to tailor your dashboard.
+                      Create your account to get started.
                     </p>
                   </div>
                   <form className="space-y-6" onSubmit={handleRegisterSubmit}>
-                    {/* Multi-role Grid Selection */}
-                    <div className="space-y-2">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Primary Role</label>
-                      <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
-                        {roles.map((role) => (
-                          <label key={role.value} className="relative cursor-pointer group">
-                            <input
-                              type="radio"
-                              name="role"
-                              value={role.value}
-                              checked={selectedRole === role.value}
-                              onChange={() => setSelectedRole(role.value)}
-                              className="peer sr-only"
-                              disabled={isLoading}
-                            />
-                            <div className="border border-white/10 rounded p-2 text-center transition-all duration-200 hover:border-white/30 text-on-surface-variant font-label-caps text-label-caps text-[10px] sm:text-[11px] h-full flex items-center justify-center peer-checked:border-primary peer-checked:text-primary peer-checked:bg-primary/10">
-                              {role.label}
-                            </div>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
+                    {/* Role selection removed */}
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">

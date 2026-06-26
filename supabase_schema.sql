@@ -7,6 +7,8 @@ CREATE TABLE public.profiles (
   email TEXT UNIQUE NOT NULL,
   phone TEXT UNIQUE NOT NULL,
   role TEXT NOT NULL, -- e.g., actor, director, editor, cinematographer, music, writer, producer, vfx, crew
+  bio TEXT,           -- Added for detailed creator profiles
+  project_name TEXT,  -- Added for creator projects
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
