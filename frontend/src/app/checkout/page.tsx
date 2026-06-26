@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabaseClient";
 
 type Step = 1 | 2 | 3;
 
@@ -13,7 +15,32 @@ interface Tier {
 }
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>(1);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    // Get current session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleContinueToPayment = () => {
+    if (!user) {
+      router.push("/login?redirectTo=/checkout");
+    } else {
+      setStep(2);
+    }
+  };
+
   const [amount, setAmount] = useState<number>(0);
   const [tierName, setTierName] = useState<string>("Custom Pledge");
   const [cardName, setCardName] = useState("");
@@ -193,7 +220,7 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-10 flex justify-end">
               <button
-                onClick={() => setStep(2)}
+                onClick={handleContinueToPayment}
                 className="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded hover:bg-primary-container transition-colors duration-200 flex items-center gap-2"
               >
                 Continue to Payment
