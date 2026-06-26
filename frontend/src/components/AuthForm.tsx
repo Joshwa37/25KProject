@@ -18,14 +18,10 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [signinMethod, setSigninMethod] = useState<SigninMethod>("whatsapp");
 
   // Input states
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
-  const [registerPassword, setRegisterPassword] = useState("");
   const [selectedRole, setSelectedRole] = useState("user");
-  const [forgotEmail, setForgotEmail] = useState("");
 
   // OTP Verification states
   const [otpStep, setOtpStep] = useState(false);
@@ -93,55 +89,32 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     }
   };
 
-  // Sign In submit handler
+  // Sign In submit handler (Strictly WhatsApp OTP)
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
     setIsLoading(true);
 
     try {
-      if (signinMethod === "password") {
-        // 1. Password sign in
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
-          password: password,
-        });
-
-        if (error) throw error;
-
-        // Fetch user profile to check role
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", data.user?.id)
-          .maybeSingle();
-
-        setSuccessMessage("Signed in successfully!");
-        setTimeout(() => {
-          handleRedirect(profile?.role, email);
-        }, 1000);
-      } else {
-        // 2. WhatsApp OTP sign in - Step 1: Send OTP
-        const cleanPhone = phone.trim().replace(/\s+/g, "");
-        if (!cleanPhone.startsWith("+")) {
-          throw new Error("Phone number must include country code (e.g. +91...)");
-        }
-
-        const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: cleanPhone }),
-        });
-
-        const resData = await response.json();
-        if (!response.ok) {
-          throw new Error(resData.error || "Failed to send WhatsApp OTP.");
-        }
-
-        setOtpTargetPhone(cleanPhone);
-        setOtpStep(true);
-        setSuccessMessage(resData.message || "Verification code sent to WhatsApp!");
+      const cleanPhone = phone.trim().replace(/\s+/g, "");
+      if (!cleanPhone.startsWith("+")) {
+        throw new Error("Phone number must include country code (e.g. +91...)");
       }
+
+      const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: cleanPhone }),
+      });
+
+      const resData = await response.json();
+      if (!response.ok) {
+        throw new Error(resData.error || "Failed to send WhatsApp OTP.");
+      }
+
+      setOtpTargetPhone(cleanPhone);
+      setOtpStep(true);
+      setSuccessMessage(resData.message || "Verification code sent to WhatsApp!");
     } catch (err: any) {
       setErrorMessage(err.message || "An error occurred. Please try again.");
     } finally {
@@ -164,9 +137,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       // Check if registration fields are valid locally
       if (!fullName.trim()) throw new Error("Full name is required.");
       if (!registerEmail.trim()) throw new Error("Email is required.");
-      if (registerPassword.length < 8) throw new Error("Password must be at least 8 characters.");
 
-      // Check if email or phone is already taken on backend (handled during verification, but we check otp sending first)
       const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -247,11 +218,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     }
   };
 
-  const handleForgot = (e: React.FormEvent) => {
-    e.preventDefault();
-    alert("Recovery link sent to simulated email: " + forgotEmail);
-    setActiveTab("signin");
-  };
+  // Forgot password handler removed
 
   // Roles array removed
 
@@ -379,120 +346,33 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                   <div className="mb-6">
                     <h1 className="font-headline-md text-headline-md text-on-surface mb-2">Welcome Back</h1>
                     <p className="font-body-md text-body-md text-on-surface-variant mb-4">Access your auteur workspace.</p>
-                    
-                    {/* Method Selector */}
-                    <div className="flex bg-surface border border-white/10 p-1 rounded-lg">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSigninMethod("whatsapp");
-                          clearMessages();
-                        }}
-                        className={`flex-1 py-1.5 text-xs text-center rounded transition-all font-button-text ${
-                          signinMethod === "whatsapp"
-                            ? "bg-primary text-[#0F1115] font-bold shadow-md"
-                            : "text-on-surface-variant hover:text-on-surface"
-                        }`}
-                      >
-                        WhatsApp OTP
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSigninMethod("password");
-                          clearMessages();
-                        }}
-                        className={`flex-1 py-1.5 text-xs text-center rounded transition-all font-button-text ${
-                          signinMethod === "password"
-                            ? "bg-primary text-[#0F1115] font-bold shadow-md"
-                            : "text-on-surface-variant hover:text-on-surface"
-                        }`}
-                      >
-                        Email & Password
-                      </button>
-                    </div>
                   </div>
 
                   <form className="space-y-5" onSubmit={handleSignIn}>
-                    {signinMethod === "whatsapp" ? (
-                      <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
-                        <div className="relative">
-                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                            call
-                          </span>
-                          <input
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                            placeholder="+919876543210"
-                            type="tel"
-                            required
-                            disabled={isLoading}
-                          />
-                        </div>
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
+                      <div className="relative">
+                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                          call
+                        </span>
+                        <input
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                          placeholder="+919876543210"
+                          type="tel"
+                          required
+                          disabled={isLoading}
+                        />
                       </div>
-                    ) : (
-                      <>
-                        <div className="space-y-1.5">
-                          <label className="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
-                          <div className="relative">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                              mail
-                            </span>
-                            <input
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                              placeholder="director@arishu.com"
-                              type="email"
-                              required
-                              disabled={isLoading}
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <label className="font-label-caps text-label-caps text-on-surface-variant block">Password</label>
-                            <button
-                              className="font-label-caps text-label-caps text-primary hover:text-primary-container transition-colors"
-                              onClick={() => {
-                                setActiveTab("forgot");
-                                clearMessages();
-                              }}
-                              type="button"
-                            >
-                              Forgot?
-                            </button>
-                          </div>
-                          <div className="relative">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                              lock
-                            </span>
-                            <input
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                              placeholder="••••••••"
-                              type="password"
-                              required
-                              disabled={isLoading}
-                            />
-                          </div>
-                        </div>
-                      </>
-                    )}
+                    </div>
 
                     <button
                       className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-2 disabled:opacity-50"
                       type="submit"
                       disabled={isLoading}
                     >
-                      {isLoading
-                        ? "Sending..."
-                        : signinMethod === "whatsapp"
-                        ? "Send WhatsApp OTP"
-                        : "Sign In"}
+                      {isLoading ? "Sending..." : "Send WhatsApp OTP"}
                     </button>
                   </form>
 
@@ -567,18 +447,6 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           disabled={isLoading}
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Password</label>
-                        <input
-                          value={registerPassword}
-                          onChange={(e) => setRegisterPassword(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          placeholder="Min. 8 characters"
-                          type="password"
-                          required
-                          disabled={isLoading}
-                        />
-                      </div>
                     </div>
 
                     <button
@@ -600,53 +468,6 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     </Link>
                     .
                   </p>
-                </div>
-              )}
-
-              {/* Forgot Password View */}
-              {activeTab === "forgot" && (
-                <div className="animate-fade-in">
-                  <div className="mb-8">
-                    <button
-                      className="mb-6 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 font-button-text text-sm"
-                      onClick={() => {
-                        setActiveTab("signin");
-                        clearMessages();
-                      }}
-                      type="button"
-                    >
-                      <span className="material-symbols-outlined text-sm">arrow_back</span>
-                      Back to Sign In
-                    </button>
-                    <h1 className="font-headline-md text-headline-md text-on-surface mb-2">Reset Password</h1>
-                    <p className="font-body-md text-body-md text-on-surface-variant">
-                      Enter your email and we'll send you a link to reset your password.
-                    </p>
-                  </div>
-                  <form className="space-y-5" onSubmit={handleForgot}>
-                    <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                          mail
-                        </span>
-                        <input
-                          value={forgotEmail}
-                          onChange={(e) => setForgotEmail(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          placeholder="director@arishu.com"
-                          required
-                          type="email"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-4"
-                      type="submit"
-                    >
-                      Send Recovery Link
-                    </button>
-                  </form>
                 </div>
               )}
             </>
