@@ -211,6 +211,33 @@ export default function PortfolioPage() {
     }
   };
 
+  const deleteStorageFileByUrl = async (fileUrl: string) => {
+    if (!fileUrl) return;
+    try {
+      const marker = "/public/actor-photos/";
+      const idx = fileUrl.indexOf(marker);
+      if (idx !== -1) {
+        const filePath = decodeURIComponent(fileUrl.substring(idx + marker.length));
+        await supabase.storage.from("actor-photos").remove([filePath]);
+      }
+    } catch (err) {
+      console.error("Error removing storage file:", err);
+    }
+  };
+
+  const clearStorageFolder = async (folderPath: string) => {
+    try {
+      const { data, error } = await supabase.storage.from("actor-photos").list(folderPath);
+      if (error) throw error;
+      if (data && data.length > 0) {
+        const filesToRemove = data.map((file) => `${folderPath}/${file.name}`);
+        await supabase.storage.from("actor-photos").remove(filesToRemove);
+      }
+    } catch (err) {
+      console.error("Error clearing storage folder:", err);
+    }
+  };
+
   const handleAvatarClick = () => {
     if (!isSubscribed) {
       router.push("/membership?returnTo=/creator/portfolio");
@@ -222,6 +249,7 @@ export default function PortfolioPage() {
   const handleDeleteGalleryPhoto = async (idxToDelete: number) => {
     setError("");
     setSuccess("");
+    const urlToDelete = actorPhotos[idxToDelete];
     const updatedPhotos = actorPhotos.filter((_, i) => i !== idxToDelete);
     setActorPhotos(updatedPhotos);
 
@@ -235,6 +263,12 @@ export default function PortfolioPage() {
         }, { onConflict: "user_id" });
 
       if (dbErr) throw dbErr;
+      
+      // Delete the file from Supabase storage bucket
+      if (urlToDelete) {
+        await deleteStorageFileByUrl(urlToDelete);
+      }
+
       setSuccess("Gallery photo removed successfully!");
     } catch (err: any) {
       setError(err.message || "Failed to delete photo from database.");
@@ -250,6 +284,8 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
+      // Clear old profile photo folder first
+      await clearStorageFolder(`profile/${user.id}`);
       const url = await handleFileUpload(file, "profile", "avatar");
       if (url) {
         setActorPhotoUrl(url);
@@ -314,6 +350,8 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
+      // Clear old cover folder first
+      await clearStorageFolder(`title-card/${user.id}`);
       const url = await handleFileUpload(file, "title-card", "cover");
       if (url) {
         setTitleCardUrl(url);
