@@ -269,6 +269,14 @@ export default function PortfolioPage() {
     }
   };
 
+  const handleAvatarClick = () => {
+    if (!isSubscribed) {
+      router.push("/membership?returnTo=/creator/portfolio");
+    } else {
+      document.getElementById("headerProfilePhotoInput")?.click();
+    }
+  };
+
   const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
       router.push("/membership?returnTo=/creator/portfolio");
@@ -276,8 +284,25 @@ export default function PortfolioPage() {
     }
     const file = e.target.files?.[0];
     if (file) {
+      setError("");
+      setSuccess("");
       const url = await handleFileUpload(file, "profile");
-      if (url) setActorPhotoUrl(url);
+      if (url) {
+        setActorPhotoUrl(url);
+        try {
+          const { error: dbErr } = await supabase
+            .from("actor_profiles")
+            .upsert({
+              user_id: user.id,
+              photo_url: url
+            }, { onConflict: "user_id" });
+          if (dbErr) throw dbErr;
+          setSuccess("Profile photo updated successfully!");
+          await fetchProfileData(user.id);
+        } catch (err: any) {
+          setError(err.message || "Failed to update profile photo.");
+        }
+      }
     }
   };
 
@@ -514,15 +539,28 @@ export default function PortfolioPage() {
             </button>
 
             <div className="flex flex-col md:flex-row gap-6 items-start">
-              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-primary p-0.5 relative">
+              <div
+                onClick={handleAvatarClick}
+                className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary p-0.5 relative cursor-pointer hover:opacity-80 transition-all group/avatar"
+              >
                 {actorPhotoUrl ? (
-                  <img src={actorPhotoUrl} alt="Avatar" className="w-full h-full object-cover rounded-full" />
+                  <img src={actorPhotoUrl} alt="Avatar" className="w-full h-full object-cover rounded-2xl" />
                 ) : (
-                  <div className="w-full h-full bg-surface-container-low flex items-center justify-center text-on-surface-variant rounded-full">
+                  <div className="w-full h-full bg-surface-container-low flex items-center justify-center text-on-surface-variant rounded-2xl">
                     <span className="material-symbols-outlined text-[40px]">person</span>
                   </div>
                 )}
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/avatar:opacity-100 flex items-center justify-center transition-all text-white">
+                  <span className="material-symbols-outlined text-[20px]">cloud_upload</span>
+                </div>
               </div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleProfilePhotoChange}
+                className="hidden"
+                id="headerProfilePhotoInput"
+              />
               <div className="space-y-2 flex-1">
                 <h3 className="font-headline-md text-headline-md text-on-surface font-bold flex items-center gap-2">
                   {fullName || "Add your Name"}
@@ -1186,12 +1224,13 @@ export default function PortfolioPage() {
                       {actorPhotos.map((url, i) => (
                         <div key={i} className="aspect-square rounded-lg overflow-hidden border border-white/10 bg-surface relative group">
                           <img src={url} alt="Gallery Still" className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none"></div>
                           <button
                             type="button"
                             onClick={() => setActorPhotos(prev => prev.filter((_, idx) => idx !== i))}
-                            className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-error cursor-pointer"
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-error/90 hover:bg-error flex items-center justify-center text-white cursor-pointer z-10 opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            <span className="material-symbols-outlined">delete</span>
+                            <span className="material-symbols-outlined text-[14px]">delete</span>
                           </button>
                         </div>
                       ))}
