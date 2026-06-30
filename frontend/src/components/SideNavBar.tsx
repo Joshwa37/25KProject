@@ -23,9 +23,8 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
   const sidebarLinks = [
     { name: "Dashboard", href: dashboardHref, icon: "dashboard", fillIcon: true },
     { name: "Portfolio", href: "/creator/portfolio", icon: "person_search" },
-    { name: "Analytics", href: "#", icon: "monitoring" },
+    { name: "Analytics", href: "/creator/analytics", icon: "monitoring" },
     { name: "Campaigns", href: "/campaigns", icon: "movie_filter" },
-    { name: "Investors", href: "#", icon: "payments" },
     { name: "Settings", href: "/membership", icon: "settings" },
   ];
 

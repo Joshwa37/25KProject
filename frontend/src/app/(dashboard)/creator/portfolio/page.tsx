@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
-type ModalType = "header" | "skills" | "physical" | "media" | "work" | "socials" | null;
+type ModalType = "header" | "skills" | "physical" | "media" | "work" | "socials" | "deployment" | null;
 
 export default function PortfolioPage() {
   const router = useRouter();
@@ -48,6 +48,7 @@ export default function PortfolioPage() {
 
   // Media
   const [actorPhotoUrl, setActorPhotoUrl] = useState("");
+  const [titleCardUrl, setTitleCardUrl] = useState("");
   const [actorPhotos, setActorPhotos] = useState<string[]>([]);
   const [showreelUrl, setShowreelUrl] = useState("");
 
@@ -55,71 +56,23 @@ export default function PortfolioPage() {
   const [previousWorkLinks, setPreviousWorkLinks] = useState<string[]>([]);
   const [singleWorkLink, setSingleWorkLink] = useState("");
 
-  // Socials & Awards
+  // Socials, Awards & Deployment
   const [instagramLink, setInstagramLink] = useState("");
   const [twitterLink, setTwitterLink] = useState("");
   const [imdbLink, setImdbLink] = useState("");
   const [actorAwards, setActorAwards] = useState<string[]>([]);
   const [singleAward, setSingleAward] = useState("");
 
+  // Deployment Preview
+  const [deploymentUrl, setDeploymentUrl] = useState("");
+  const [deploymentName, setDeploymentName] = useState("");
+  const [deletingProfile, setDeletingProfile] = useState(false);
+
   const isSubscribed = profile?.is_subscribed || false;
 
   // Preset pools
   const languagePresets = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German", "Mandarin", "Bengali"];
   const skillPresets = ["Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre", "Screen Acting", "Stunt Driving", "Dialect Mastery"];
-
-  // Save current editing states to localStorage as a draft
-  const saveDraft = () => {
-    const draft = {
-      fullName, bio, actorLocation, actorDob, actorAge, genderSelected, customGender, actorEmail,
-      selectedSkills, selectedLanguages, actorExperience, actorType, availabilityStatus,
-      actorHeight, actorWeight, skinToneSelected, customSkinTone,
-      actorPhotoUrl, actorPhotos, showreelUrl, previousWorkLinks,
-      instagramLink, twitterLink, imdbLink, actorAwards
-    };
-    localStorage.setItem("actor_portfolio_edit_draft", JSON.stringify(draft));
-  };
-
-  // Restore draft from localStorage
-  const restoreDraft = () => {
-    const draftStr = localStorage.getItem("actor_portfolio_edit_draft");
-    if (draftStr) {
-      try {
-        const d = JSON.parse(draftStr);
-        if (d.fullName) setFullName(d.fullName);
-        if (d.bio) setBio(d.bio);
-        if (d.actorLocation) setActorLocation(d.actorLocation);
-        if (d.actorDob) setActorDob(d.actorDob);
-        if (d.actorAge !== undefined) setActorAge(d.actorAge);
-        if (d.genderSelected) setGenderSelected(d.genderSelected);
-        if (d.customGender) setCustomGender(d.customGender);
-        if (d.actorEmail) setActorEmail(d.actorEmail);
-        if (d.selectedSkills) setSelectedSkills(d.selectedSkills);
-        if (d.selectedLanguages) setSelectedLanguages(d.selectedLanguages);
-        if (d.actorExperience) setActorExperience(d.actorExperience);
-        if (d.actorType) setActorType(d.actorType);
-        if (d.availabilityStatus) setAvailabilityStatus(d.availabilityStatus);
-        if (d.actorHeight) setActorHeight(d.actorHeight);
-        if (d.actorWeight) setActorWeight(d.actorWeight);
-        if (d.skinToneSelected) setSkinToneSelected(d.skinToneSelected);
-        if (d.customSkinTone) setCustomSkinTone(d.customSkinTone);
-        if (d.actorPhotoUrl) setActorPhotoUrl(d.actorPhotoUrl);
-        if (d.actorPhotos) setActorPhotos(d.actorPhotos);
-        if (d.showreelUrl) setShowreelUrl(d.showreelUrl);
-        if (d.previousWorkLinks) setPreviousWorkLinks(d.previousWorkLinks);
-        if (d.instagramLink) setInstagramLink(d.instagramLink);
-        if (d.twitterLink) setTwitterLink(d.twitterLink);
-        if (d.imdbLink) setImdbLink(d.imdbLink);
-        if (d.actorAwards) setActorAwards(d.actorAwards);
-      } catch (e) {
-        console.error("Failed to restore draft", e);
-      }
-    }
-  };
-
-  const clearDraft = () => {
-    localStorage.removeItem("actor_portfolio_edit_draft");
-  };
 
   // Auto-calculate age from DOB
   const handleDobChange = (dob: string) => {
@@ -191,6 +144,7 @@ export default function PortfolioPage() {
           }
 
           setActorPhotoUrl(actorData.photo_url || "");
+          setTitleCardUrl(actorData.social_links?.title_card_url || "");
           setActorPhotos(actorData.photos || []);
           setShowreelUrl(actorData.showreel_url || "");
           setPreviousWorkLinks(actorData.previous_work_links || []);
@@ -198,10 +152,9 @@ export default function PortfolioPage() {
           setTwitterLink(actorData.social_links?.twitter || "");
           setImdbLink(actorData.social_links?.imdb || "");
           setActorAwards(actorData.awards || []);
+          setDeploymentUrl(actorData.social_links?.deployment_url || "");
+          setDeploymentName(actorData.social_links?.deployment_name || "");
         }
-
-        // Restore draft overrides if present
-        restoreDraft();
       }
     } catch (err: any) {
       console.error("Error fetching portfolio details:", err.message);
@@ -231,19 +184,6 @@ export default function PortfolioPage() {
 
     return () => subscription.unsubscribe();
   }, [router]);
-
-  // Keep draft updated on state changes
-  useEffect(() => {
-    if (!loading && user) {
-      saveDraft();
-    }
-  }, [
-    fullName, bio, actorLocation, actorDob, actorAge, genderSelected, customGender, actorEmail,
-    selectedSkills, selectedLanguages, actorExperience, actorType, availabilityStatus,
-    actorHeight, actorWeight, skinToneSelected, customSkinTone,
-    actorPhotoUrl, actorPhotos, showreelUrl, previousWorkLinks,
-    instagramLink, twitterLink, imdbLink, actorAwards
-  ]);
 
   const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
     try {
@@ -347,6 +287,80 @@ export default function PortfolioPage() {
     }
   };
 
+  const handleTitleCardChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isSubscribed) {
+      router.push("/membership?returnTo=/creator/portfolio");
+      return;
+    }
+    const file = e.target.files?.[0];
+    if (file) {
+      setError("");
+      setSuccess("");
+      const url = await handleFileUpload(file, "title-card", "cover");
+      if (url) {
+        setTitleCardUrl(url);
+        try {
+          const { error: dbErr } = await supabase
+            .from("actor_profiles")
+            .upsert({
+              user_id: user.id,
+              name: fullName || profile?.full_name || "Actor Profile",
+              social_links: {
+                ...actorProfile?.social_links,
+                title_card_url: url
+              }
+            }, { onConflict: "user_id" });
+          if (dbErr) throw dbErr;
+          setSuccess("Cover banner updated successfully!");
+          await fetchProfileData(user.id);
+        } catch (err: any) {
+          setError(err.message || "Failed to update cover banner.");
+        }
+      }
+    }
+  };
+
+  const handleDeleteProfile = async () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete your creator profile? This will delete your casting specs, portfolio stills, cover photo, and social links from the database. This action cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setDeletingProfile(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      // 1. Delete from actor_profiles
+      const { error: deleteErr } = await supabase
+        .from("actor_profiles")
+        .delete()
+        .eq("user_id", user.id);
+
+      if (deleteErr) throw deleteErr;
+
+      // 2. Reset profiles role to 'user'
+      const { error: profileErr } = await supabase
+        .from("profiles")
+        .update({
+          role: "user",
+          bio: "",
+          project_name: ""
+        })
+        .eq("id", user.id);
+
+      if (profileErr) throw profileErr;
+
+      setSuccess("Profile deleted successfully. Redirecting...");
+      setTimeout(() => {
+        router.push("/creator");
+      }, 1500);
+    } catch (err: any) {
+      setError(err.message || "Failed to delete profile.");
+      setDeletingProfile(false);
+    }
+  };
+
   // Modular Save Handler
   const handleSaveSection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -425,7 +439,11 @@ export default function PortfolioPage() {
           ...actorPayload,
           photo_url: actorPhotoUrl || null,
           photos: actorPhotos,
-          showreel_url: showreelUrl || null
+          showreel_url: showreelUrl || null,
+          social_links: {
+            ...actorProfile?.social_links,
+            title_card_url: titleCardUrl || null
+          }
         };
       }
 
@@ -440,11 +458,23 @@ export default function PortfolioPage() {
         actorPayload = {
           ...actorPayload,
           social_links: {
+            ...actorProfile?.social_links,
             instagram: instagramLink.trim(),
             twitter: twitterLink.trim(),
             imdb: imdbLink.trim(),
           },
           awards: actorAwards
+        };
+      }
+
+      else if (activeModal === "deployment") {
+        actorPayload = {
+          ...actorPayload,
+          social_links: {
+            ...actorProfile?.social_links,
+            deployment_url: deploymentUrl.trim(),
+            deployment_name: deploymentName.trim(),
+          }
         };
       }
 
@@ -456,7 +486,6 @@ export default function PortfolioPage() {
       if (actorUpsertError) throw actorUpsertError;
 
       setSuccess("Section updated successfully!");
-      clearDraft();
       await fetchProfileData(user.id);
       setTimeout(() => setActiveModal(null), 800);
     } catch (err: any) {
@@ -517,13 +546,6 @@ export default function PortfolioPage() {
           status: "Public",
           image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDo6DvHQIuE7l0YM9c0-mlyiM-hueWLOYzRpTzoiVYpdtT0GQ1JoJ6VcrvWm5zLKSO7F6wJa8RbbmExkd3J5jsQJVxAsidObq3VnbhZelGWrAGEaApFi07r223_pAyLWswKca2rXY7ukJZ0l6k0-cWqu6g5vsisIqOPAMCAyU-iMKf-lWQxgNQ-Lbrah39mumthH5jJi4IW8EGcww-h62UKhjhCn7frlGWEno5EWey9dr-yOdeWTR5NXMFvDsvdadZKy47WgvU29OpV",
         },
-        {
-          title: "2024 Showreel",
-          role: "Compilation",
-          status: "Draft",
-          isReel: true,
-          image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBT36c9tJ2cOGsy801b3hOcU2hkq18DWN-zbBdG1_kvdCDtc3kwSUfbxgVWnj562swr46g8MGX1pqoJ_6eRM4JteZaKyzXz1y9xWBz-JhAtr322PVZe5GJdGgSGXVuPLpI_Pz5VshLki--NZUb5GjdSyrH0cjGU3LbVixG72SpUW0h88xxVi1ji1PoQBtpRzrovs5j3ZZPocOLY8h3xKNjQ8piCG_3-y7lXmmUQXHGbyce807htVKD0DzlN4BF_TaF8f9zoR6M-PkQL",
-        },
       ];
 
   return (
@@ -553,20 +575,33 @@ export default function PortfolioPage() {
         {/* Left Side: Modular Blocks */}
         <div className="col-span-12 lg:col-span-8 space-y-6">
           
-          {/* BLOCK 1: Profile Header */}
-          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative group">
-            <button
-              onClick={() => setActiveModal("header")}
-              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[14px]">edit</span>
-              Edit Header
-            </button>
+          {/* BLOCK 1: Profile Header with Cover Banner */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl relative group overflow-hidden">
+            {/* Title Card Banner */}
+            <div className="h-48 w-full bg-surface-container-low relative">
+              {titleCardUrl ? (
+                <img src={titleCardUrl} alt="Cover Banner" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-on-surface-variant/40 bg-white/[0.02]">
+                  <span className="material-symbols-outlined text-4xl text-primary/40">image</span>
+                  <span className="ml-2 text-xs font-label-caps tracking-wider">No Cover Banner Added</span>
+                </div>
+              )}
+              <button
+                onClick={() => handleOpenGatedModal("media")}
+                className="absolute top-4 right-4 bg-black/60 hover:bg-black/80 text-white border border-white/10 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer flex items-center gap-1 z-10 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[14px]">photo_camera</span>
+                Edit Cover Banner
+              </button>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-transparent to-transparent"></div>
+            </div>
 
-            <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Profile details block offset slightly over the banner */}
+            <div className="p-6 pt-0 -mt-12 relative z-10 flex flex-col md:flex-row gap-6 items-start">
               <div
                 onClick={handleAvatarClick}
-                className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary p-0.5 relative cursor-pointer hover:opacity-80 transition-all group/avatar"
+                className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary p-0.5 relative cursor-pointer hover:opacity-80 transition-all group/avatar shadow-2xl shrink-0"
               >
                 {actorPhotoUrl ? (
                   <img src={actorPhotoUrl} alt="Avatar" className="w-full h-full object-cover rounded-2xl" />
@@ -586,7 +621,15 @@ export default function PortfolioPage() {
                 className="hidden"
                 id="headerProfilePhotoInput"
               />
-              <div className="space-y-2 flex-1">
+              <div className="space-y-2 flex-grow pt-8 md:pt-12 relative">
+                <button
+                  onClick={() => setActiveModal("header")}
+                  className="absolute -top-4 md:-top-8 right-0 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">edit</span>
+                  Edit Header
+                </button>
+
                 <h3 className="font-headline-md text-headline-md text-on-surface font-bold flex items-center gap-2">
                   {fullName || "Add your Name"}
                   {isSubscribed && (
@@ -713,7 +756,7 @@ export default function PortfolioPage() {
               {galleryItems.map((item, idx) => (
                 <div key={idx} className="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
                   <img src={item.image} alt={item.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
-                  {("isReel" in item && item.isReel) && (
+                  {("isReel" in item && (item as any).isReel) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                       <span className="material-symbols-outlined text-[36px] text-white">play_arrow</span>
                     </div>
@@ -782,6 +825,137 @@ export default function PortfolioPage() {
             ) : (
               <p className="text-xs text-on-surface-variant/50">No external project links added yet.</p>
             )}
+          </section>
+
+          {/* BLOCK 7: Project Deployment Preview (Vercel-Style) */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => handleOpenGatedModal("deployment")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-[#1C1F26] border border-white/10 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer z-10"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit Deployment
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[20px]">cloud_sync</span>
+              Deployment Details
+            </h4>
+
+            {/* Vercel Style Main Box */}
+            <div className="bg-[#0c0e12]/90 border border-white/5 rounded-lg p-6 flex flex-col xl:flex-row gap-6 items-stretch shadow-2xl relative overflow-hidden">
+              
+              {/* Left Side: Mock Browser Web Preview */}
+              <div className="flex-1 min-w-[280px] bg-[#181a1f] border border-white/10 rounded-lg overflow-hidden flex flex-col h-[280px]">
+                {/* Browser Titlebar */}
+                <div className="bg-surface-container/60 border-b border-white/5 px-3 py-2 flex items-center gap-1.5 shrink-0">
+                  <div className="w-2.5 h-2.5 rounded-full bg-error/40"></div>
+                  <div className="w-2.5 h-2.5 rounded-full bg-warning/40"></div>
+                  <div className="w-2.5 h-2.5 rounded-full bg-success/40"></div>
+                  <div className="ml-3 bg-white/5 rounded px-3 py-0.5 text-[9px] text-on-surface-variant/80 truncate max-w-[150px] font-label-caps">
+                    {deploymentName || "Arishu Creators Hub"}
+                  </div>
+                </div>
+                {/* Browser Viewport Frame */}
+                <div className="flex-grow w-full relative bg-white/[0.01]">
+                  {deploymentUrl ? (
+                    <iframe
+                      src={deploymentUrl}
+                      className="w-full h-full border-0 pointer-events-none scale-90 origin-top"
+                      title="Web preview"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-on-surface-variant/50">
+                      <span className="material-symbols-outlined text-3xl text-primary/40 mb-2">web</span>
+                      <p className="text-xs font-bold text-on-surface">No Preview Available</p>
+                      <p className="text-[10px] text-on-surface-variant mt-1">Provide a deployment URL to show web preview</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Side: Deployment Data Fields */}
+              <div className="flex-1 flex flex-col justify-between py-1 text-sm space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Created</span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-[9px] font-bold text-primary font-label-caps uppercase">
+                        {(fullName || "U").substring(0, 2)}
+                      </div>
+                      <span className="font-semibold text-on-surface text-xs">{fullName || "Joshwa37"}</span>
+                      <span className="text-on-surface-variant text-[10px]">Jun 30</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Status</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse"></span>
+                      <span className="font-semibold text-on-surface text-xs">Ready</span>
+                      <span className="text-on-surface-variant text-[10px]">Stale</span>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Domains</span>
+                    {deploymentUrl ? (
+                      <a
+                        href={deploymentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline font-mono text-xs flex items-center gap-1 truncate"
+                      >
+                        <span className="material-symbols-outlined text-xs">link</span>
+                        {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
+                      </a>
+                    ) : (
+                      <span className="text-on-surface-variant/50 text-xs italic">No domains configured</span>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Source</span>
+                    <div className="flex items-center gap-1 text-xs">
+                      <span className="material-symbols-outlined text-xs text-on-surface-variant">schema</span>
+                      <span className="font-mono text-on-surface text-xs">master</span>
+                      <span className="text-on-surface-variant/50 text-[10px] ml-2 truncate">
+                        - 43059bb Deployment preview is created
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Accordion headers matching Vercel UI layout */}
+            <div className="mt-4 space-y-2.5">
+              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
+                <span className="font-semibold text-on-surface flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">tune</span>
+                  Deployment Settings
+                </span>
+                <span className="bg-primary/10 text-primary border border-primary/20 text-[9px] px-2 py-0.5 rounded-full font-label-caps font-bold">
+                  4 Recommendations
+                </span>
+              </div>
+              
+              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
+                <span className="font-semibold text-on-surface flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">terminal</span>
+                  Build Logs
+                </span>
+                <span className="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span>
+              </div>
+
+              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
+                <span className="font-semibold text-on-surface flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">segment</span>
+                  Deployment Summary
+                </span>
+                <span className="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span>
+              </div>
+            </div>
           </section>
 
         </div>
@@ -868,6 +1042,25 @@ export default function PortfolioPage() {
                 )}
               </div>
             </div>
+          </section>
+
+          {/* DANGER ZONE: Delete Profile Card */}
+          <section className="bg-error/5 border border-error/20 rounded-xl p-6 relative">
+            <h4 className="font-headline-sm text-headline-sm text-error mb-2 font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px]">warning</span>
+              Danger Zone
+            </h4>
+            <p className="text-xs text-on-surface-variant mb-4">
+              Permanently delete your casting portfolio card, headshots, timelines, and deployment configurations from Supabase.
+            </p>
+            <button
+              onClick={handleDeleteProfile}
+              disabled={deletingProfile}
+              className="w-full bg-error hover:bg-error-container text-white font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-bold disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[16px]">delete</span>
+              {deletingProfile ? "Deleting..." : "Delete Creator Profile"}
+            </button>
           </section>
 
         </div>
@@ -1242,6 +1435,33 @@ export default function PortfolioPage() {
                     </div>
                   </div>
 
+                  {/* Title Card / Cover Photo upload */}
+                  <div className="space-y-3 border-t border-white/5 pt-4">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Title Card / Cover Photo (Pro)</label>
+                    <div className="flex items-center gap-4">
+                      <div className="w-24 h-12 rounded bg-surface border border-white/10 flex items-center justify-center overflow-hidden">
+                        {titleCardUrl ? (
+                          <img src={titleCardUrl} alt="Cover Preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="material-symbols-outlined text-on-surface-variant">image</span>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleTitleCardChange}
+                        className="hidden"
+                        id="modalTitleCardInput"
+                      />
+                      <label
+                        htmlFor="modalTitleCardInput"
+                        className="px-3 py-1.5 border border-primary/50 text-primary rounded-lg text-xs font-button-text cursor-pointer hover:bg-primary/5"
+                      >
+                        Upload Cover Banner
+                      </label>
+                    </div>
+                  </div>
+
                   {/* Portfolio photos */}
                   <div className="space-y-3 border-t border-white/5 pt-4">
                     <label className="font-label-caps text-label-caps text-on-surface-variant block">Portfolio Gallery (Pro)</label>
@@ -1414,6 +1634,35 @@ export default function PortfolioPage() {
                         ))}
                       </ul>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {/* MODAL: PROJECT DEPLOYMENT */}
+              {activeModal === "deployment" && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Name</label>
+                    <input
+                      type="text"
+                      value={deploymentName}
+                      onChange={(e) => setDeploymentName(e.target.value)}
+                      placeholder="e.g. Arishu Creators Hub"
+                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Domain / URL</label>
+                    <input
+                      type="url"
+                      value={deploymentUrl}
+                      onChange={(e) => setDeploymentUrl(e.target.value)}
+                      placeholder="https://25-k-project-19gl-git-master-actorfunding.vercel.app"
+                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
+                    />
                   </div>
                 </div>
               )}

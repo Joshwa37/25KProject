@@ -505,7 +505,7 @@ export default function TalentDiscoveryPage() {
             {filteredTalents.map((talent) => (
               <Link
                 key={talent.id}
-                href="/talent/1"
+                href={`/talent/${talent.id}`}
                 className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
               >
                 <div
