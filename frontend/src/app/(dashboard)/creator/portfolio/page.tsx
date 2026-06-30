@@ -245,15 +245,17 @@ export default function PortfolioPage() {
     instagramLink, twitterLink, imdbLink, actorAwards
   ]);
 
-  const handleFileUpload = async (file: File, folder: string) => {
+  const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
     try {
       const fileExt = file.name.split(".").pop();
-      const fileName = `${user.id}/${Math.random()}.${fileExt}`;
+      const fileName = customFileName 
+        ? `${user.id}/${customFileName}.${fileExt}` 
+        : `${user.id}/${Math.random()}.${fileExt}`;
       const filePath = `${folder}/${fileName}`;
 
       const { data, error: uploadErr } = await supabase.storage
         .from("actor-photos")
-        .upload(filePath, file);
+        .upload(filePath, file, { upsert: true });
 
       if (uploadErr) throw uploadErr;
 
@@ -277,6 +279,28 @@ export default function PortfolioPage() {
     }
   };
 
+  const handleDeleteGalleryPhoto = async (idxToDelete: number) => {
+    setError("");
+    setSuccess("");
+    const updatedPhotos = actorPhotos.filter((_, i) => i !== idxToDelete);
+    setActorPhotos(updatedPhotos);
+
+    try {
+      const { error: dbErr } = await supabase
+        .from("actor_profiles")
+        .upsert({
+          user_id: user.id,
+          name: fullName || profile?.full_name || "Actor Profile",
+          photos: updatedPhotos
+        }, { onConflict: "user_id" });
+
+      if (dbErr) throw dbErr;
+      setSuccess("Gallery photo removed successfully!");
+    } catch (err: any) {
+      setError(err.message || "Failed to delete photo from database.");
+    }
+  };
+
   const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
       router.push("/membership?returnTo=/creator/portfolio");
@@ -286,7 +310,7 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
-      const url = await handleFileUpload(file, "profile");
+      const url = await handleFileUpload(file, "profile", "avatar");
       if (url) {
         setActorPhotoUrl(url);
         try {
@@ -294,6 +318,7 @@ export default function PortfolioPage() {
             .from("actor_profiles")
             .upsert({
               user_id: user.id,
+              name: fullName || profile?.full_name || "Actor Profile",
               photo_url: url
             }, { onConflict: "user_id" });
           if (dbErr) throw dbErr;
@@ -1227,7 +1252,7 @@ export default function PortfolioPage() {
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none"></div>
                           <button
                             type="button"
-                            onClick={() => setActorPhotos(prev => prev.filter((_, idx) => idx !== i))}
+                            onClick={() => handleDeleteGalleryPhoto(i)}
                             className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-error/90 hover:bg-error flex items-center justify-center text-white cursor-pointer z-10 opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             <span className="material-symbols-outlined text-[14px]">delete</span>
