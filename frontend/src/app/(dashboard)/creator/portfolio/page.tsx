@@ -387,7 +387,10 @@ export default function PortfolioPage() {
     setSaving(true);
 
     try {
-      let actorPayload: any = { user_id: user.id };
+      let actorPayload: any = {
+        user_id: user.id,
+        name: actorProfile?.name || fullName || profile?.full_name || "Actor Profile"
+      };
 
       // 1. Validation and Payload construction per modal
       if (activeModal === "header") {
