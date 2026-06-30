@@ -5,6 +5,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
+type ModalType = "header" | "skills" | "physical" | "media" | "work" | "socials" | null;
+
 export default function PortfolioPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -12,47 +14,124 @@ export default function PortfolioPage() {
   const [profile, setProfile] = useState<any>(null);
   const [actorProfile, setActorProfile] = useState<any>(null);
 
-  // Edit Modal States
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [bio, setBio] = useState("");
+  // Active modal track
+  const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Actor Form States (for edit modal)
+  // --- FORM FIELDS STATE (Modularly bound) ---
+  // Header Info
+  const [fullName, setFullName] = useState("");
+  const [bio, setBio] = useState("");
+  const [actorLocation, setActorLocation] = useState("");
   const [actorDob, setActorDob] = useState("");
+  const [actorAge, setActorAge] = useState(25);
   const [genderSelected, setGenderSelected] = useState("male");
   const [customGender, setCustomGender] = useState("");
-  const [actorLocation, setActorLocation] = useState("");
   const [actorEmail, setActorEmail] = useState("");
+
+  // Skills & Languages
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [customSkill, setCustomSkill] = useState("");
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [customLanguage, setCustomLanguage] = useState("");
   const [actorExperience, setActorExperience] = useState("0");
   const [actorType, setActorType] = useState("Film");
-  const [actorSkills, setActorSkills] = useState("");
-  const [actorLanguages, setActorLanguages] = useState("");
   const [availabilityStatus, setAvailabilityStatus] = useState("available");
-  const [actorHeight, setActorHeight] = useState("");
+
+  // Physical Stats
+  const [actorHeight, setActorHeight] = useState(""); // Only numeric CM
   const [actorWeight, setActorWeight] = useState("");
   const [skinToneSelected, setSkinToneSelected] = useState("medium");
   const [customSkinTone, setCustomSkinTone] = useState("");
-  
-  // Gated states
+
+  // Media
   const [actorPhotoUrl, setActorPhotoUrl] = useState("");
   const [actorPhotos, setActorPhotos] = useState<string[]>([]);
   const [showreelUrl, setShowreelUrl] = useState("");
+
+  // Previous Work
   const [previousWorkLinks, setPreviousWorkLinks] = useState<string[]>([]);
   const [singleWorkLink, setSingleWorkLink] = useState("");
 
-  // Socials
+  // Socials & Awards
   const [instagramLink, setInstagramLink] = useState("");
   const [twitterLink, setTwitterLink] = useState("");
   const [imdbLink, setImdbLink] = useState("");
-  const [actorAwards, setActorAwards] = useState("");
-
-  // Active edit tab
-  const [activeTab, setActiveTab] = useState<"basic" | "professional" | "physical" | "portfolio" | "socials">("basic");
+  const [actorAwards, setActorAwards] = useState<string[]>([]);
+  const [singleAward, setSingleAward] = useState("");
 
   const isSubscribed = profile?.is_subscribed || false;
+
+  // Preset pools
+  const languagePresets = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German", "Mandarin", "Bengali"];
+  const skillPresets = ["Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre", "Screen Acting", "Stunt Driving", "Dialect Mastery"];
+
+  // Save current editing states to localStorage as a draft
+  const saveDraft = () => {
+    const draft = {
+      fullName, bio, actorLocation, actorDob, actorAge, genderSelected, customGender, actorEmail,
+      selectedSkills, selectedLanguages, actorExperience, actorType, availabilityStatus,
+      actorHeight, actorWeight, skinToneSelected, customSkinTone,
+      actorPhotoUrl, actorPhotos, showreelUrl, previousWorkLinks,
+      instagramLink, twitterLink, imdbLink, actorAwards
+    };
+    localStorage.setItem("actor_portfolio_edit_draft", JSON.stringify(draft));
+  };
+
+  // Restore draft from localStorage
+  const restoreDraft = () => {
+    const draftStr = localStorage.getItem("actor_portfolio_edit_draft");
+    if (draftStr) {
+      try {
+        const d = JSON.parse(draftStr);
+        if (d.fullName) setFullName(d.fullName);
+        if (d.bio) setBio(d.bio);
+        if (d.actorLocation) setActorLocation(d.actorLocation);
+        if (d.actorDob) setActorDob(d.actorDob);
+        if (d.actorAge !== undefined) setActorAge(d.actorAge);
+        if (d.genderSelected) setGenderSelected(d.genderSelected);
+        if (d.customGender) setCustomGender(d.customGender);
+        if (d.actorEmail) setActorEmail(d.actorEmail);
+        if (d.selectedSkills) setSelectedSkills(d.selectedSkills);
+        if (d.selectedLanguages) setSelectedLanguages(d.selectedLanguages);
+        if (d.actorExperience) setActorExperience(d.actorExperience);
+        if (d.actorType) setActorType(d.actorType);
+        if (d.availabilityStatus) setAvailabilityStatus(d.availabilityStatus);
+        if (d.actorHeight) setActorHeight(d.actorHeight);
+        if (d.actorWeight) setActorWeight(d.actorWeight);
+        if (d.skinToneSelected) setSkinToneSelected(d.skinToneSelected);
+        if (d.customSkinTone) setCustomSkinTone(d.customSkinTone);
+        if (d.actorPhotoUrl) setActorPhotoUrl(d.actorPhotoUrl);
+        if (d.actorPhotos) setActorPhotos(d.actorPhotos);
+        if (d.showreelUrl) setShowreelUrl(d.showreelUrl);
+        if (d.previousWorkLinks) setPreviousWorkLinks(d.previousWorkLinks);
+        if (d.instagramLink) setInstagramLink(d.instagramLink);
+        if (d.twitterLink) setTwitterLink(d.twitterLink);
+        if (d.imdbLink) setImdbLink(d.imdbLink);
+        if (d.actorAwards) setActorAwards(d.actorAwards);
+      } catch (e) {
+        console.error("Failed to restore draft", e);
+      }
+    }
+  };
+
+  const clearDraft = () => {
+    localStorage.removeItem("actor_portfolio_edit_draft");
+  };
+
+  // Auto-calculate age from DOB
+  const handleDobChange = (dob: string) => {
+    setActorDob(dob);
+    if (dob) {
+      const birthYear = new Date(dob).getFullYear();
+      const currentYear = new Date().getFullYear();
+      if (birthYear > 1900 && birthYear <= currentYear) {
+        setActorAge(currentYear - birthYear);
+      }
+    }
+  };
 
   const fetchProfileData = async (userId: string) => {
     try {
@@ -81,6 +160,7 @@ export default function PortfolioPage() {
 
         if (actorData) {
           setActorDob(actorData.dob || "");
+          setActorAge(actorData.age || 25);
           
           const genders = ["male", "female", "trans", "others"];
           if (genders.includes(actorData.gender)) {
@@ -95,8 +175,8 @@ export default function PortfolioPage() {
           setActorEmail(actorData.email || "");
           setActorExperience(actorData.experience_years?.toString() || "0");
           setActorType(actorData.actor_type || "Film");
-          setActorSkills(actorData.skills?.join(", ") || "");
-          setActorLanguages(actorData.languages?.join(", ") || "");
+          setSelectedSkills(actorData.skills || []);
+          setSelectedLanguages(actorData.languages || []);
           setAvailabilityStatus(actorData.availability_status || "available");
           setActorHeight(actorData.height || "");
           setActorWeight(actorData.weight || "");
@@ -117,8 +197,11 @@ export default function PortfolioPage() {
           setInstagramLink(actorData.social_links?.instagram || "");
           setTwitterLink(actorData.social_links?.twitter || "");
           setImdbLink(actorData.social_links?.imdb || "");
-          setActorAwards(actorData.awards?.join(", ") || "");
+          setActorAwards(actorData.awards || []);
         }
+
+        // Restore draft overrides if present
+        restoreDraft();
       }
     } catch (err: any) {
       console.error("Error fetching portfolio details:", err.message);
@@ -149,6 +232,19 @@ export default function PortfolioPage() {
     return () => subscription.unsubscribe();
   }, [router]);
 
+  // Keep draft updated on state changes
+  useEffect(() => {
+    if (!loading && user) {
+      saveDraft();
+    }
+  }, [
+    fullName, bio, actorLocation, actorDob, actorAge, genderSelected, customGender, actorEmail,
+    selectedSkills, selectedLanguages, actorExperience, actorType, availabilityStatus,
+    actorHeight, actorWeight, skinToneSelected, customSkinTone,
+    actorPhotoUrl, actorPhotos, showreelUrl, previousWorkLinks,
+    instagramLink, twitterLink, imdbLink, actorAwards
+  ]);
+
   const handleFileUpload = async (file: File, folder: string) => {
     try {
       const fileExt = file.name.split(".").pop();
@@ -175,7 +271,7 @@ export default function PortfolioPage() {
 
   const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
-      router.push("/membership");
+      router.push("/membership?returnTo=/creator/portfolio");
       return;
     }
     const file = e.target.files?.[0];
@@ -187,7 +283,7 @@ export default function PortfolioPage() {
 
   const handleMultiplePhotosChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
-      router.push("/membership");
+      router.push("/membership?returnTo=/creator/portfolio");
       return;
     }
     const files = e.target.files;
@@ -201,16 +297,41 @@ export default function PortfolioPage() {
     }
   };
 
-  const handleSaveActorProfile = async (e: React.FormEvent) => {
+  // Modular Save Handler
+  const handleSaveSection = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setSaving(true);
 
     try {
-      if (!fullName.trim()) throw new Error("Full Name is required.");
+      // 1. Validation checks
+      if (activeModal === "header") {
+        if (!fullName.trim()) throw new Error("Full Name is required.");
+        if (!actorDob) throw new Error("Date of Birth is required.");
+        if (!actorLocation.trim()) throw new Error("Location is required.");
+        if (!actorEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actorEmail)) {
+          throw new Error("A valid contact email is required.");
+        }
+      }
 
-      // 1. Update profiles table
+      if (activeModal === "skills") {
+        if (selectedSkills.length === 0) throw new Error("Please select or add at least one specialized skill.");
+        if (selectedLanguages.length === 0) throw new Error("Please select or add at least one language.");
+      }
+
+      if (activeModal === "physical") {
+        if (!actorHeight.trim() || isNaN(Number(actorHeight))) {
+          throw new Error("Height must be a valid number in cm.");
+        }
+        if (!actorWeight.trim()) throw new Error("Weight is required.");
+      }
+
+      // Prepare save values
+      const gender = genderSelected === "specify" ? customGender.trim() : genderSelected;
+      const skinTone = skinToneSelected === "specify" ? customSkinTone.trim() : skinToneSelected;
+
+      // 2. Profiles Save
       const { error: profileUpdateError } = await supabase
         .from("profiles")
         .update({
@@ -221,14 +342,7 @@ export default function PortfolioPage() {
 
       if (profileUpdateError) throw profileUpdateError;
 
-      // 2. Upsert actor_profiles table
-      if (actorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actorEmail)) {
-        throw new Error("Please enter a valid email address.");
-      }
-
-      const gender = genderSelected === "specify" ? customGender.trim() : genderSelected;
-      const skinTone = skinToneSelected === "specify" ? customSkinTone.trim() : skinToneSelected;
-
+      // 3. Actor Profiles Save
       const { error: actorUpsertError } = await supabase
         .from("actor_profiles")
         .upsert({
@@ -236,13 +350,14 @@ export default function PortfolioPage() {
           name: fullName.trim(),
           photo_url: actorPhotoUrl || null,
           dob: actorDob || null,
+          age: actorAge,
           gender: gender || null,
           location: actorLocation.trim() || null,
           email: actorEmail.trim().toLowerCase() || null,
           experience_years: parseInt(actorExperience) || 0,
           actor_type: actorType,
-          skills: actorSkills ? actorSkills.split(",").map(s => s.trim()).filter(Boolean) : [],
-          languages: actorLanguages ? actorLanguages.split(",").map(l => l.trim()).filter(Boolean) : [],
+          skills: selectedSkills,
+          languages: selectedLanguages,
           availability_status: availabilityStatus,
           photos: actorPhotos,
           showreel_url: showreelUrl || null,
@@ -255,14 +370,15 @@ export default function PortfolioPage() {
             twitter: twitterLink.trim(),
             imdb: imdbLink.trim(),
           },
-          awards: actorAwards ? actorAwards.split(",").map(a => a.trim()).filter(Boolean) : [],
+          awards: actorAwards,
         }, { onConflict: "user_id" });
 
       if (actorUpsertError) throw actorUpsertError;
 
-      setSuccess("Profile details updated successfully!");
+      setSuccess("Section updated successfully!");
+      clearDraft();
       await fetchProfileData(user.id);
-      setTimeout(() => setIsEditModalOpen(false), 800);
+      setTimeout(() => setActiveModal(null), 800);
     } catch (err: any) {
       setError(err.message || "Failed to update profile.");
     } finally {
@@ -270,11 +386,31 @@ export default function PortfolioPage() {
     }
   };
 
+  const handleOpenGatedModal = (modal: ModalType) => {
+    if (!isSubscribed) {
+      router.push("/membership?returnTo=/creator/portfolio");
+    } else {
+      setActiveModal(modal);
+    }
+  };
+
+  const toggleLanguage = (lang: string) => {
+    setSelectedLanguages(prev =>
+      prev.includes(lang) ? prev.filter(l => l !== lang) : [...prev, lang]
+    );
+  };
+
+  const toggleSkill = (skill: string) => {
+    setSelectedSkills(prev =>
+      prev.includes(skill) ? prev.filter(s => s !== skill) : [...prev, skill]
+    );
+  };
+
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center w-full relative z-10 py-40">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
-        <p className="font-body-md text-on-surface-variant">Loading workspace details...</p>
+        <p className="font-body-md text-on-surface-variant">Loading LinkedIn builder...</p>
       </div>
     );
   }
@@ -310,307 +446,353 @@ export default function PortfolioPage() {
         },
       ];
 
-  const handleAddPhotosClick = () => {
-    if (!isSubscribed) {
-      router.push("/membership");
-    } else {
-      setIsEditModalOpen(true);
-      setActiveTab("portfolio");
-    }
-  };
-
   return (
-    <>
+    <div className="space-y-8 pb-16 text-left">
       {/* Page Header */}
       <header className="flex justify-between items-end border-b border-white/10 pb-6">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">TALENT IDENTITY</p>
-          <h2 className="font-headline-md text-headline-md text-on-surface">Portfolio Workspace</h2>
+          <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">TALENT PROFILE BUILDER</p>
+          <h2 className="font-headline-md text-headline-md text-on-surface">Interactive Profile Editor</h2>
           <p className="text-sm text-on-surface-variant/80 mt-1">
-            Manage your assets, profile, and public visibility.
+            Build your casting presence block-by-block. Changes are saved dynamically.
           </p>
         </div>
         <div className="flex gap-4">
           <Link
             href="/talent/1"
-            className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+            className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">visibility</span>
             Preview Profile
           </Link>
-          <button
-            onClick={() => {
-              setFullName(profile?.full_name || "");
-              setBio(profile?.bio || "");
-              setIsEditModalOpen(true);
-            }}
-            className="bg-transparent border border-primary/40 text-primary hover:bg-primary/5 hover:border-primary font-button-text text-button-text py-2 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">edit</span>
-            Edit Profile
-          </button>
         </div>
       </header>
 
-      {/* Top Section Grid: Upload & Settings Overview */}
-      <div className="grid grid-cols-12 gap-gutter">
-        {/* 1. Media Upload Zone */}
-        <section className="col-span-12 lg:col-span-8 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px] font-bold">ASSET INGESTION</h3>
-            <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-1 px-3 rounded-full border border-white/5 flex items-center gap-1.5">
-              Max 50MB / File
-              <span className="material-symbols-outlined text-[14px]">info</span>
-            </span>
-          </div>
-          <div
-            onClick={handleAddPhotosClick}
-            className="relative group bg-[#111216]/60 backdrop-blur-md border border-dashed border-white/10 hover:border-primary/30 rounded-xl p-10 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden min-h-[320px]"
-          >
-            <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-            <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform duration-300 bg-primary/5 text-primary shadow-lg shadow-black/45">
-              <span className="material-symbols-outlined text-[32px]">
-                {isSubscribed ? "cloud_upload" : "lock"}
-              </span>
-            </div>
-            <p className="font-body-lg text-body-lg text-on-surface text-center mb-2 font-bold">
-              {isSubscribed ? "Drag & drop high-res portfolio stills" : "Upgrade to unlock high-res media storage"}
-            </p>
-            <p className="font-body-md text-body-md text-on-surface-variant/80 text-center mb-8 max-w-md">
-              Supported formats: .mp4, .mov, .jpg, .png, .pdf
-              <span className="block mt-1 text-xs text-on-surface-variant/60">
-                {isSubscribed ? "Assets are stored securely in Supabase." : "Premium membership unlocks the uploads pipeline."}
-              </span>
-            </p>
-            <button className="bg-transparent border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 font-button-text text-button-text py-2 px-6 rounded-lg transition-colors z-10 flex items-center gap-2">
-              <span className="material-symbols-outlined">{isSubscribed ? "folder_open" : "lock"}</span>
-              {isSubscribed ? "Browse Local Files" : "Join Premium"}
+      {/* --- LINKEDIN PROFILE BUILDING BLOCKS --- */}
+      <div className="grid grid-cols-12 gap-gutter items-start">
+        {/* Left Side: Modular Blocks */}
+        <div className="col-span-12 lg:col-span-8 space-y-6">
+          
+          {/* BLOCK 1: Profile Header */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative group">
+            <button
+              onClick={() => setActiveModal("header")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit Header
             </button>
-          </div>
-        </section>
 
-        {/* Profile Settings Overview */}
-        <section className="col-span-12 lg:col-span-4 flex flex-col gap-4">
-          <h3 className="font-headline-sm text-headline-sm text-on-surface text-[20px] font-bold">PROFILE OVERVIEW</h3>
-          <div className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/5 rounded-xl p-6 flex flex-col h-full gap-6">
-            <div className="flex items-center gap-4 border-b border-white/5 pb-6">
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary p-0.5 shadow-lg">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-surface-container">
-                    {actorProfile?.photo_url ? (
-                      <img src={actorProfile.photo_url} alt="Profile Photo" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full bg-surface-container flex items-center justify-center text-on-surface-variant">
-                        <span className="material-symbols-outlined text-[32px]">person</span>
-                      </div>
-                    )}
+            <div className="flex flex-col md:flex-row gap-6 items-start">
+              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-primary p-0.5 relative">
+                {actorPhotoUrl ? (
+                  <img src={actorPhotoUrl} alt="Avatar" className="w-full h-full object-cover rounded-full" />
+                ) : (
+                  <div className="w-full h-full bg-surface-container-low flex items-center justify-center text-on-surface-variant rounded-full">
+                    <span className="material-symbols-outlined text-[40px]">person</span>
                   </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setFullName(profile?.full_name || "");
-                    setBio(profile?.bio || "");
-                    setIsEditModalOpen(true);
-                  }}
-                  className="absolute bottom-0 right-0 w-6 h-6 bg-surface-container-high rounded-full border border-white/10 flex items-center justify-center hover:bg-surface-bright transition-colors cursor-pointer shadow-md"
-                >
-                  <span className="material-symbols-outlined text-[14px] text-on-surface">edit</span>
-                </button>
+                )}
               </div>
-              <div>
-                <h4 className="font-headline-md text-[18px] leading-tight text-on-surface font-bold flex items-center gap-1.5">
-                  {actorProfile?.name || profile?.full_name}
+              <div className="space-y-2 flex-1">
+                <h3 className="font-headline-md text-headline-md text-on-surface font-bold flex items-center gap-2">
+                  {fullName || "Add your Name"}
                   {isSubscribed && (
                     <span className="material-symbols-outlined text-primary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                       verified
                     </span>
                   )}
-                </h4>
-                <p className="font-body-md text-body-md text-on-surface-variant text-[14px] capitalize">
-                  {actorProfile?.actor_type || profile?.role || "Actor / Actress"}
+                </h3>
+                <p className="text-primary font-bold text-sm capitalize">{profile?.role || "Actor / Actress"}</p>
+                
+                <div className="flex flex-wrap gap-4 text-xs text-on-surface-variant pt-2">
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-primary">location_on</span>
+                    {actorLocation || "Add location"}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-primary">mail</span>
+                    {actorEmail || "Add contact email"}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-primary">calendar_month</span>
+                    DOB: {actorDob || "Add DOB"} {actorAge ? `(Age: ${actorAge})` : ""}
+                  </span>
+                </div>
+
+                <p className="text-sm text-on-surface-variant/90 mt-4 border-t border-white/5 pt-4">
+                  {bio || "Write a brief description of your creative focus..."}
                 </p>
               </div>
             </div>
-            
-            {/* Skills */}
-            <div className="flex flex-col gap-3">
-              <p className="font-label-caps text-label-caps text-on-surface-variant">Acting Styles & Skills</p>
-              <div className="flex flex-wrap gap-2">
-                {actorProfile?.skills && actorProfile.skills.length > 0 ? (
-                  actorProfile.skills.map((skill: string, i: number) => (
-                    <span key={i} className="bg-primary/10 text-primary border border-primary/20 px-3 py-1 rounded font-label-caps text-[10px] uppercase">
-                      {skill}
-                    </span>
-                  ))
+          </section>
+
+          {/* BLOCK 2: Professional Details */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => setActiveModal("skills")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit Experience & Skills
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold">
+              Professional Parameters
+            </h4>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase">Experience</p>
+                <p className="text-body-lg font-bold text-on-surface">{actorExperience} Years</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase">Actor Type</p>
+                <p className="text-body-lg font-bold text-on-surface">{actorType}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase">Availability</p>
+                <span className="inline-block mt-1.5 px-3 py-1 rounded bg-primary/10 border border-primary/20 text-primary text-xs capitalize">
+                  {availabilityStatus}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase mb-2">Specialized Skills</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedSkills.length > 0 ? (
+                    selectedSkills.map((skill, idx) => (
+                      <span key={idx} className="bg-white/5 border border-white/10 text-on-surface px-3 py-1 rounded-full text-xs">
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-on-surface-variant/50">+ Add specialized skills (e.g. Method acting)</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase mb-2">Languages Spoken</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedLanguages.length > 0 ? (
+                    selectedLanguages.map((lang, idx) => (
+                      <span key={idx} className="bg-primary/5 border border-primary/20 text-primary px-3 py-1 rounded-full text-xs">
+                        {lang}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-on-surface-variant/50">+ Add languages you speak</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* BLOCK 3: Curated Gallery & Stills (Pro) */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => handleOpenGatedModal("media")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              {isSubscribed ? (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">edit</span>
+                  Edit Media
+                </>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">lock</span>
+                  Unlock Gallery
+                </>
+              )}
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold flex items-center gap-2">
+              Curated Gallery Stills
+              {!isSubscribed && (
+                <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded border border-primary/20">PRO GATED</span>
+              )}
+            </h4>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {galleryItems.map((item, idx) => (
+                <div key={idx} className="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
+                  <img src={item.image} alt={item.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                  {("isReel" in item && item.isReel) && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <span className="material-symbols-outlined text-[36px] text-white">play_arrow</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div
+                onClick={() => handleOpenGatedModal("media")}
+                className="rounded-xl border-2 border-dashed border-white/10 hover:border-primary/50 bg-surface-container/20 flex flex-col items-center justify-center aspect-[4/5] cursor-pointer transition-colors group"
+              >
+                <span className="material-symbols-outlined text-[24px] text-on-surface-variant group-hover:text-primary mb-2">
+                  {isSubscribed ? "add" : "lock"}
+                </span>
+                <p className="text-[11px] font-label-caps text-on-surface-variant group-hover:text-on-surface">Add Photo</p>
+              </div>
+            </div>
+
+            {showreelUrl && (
+              <div className="mt-6 p-4 bg-surface-container-low rounded-lg border border-white/5">
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase mb-2">Showreel Video Link</p>
+                <a href={showreelUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-sm flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[16px]">video_library</span>
+                  {showreelUrl}
+                </a>
+              </div>
+            )}
+          </section>
+
+          {/* BLOCK 4: Previous Work Links (Pro) */}
+          <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => handleOpenGatedModal("work")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              {isSubscribed ? (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">edit</span>
+                  Edit Links
+                </>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">lock</span>
+                  Unlock Links
+                </>
+              )}
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold flex items-center gap-2">
+              Previous Work & IMDb Projects
+              {!isSubscribed && (
+                <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded border border-primary/20">PRO GATED</span>
+              )}
+            </h4>
+
+            {previousWorkLinks.length > 0 ? (
+              <div className="space-y-2">
+                {previousWorkLinks.map((link, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-surface border border-white/5 px-4 py-2.5 rounded-lg text-sm">
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-2 truncate">
+                      <span className="material-symbols-outlined text-[16px]">link</span>
+                      {link}
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-on-surface-variant/50">No external project links added yet.</p>
+            )}
+          </section>
+
+        </div>
+
+        {/* Right Side: Physical & Social Panels */}
+        <div className="col-span-12 lg:col-span-4 space-y-6">
+          
+          {/* BLOCK 5: Physical Stats */}
+          <section className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => setActiveModal("physical")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold">
+              Physical Stats
+            </h4>
+
+            <div className="space-y-4">
+              <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                <p className="text-xs text-on-surface-variant">Height</p>
+                <p className="text-sm font-bold text-on-surface">{actorHeight ? `${actorHeight} cm` : "Not specified"}</p>
+              </div>
+              <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                <p className="text-xs text-on-surface-variant">Weight</p>
+                <p className="text-sm font-bold text-on-surface">{actorWeight || "Not specified"}</p>
+              </div>
+              <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                <p className="text-xs text-on-surface-variant">Skin Tone</p>
+                <p className="text-sm font-bold text-on-surface capitalize">{actorProfile?.skin_tone || "Not specified"}</p>
+              </div>
+            </div>
+          </section>
+
+          {/* BLOCK 6: Social links & Awards */}
+          <section className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative">
+            <button
+              onClick={() => setActiveModal("socials")}
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit
+            </button>
+
+            <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold">
+              Socials & Accolades
+            </h4>
+
+            <div className="space-y-4">
+              <div className="flex gap-4">
+                {instagramLink && (
+                  <a href={instagramLink} target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+                    <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+                  </a>
+                )}
+                {twitterLink && (
+                  <a href={twitterLink} target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+                    <span className="material-symbols-outlined text-[18px]">alternate_email</span>
+                  </a>
+                )}
+                {imdbLink && (
+                  <a href={imdbLink} target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+                    <span className="material-symbols-outlined text-[18px]">movie</span>
+                  </a>
+                )}
+              </div>
+
+              <div>
+                <p className="text-[11px] font-label-caps text-on-surface-variant uppercase mb-2">Awards & Recognitions</p>
+                {actorAwards.length > 0 ? (
+                  <ul className="space-y-2">
+                    {actorAwards.map((award, idx) => (
+                      <li key={idx} className="flex items-center gap-2 text-xs text-on-surface-variant bg-white/[0.02] border border-white/5 p-2 rounded-lg">
+                        <span className="material-symbols-outlined text-primary text-[14px]">military_tech</span>
+                        {award}
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <span className="text-xs text-on-surface-variant/60">No skills added yet.</span>
+                  <p className="text-xs text-on-surface-variant/50">No awards listed.</p>
                 )}
               </div>
             </div>
+          </section>
 
-            {/* Representation & Physical Info */}
-            <div className="mt-auto bg-surface-container-low rounded-lg p-4 border border-white/5 flex flex-col gap-2.5">
-              <div className="flex justify-between items-center">
-                <p className="font-label-caps text-label-caps text-on-surface-variant">Talent Identity</p>
-                <button
-                  onClick={() => {
-                    setFullName(profile?.full_name || "");
-                    setBio(profile?.bio || "");
-                    setIsEditModalOpen(true);
-                  }}
-                  className="text-primary hover:underline font-label-caps text-[10px] flex items-center gap-1 cursor-pointer"
-                >
-                  Edit <span className="material-symbols-outlined text-[12px]">edit</span>
-                </button>
-              </div>
-              <p className="font-body-md text-body-md text-on-surface text-[13px] flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                {actorProfile?.location || "Not specified"}
-              </p>
-              <p className="font-body-md text-body-md text-on-surface text-[13px] flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-primary">height</span>
-                Height: {actorProfile?.height || "Not specified"}
-              </p>
-              <p className="font-body-md text-body-md text-on-surface text-[13px] flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-primary">weight</span>
-                Weight: {actorProfile?.weight || "Not specified"}
-              </p>
-              <p className="font-body-md text-body-md text-on-surface text-[13px] flex items-center gap-2 capitalize">
-                <span className="material-symbols-outlined text-[16px] text-primary">palette</span>
-                Skin Tone: {actorProfile?.skin_tone || "Not specified"}
-              </p>
-
-              <button
-                onClick={() => {
-                  setFullName(profile?.full_name || "");
-                  setBio(profile?.bio || "");
-                  setIsEditModalOpen(true);
-                }}
-                className="w-full py-2.5 px-4 rounded-lg border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 flex items-center justify-center gap-2 font-button-text text-xs mt-2"
-              >
-                View Full Details
-                <span className="material-symbols-outlined text-xs">arrow_outward</span>
-              </button>
-            </div>
-          </div>
-        </section>
+        </div>
       </div>
 
-      {/* Middle Section: Curated Gallery Manager */}
-      <section className="flex flex-col gap-6">
-        <div className="flex justify-between items-center border-b border-white/5 pb-4">
-          <div>
-            <h3 className="font-headline-sm text-headline-sm text-on-surface">Curated Gallery</h3>
-            <p className="font-body-md text-body-md text-on-surface-variant text-[14px]">
-              Manage visibility and ordering of public portfolio assets.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button className="w-10 h-10 rounded border border-white/10 bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all">
-              <span className="material-symbols-outlined text-[20px]">grid_view</span>
-            </button>
-            <button className="w-10 h-10 rounded border border-white/10 bg-transparent flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all">
-              <span className="material-symbols-outlined text-[20px]">view_list</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Grid Layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {galleryItems.map((item, idx) => (
-            <div
-              key={idx}
-              className="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5"
-            >
-              <img
-                alt={item.title}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                src={item.image}
-              />
-              {("isReel" in item && item.isReel) && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                  <div className="w-12 h-12 rounded-full bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <span className="material-symbols-outlined text-white text-[24px] ml-1">play_arrow</span>
-                  </div>
-                </div>
-              )}
-              <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm border border-white/10 px-2.5 py-1 rounded-full font-label-caps text-[10px] text-white flex items-center gap-1.5 z-20">
-                <span
-                  className="material-symbols-outlined text-primary text-[12px]"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                >
-                  {item.status === "Public" ? "public" : "lock"}
-                </span>{" "}
-                {item.status}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0F1115]/90 via-[#0F1115]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-20">
-                <p className="font-button-text text-button-text text-white mb-1 truncate">{item.title}</p>
-                <p className="font-body-md text-[12px] text-on-surface-variant mb-4">{item.role}</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      if (!isSubscribed) {
-                        router.push("/membership");
-                      } else {
-                        setFullName(profile?.full_name || "");
-                        setBio(profile?.bio || "");
-                        setIsEditModalOpen(true);
-                        setActiveTab("portfolio");
-                      }
-                    }}
-                    className="flex-1 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-button-text text-[12px] py-1.5 rounded transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">edit</span> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (hasUploadedPhotos) {
-                        const updatedPhotos = actorPhotos.filter((_, i) => i !== idx);
-                        setActorPhotos(updatedPhotos);
-                        await supabase.from("actor_profiles").update({
-                          photos: updatedPhotos
-                        }).eq("user_id", user.id);
-                      }
-                    }}
-                    className="w-8 h-8 flex items-center justify-center bg-error-container/20 hover:bg-error-container/50 border border-error/20 text-error rounded transition-colors cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {/* Add New Placeholder */}
-          <div
-            onClick={handleAddPhotosClick}
-            className="rounded-xl border-2 border-dashed border-white/10 hover:border-primary/50 bg-surface-container/20 flex flex-col items-center justify-center aspect-[4/5] cursor-pointer transition-colors group"
-          >
-            <div className="w-12 h-12 rounded-full bg-surface-container border border-white/5 flex items-center justify-center mb-3 group-hover:bg-primary/10 transition-colors">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[24px]">
-                {isSubscribed ? "add" : "lock"}
-              </span>
-            </div>
-            <p className="font-button-text text-button-text text-on-surface-variant group-hover:text-on-surface transition-colors">
-              {isSubscribed ? "Add to Gallery" : "Unlock Gallery"}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* EDIT MODAL DIALOG */}
-      {isEditModalOpen && (
+      {/* --- FOCUSED POPUP EDIT MODALS --- */}
+      {activeModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in text-left">
-          <div className="relative bg-[#181a1f] border border-white/10 rounded-xl w-full max-w-3xl shadow-2xl p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-[#181a1f] border border-white/10 rounded-xl w-full max-w-2xl shadow-2xl p-6 md:p-8 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b border-white/5 pb-4 mb-6">
               <div>
-                <h3 className="font-headline-md text-headline-md text-primary font-bold">Edit Actor Profile</h3>
-                <p className="text-xs text-on-surface-variant">Update your talent parameters, media, and representation details.</p>
+                <h3 className="font-headline-md text-headline-md text-primary font-bold capitalize">
+                  Edit {activeModal} Details
+                </h3>
               </div>
               <button
-                onClick={() => setIsEditModalOpen(false)}
+                onClick={() => setActiveModal(null)}
                 className="text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[24px]">close</span>
@@ -631,84 +813,100 @@ export default function PortfolioPage() {
               </div>
             )}
 
-            <form onSubmit={handleSaveActorProfile} className="space-y-6">
-              {/* Core Name */}
-              <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                  required
-                />
-              </div>
+            <form onSubmit={handleSaveSection} className="space-y-6">
 
-              {/* Tab Navigation inside Modal */}
-              <div className="flex border-b border-white/10 gap-1 overflow-x-auto pb-1 scrollbar-thin">
-                {(["basic", "professional", "physical", "portfolio", "socials"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setActiveTab(tab)}
-                    className={`px-4 py-2 font-label-caps text-label-caps whitespace-nowrap border-b-2 transition-all cursor-pointer ${
-                      activeTab === tab
-                        ? "border-primary text-primary font-bold"
-                        : "border-transparent text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              {/* Basic Tab */}
-              {activeTab === "basic" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
+              {/* MODAL: HEADER INFO */}
+              {activeModal === "header" && (
+                <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Age / DOB</label>
-                    <input
-                      type="date"
-                      value={actorDob}
-                      onChange={(e) => setActorDob(e.target.value)}
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Gender</label>
-                    <select
-                      value={genderSelected}
-                      onChange={(e) => setGenderSelected(e.target.value)}
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
-                    >
-                      <option value="male" className="bg-surface-container text-on-surface">Male</option>
-                      <option value="female" className="bg-surface-container text-on-surface">Female</option>
-                      <option value="trans" className="bg-surface-container text-on-surface">Transgender</option>
-                      <option value="others" className="bg-surface-container text-on-surface">Others</option>
-                      <option value="specify" className="bg-surface-container text-on-surface">Specify...</option>
-                    </select>
-                    {genderSelected === "specify" && (
-                      <input
-                        type="text"
-                        value={customGender}
-                        onChange={(e) => setCustomGender(e.target.value)}
-                        placeholder="Enter gender"
-                        className="mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                        required
-                      />
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Location</label>
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
                     <input
                       type="text"
-                      value={actorLocation}
-                      onChange={(e) => setActorLocation(e.target.value)}
-                      placeholder="e.g. Los Angeles, CA"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Age / DOB</label>
+                      <input
+                        type="date"
+                        value={actorDob}
+                        onChange={(e) => handleDobChange(e.target.value)}
+                        onClick={(e) => e.currentTarget.showPicker()}
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Age</label>
+                      <div className="flex items-center border border-white/10 rounded-lg overflow-hidden bg-surface">
+                        <button
+                          type="button"
+                          onClick={() => setActorAge(prev => Math.max(1, prev - 1))}
+                          className="px-4 py-2.5 bg-white/5 hover:bg-white/10 border-r border-white/10 text-on-surface transition-colors cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          value={actorAge}
+                          onChange={(e) => setActorAge(parseInt(e.target.value) || 0)}
+                          className="w-full bg-transparent border-none py-2.5 px-4 text-center text-body-md text-on-surface focus:outline-none focus:ring-0"
+                          min="1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setActorAge(prev => prev + 1)}
+                          className="px-4 py-2.5 bg-white/5 hover:bg-white/10 border-l border-white/10 text-on-surface transition-colors cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Gender</label>
+                      <select
+                        value={genderSelected}
+                        onChange={(e) => setGenderSelected(e.target.value)}
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
+                      >
+                        <option value="male" className="bg-surface-container">Male</option>
+                        <option value="female" className="bg-surface-container">Female</option>
+                        <option value="trans" className="bg-surface-container">Transgender</option>
+                        <option value="others" className="bg-surface-container">Others</option>
+                        <option value="specify" className="bg-surface-container">Specify...</option>
+                      </select>
+                      {genderSelected === "specify" && (
+                        <input
+                          type="text"
+                          value={customGender}
+                          onChange={(e) => setCustomGender(e.target.value)}
+                          placeholder="Enter gender"
+                          className="mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                          required
+                        />
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Location</label>
+                      <input
+                        type="text"
+                        value={actorLocation}
+                        onChange={(e) => setActorLocation(e.target.value)}
+                        placeholder="e.g. London, UK"
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                        required
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -719,59 +917,136 @@ export default function PortfolioPage() {
                       onChange={(e) => setActorEmail(e.target.value)}
                       placeholder="actor@example.com"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Short Bio</label>
+                    <textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px]"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Professional Tab */}
-              {activeTab === "professional" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Experience (Years)</label>
-                    <input
-                      type="number"
-                      value={actorExperience}
-                      onChange={(e) => setActorExperience(e.target.value)}
-                      min="0"
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                    />
+              {/* MODAL: SKILLS & LANGUAGES */}
+              {activeModal === "skills" && (
+                <div className="space-y-6">
+                  {/* Languages Selector (Pills Layout) */}
+                  <div className="space-y-2">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Languages Spoken</label>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {languagePresets.map((lang) => (
+                        <button
+                          type="button"
+                          key={lang}
+                          onClick={() => toggleLanguage(lang)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-label-caps border transition-all cursor-pointer ${
+                            selectedLanguages.includes(lang)
+                              ? "bg-primary/20 border-primary text-primary"
+                              : "bg-surface border-white/10 text-on-surface-variant hover:text-on-surface"
+                          }`}
+                        >
+                          {lang}
+                        </button>
+                      ))}
+                    </div>
+                    {/* Add custom Language */}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={customLanguage}
+                        onChange={(e) => setCustomLanguage(e.target.value)}
+                        placeholder="Add other language..."
+                        className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (customLanguage.trim() && !selectedLanguages.includes(customLanguage.trim())) {
+                            setSelectedLanguages(prev => [...prev, customLanguage.trim()]);
+                            setCustomLanguage("");
+                          }
+                        }}
+                        className="px-4 py-2 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Actor Type</label>
-                    <select
-                      value={actorType}
-                      onChange={(e) => setActorType(e.target.value)}
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
-                    >
-                      <option value="Film" className="bg-surface-container text-on-surface">Film</option>
-                      <option value="TV" className="bg-surface-container text-on-surface">TV</option>
-                      <option value="Web" className="bg-surface-container text-on-surface">Web</option>
-                      <option value="Theatre / Stage" className="bg-surface-container text-on-surface">Theatre / Stage</option>
-                    </select>
+                  {/* Skills Selector (Pills Layout) */}
+                  <div className="space-y-2 border-t border-white/5 pt-4">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Specialized Skills / Acting Styles</label>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {skillPresets.map((skill) => (
+                        <button
+                          type="button"
+                          key={skill}
+                          onClick={() => toggleSkill(skill)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-label-caps border transition-all cursor-pointer ${
+                            selectedSkills.includes(skill)
+                              ? "bg-primary/20 border-primary text-primary"
+                              : "bg-surface border-white/10 text-on-surface-variant hover:text-on-surface"
+                          }`}
+                        >
+                          {skill}
+                        </button>
+                      ))}
+                    </div>
+                    {/* Add custom Skill */}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={customSkill}
+                        onChange={(e) => setCustomSkill(e.target.value)}
+                        placeholder="Add custom acting skill..."
+                        className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (customSkill.trim() && !selectedSkills.includes(customSkill.trim())) {
+                            setSelectedSkills(prev => [...prev, customSkill.trim()]);
+                            setCustomSkill("");
+                          }
+                        }}
+                        className="px-4 py-2 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5 md:col-span-2">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Skills / Acting Styles (Comma separated)</label>
-                    <input
-                      type="text"
-                      value={actorSkills}
-                      onChange={(e) => setActorSkills(e.target.value)}
-                      placeholder="e.g. Method Acting, Classical, Improvisation"
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                    />
-                  </div>
+                  {/* Other professional parameters */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-white/5 pt-4">
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Experience (Years)</label>
+                      <input
+                        type="number"
+                        value={actorExperience}
+                        onChange={(e) => setActorExperience(e.target.value)}
+                        min="0"
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      />
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Languages (Comma separated)</label>
-                    <input
-                      type="text"
-                      value={actorLanguages}
-                      onChange={(e) => setActorLanguages(e.target.value)}
-                      placeholder="e.g. English, French"
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                    />
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Actor Type</label>
+                      <select
+                        value={actorType}
+                        onChange={(e) => setActorType(e.target.value)}
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
+                      >
+                        <option value="Film" className="bg-surface-container">Film</option>
+                        <option value="TV" className="bg-surface-container">TV</option>
+                        <option value="Web" className="bg-surface-container">Web</option>
+                        <option value="Theatre / Stage" className="bg-surface-container">Theatre / Stage</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -781,24 +1056,26 @@ export default function PortfolioPage() {
                       onChange={(e) => setAvailabilityStatus(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
                     >
-                      <option value="available" className="bg-surface-container text-on-surface">Available</option>
-                      <option value="busy" className="bg-surface-container text-on-surface">On Project</option>
-                      <option value="unavailable" className="bg-surface-container text-on-surface">Unavailable</option>
+                      <option value="available" className="bg-surface-container">Available</option>
+                      <option value="busy" className="bg-surface-container">On Project</option>
+                      <option value="unavailable" className="bg-surface-container">Unavailable</option>
                     </select>
                   </div>
                 </div>
               )}
 
-              {/* Physical Tab */}
-              {activeTab === "physical" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
+              {/* MODAL: PHYSICAL STATS */}
+              {activeModal === "physical" && (
+                <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Height (e.g. 5'11")</label>
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Height (cm)</label>
                     <input
-                      type="text"
+                      type="number"
                       value={actorHeight}
                       onChange={(e) => setActorHeight(e.target.value)}
+                      placeholder="e.g. 178"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
                     />
                   </div>
 
@@ -808,7 +1085,9 @@ export default function PortfolioPage() {
                       type="text"
                       value={actorWeight}
                       onChange={(e) => setActorWeight(e.target.value)}
+                      placeholder="e.g. 68kg"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      required
                     />
                   </div>
 
@@ -819,12 +1098,12 @@ export default function PortfolioPage() {
                       onChange={(e) => setSkinToneSelected(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
                     >
-                      <option value="fair" className="bg-surface-container text-on-surface">Fair</option>
-                      <option value="medium" className="bg-surface-container text-on-surface">Medium</option>
-                      <option value="olive" className="bg-surface-container text-on-surface">Olive</option>
-                      <option value="brown" className="bg-surface-container text-on-surface">Brown</option>
-                      <option value="dark" className="bg-surface-container text-on-surface">Dark</option>
-                      <option value="specify" className="bg-surface-container text-on-surface">Specify...</option>
+                      <option value="fair" className="bg-surface-container">Fair</option>
+                      <option value="medium" className="bg-surface-container">Medium</option>
+                      <option value="olive" className="bg-surface-container">Olive</option>
+                      <option value="brown" className="bg-surface-container">Brown</option>
+                      <option value="dark" className="bg-surface-container">Dark</option>
+                      <option value="specify" className="bg-surface-container">Specify...</option>
                     </select>
                     {skinToneSelected === "specify" && (
                       <input
@@ -840,187 +1119,207 @@ export default function PortfolioPage() {
                 </div>
               )}
 
-              {/* Portfolio Tab */}
-              {activeTab === "portfolio" && (
-                <div className="relative p-6 rounded-xl border border-white/5 bg-surface-container-low min-h-[250px] flex flex-col items-center justify-center animate-fade-in">
-                  {!isSubscribed ? (
-                    <div className="text-center max-w-md mx-auto space-y-4">
-                      <span className="material-symbols-outlined text-4xl text-primary block">lock</span>
-                      <h4 className="font-bold text-on-surface text-base">Premium Portfolio Gated</h4>
-                      <p className="text-xs text-on-surface-variant/80">
-                        Uploading profile photos, multiple portfolio photos, setting showreels and previous work links are pro features.
-                      </p>
-                      <Link
-                        href="/membership"
-                        className="inline-block bg-primary text-[#0F1115] font-button-text text-button-text font-bold px-6 py-2.5 rounded-lg hover:bg-primary-container transition-colors"
-                      >
-                        Unlock Premium
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="w-full space-y-6 text-left">
-                      {/* Avatar upload */}
-                      <div className="space-y-3">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Profile Photo (Pro)</label>
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
-                            {actorPhotoUrl ? (
-                              <img src={actorPhotoUrl} alt="Preview" className="w-full h-full object-cover" />
-                            ) : (
-                              <span className="material-symbols-outlined text-on-surface-variant">person</span>
-                            )}
-                          </div>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleProfilePhotoChange}
-                            className="hidden"
-                            id="modalProfilePhotoInput"
-                          />
-                          <label
-                            htmlFor="modalProfilePhotoInput"
-                            className="px-3 py-1.5 border border-primary/50 text-primary rounded-lg text-xs font-button-text cursor-pointer hover:bg-primary/5"
-                          >
-                            Upload Photo
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* Portfolio photos */}
-                      <div className="space-y-3">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Portfolio Gallery (Pro)</label>
-                        <div className="grid grid-cols-5 gap-3">
-                          {actorPhotos.map((url, i) => (
-                            <div key={i} className="aspect-square rounded-lg overflow-hidden border border-white/10 bg-surface relative group">
-                              <img src={url} alt="Gallery Still" className="w-full h-full object-cover" />
-                              <button
-                                type="button"
-                                onClick={() => setActorPhotos(prev => prev.filter((_, idx) => idx !== i))}
-                                className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-error"
-                              >
-                                <span className="material-symbols-outlined">delete</span>
-                              </button>
-                            </div>
-                          ))}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            onChange={handleMultiplePhotosChange}
-                            className="hidden"
-                            id="modalMultiplePhotosInput"
-                          />
-                          <label
-                            htmlFor="modalMultiplePhotosInput"
-                            className="aspect-square rounded-lg border-2 border-dashed border-white/10 hover:border-primary/50 flex items-center justify-center cursor-pointer bg-surface"
-                          >
-                            <span className="material-symbols-outlined text-on-surface-variant">add</span>
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* Showreel */}
-                      <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</label>
-                        <input
-                          type="url"
-                          value={showreelUrl}
-                          onChange={(e) => setShowreelUrl(e.target.value)}
-                          placeholder="https://youtube.com/watch?v=..."
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                        />
-                      </div>
-
-                      {/* Work links */}
-                      <div className="space-y-3">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Previous Work Links (Pro)</label>
-                        <div className="flex gap-2">
-                          <input
-                            type="url"
-                            value={singleWorkLink}
-                            onChange={(e) => setSingleWorkLink(e.target.value)}
-                            placeholder="https://imdb.com/title/..."
-                            className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (singleWorkLink.trim()) {
-                                setPreviousWorkLinks(prev => [...prev, singleWorkLink.trim()]);
-                                setSingleWorkLink("");
-                              }
-                            }}
-                            className="px-4 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-button-text font-bold rounded-lg cursor-pointer"
-                          >
-                            Add
-                          </button>
-                        </div>
-                        {previousWorkLinks.length > 0 && (
-                          <ul className="space-y-2 mt-2">
-                            {previousWorkLinks.map((link, idx) => (
-                              <li key={idx} className="flex justify-between items-center bg-surface border border-white/5 px-3 py-1.5 rounded-lg text-xs text-on-surface-variant">
-                                <span className="truncate max-w-md">{link}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviousWorkLinks(prev => prev.filter((_, i) => i !== idx))}
-                                  className="text-error font-bold"
-                                >
-                                  Remove
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
+              {/* MODAL: MEDIA PORTFOLIO (Pro Gated) */}
+              {activeModal === "media" && (
+                <div className="space-y-6">
+                  {/* Avatar upload */}
+                  <div className="space-y-3">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Profile Photo (Pro)</label>
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
+                        {actorPhotoUrl ? (
+                          <img src={actorPhotoUrl} alt="Preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="material-symbols-outlined text-on-surface-variant">person</span>
                         )}
                       </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfilePhotoChange}
+                        className="hidden"
+                        id="modalProfilePhotoInput"
+                      />
+                      <label
+                        htmlFor="modalProfilePhotoInput"
+                        className="px-3 py-1.5 border border-primary/50 text-primary rounded-lg text-xs font-button-text cursor-pointer hover:bg-primary/5"
+                      >
+                        Upload Photo
+                      </label>
                     </div>
-                  )}
+                  </div>
+
+                  {/* Portfolio photos */}
+                  <div className="space-y-3 border-t border-white/5 pt-4">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Portfolio Gallery (Pro)</label>
+                    <div className="grid grid-cols-5 gap-3">
+                      {actorPhotos.map((url, i) => (
+                        <div key={i} className="aspect-square rounded-lg overflow-hidden border border-white/10 bg-surface relative group">
+                          <img src={url} alt="Gallery Still" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setActorPhotos(prev => prev.filter((_, idx) => idx !== i))}
+                            className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-error cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined">delete</span>
+                          </button>
+                        </div>
+                      ))}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleMultiplePhotosChange}
+                        className="hidden"
+                        id="modalMultiplePhotosInput"
+                      />
+                      <label
+                        htmlFor="modalMultiplePhotosInput"
+                        className="aspect-square rounded-lg border-2 border-dashed border-white/10 hover:border-primary/50 flex items-center justify-center cursor-pointer bg-surface"
+                      >
+                        <span className="material-symbols-outlined text-on-surface-variant">add</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Showreel */}
+                  <div className="space-y-1.5 border-t border-white/5 pt-4">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</label>
+                    <input
+                      type="url"
+                      value={showreelUrl}
+                      onChange={(e) => setShowreelUrl(e.target.value)}
+                      placeholder="https://youtube.com/watch?v=..."
+                      className="w-full bg-surface border border-white/10 rounded-lg py-2 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                    />
+                  </div>
                 </div>
               )}
 
-              {/* Socials Tab */}
-              {activeTab === "socials" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</label>
-                    <input
-                      type="url"
-                      value={instagramLink}
-                      onChange={(e) => setInstagramLink(e.target.value)}
-                      placeholder="https://instagram.com/..."
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                    />
+              {/* MODAL: PREVIOUS WORK (Pro Gated) */}
+              {activeModal === "work" && (
+                <div className="space-y-6">
+                  <div className="space-y-3">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Previous Work / IMDb URLs (Pro)</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={singleWorkLink}
+                        onChange={(e) => setSingleWorkLink(e.target.value)}
+                        placeholder="https://imdb.com/title/..."
+                        className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (singleWorkLink.trim() && !previousWorkLinks.includes(singleWorkLink.trim())) {
+                            setPreviousWorkLinks(prev => [...prev, singleWorkLink.trim()]);
+                            setSingleWorkLink("");
+                          }
+                        }}
+                        className="px-4 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-button-text font-bold rounded-lg cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    {previousWorkLinks.length > 0 && (
+                      <ul className="space-y-2 mt-4 bg-surface p-3 rounded-lg border border-white/5">
+                        {previousWorkLinks.map((link, idx) => (
+                          <li key={idx} className="flex justify-between items-center bg-[#15171c] border border-white/5 px-3 py-1.5 rounded text-xs text-on-surface-variant">
+                            <span className="truncate max-w-sm">{link}</span>
+                            <button
+                              type="button"
+                              onClick={() => setPreviousWorkLinks(prev => prev.filter((_, i) => i !== idx))}
+                              className="text-error font-bold cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* MODAL: SOCIALS & AWARDS */}
+              {activeModal === "socials" && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</label>
+                      <input
+                        type="url"
+                        value={instagramLink}
+                        onChange={(e) => setInstagramLink(e.target.value)}
+                        placeholder="https://instagram.com/..."
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</label>
+                      <input
+                        type="url"
+                        value={twitterLink}
+                        onChange={(e) => setTwitterLink(e.target.value)}
+                        placeholder="https://twitter.com/..."
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</label>
-                    <input
-                      type="url"
-                      value={twitterLink}
-                      onChange={(e) => setTwitterLink(e.target.value)}
-                      placeholder="https://twitter.com/..."
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">IMDb URL</label>
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">IMDb Artist Profile URL</label>
                     <input
                       type="url"
                       value={imdbLink}
                       onChange={(e) => setImdbLink(e.target.value)}
-                      placeholder="https://imdb.com/name/..."
+                      placeholder="https://imdb.com/name/nm..."
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                     />
                   </div>
 
-                  <div className="space-y-1.5 md:col-span-2">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Awards & Achievements (Comma separated)</label>
-                    <textarea
-                      value={actorAwards}
-                      onChange={(e) => setActorAwards(e.target.value)}
-                      placeholder="e.g. Sundance Winner, Best Lead"
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[80px]"
-                    />
+                  {/* Awards block */}
+                  <div className="space-y-3 border-t border-white/5 pt-4">
+                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Awards & Achievements</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={singleAward}
+                        onChange={(e) => setSingleAward(e.target.value)}
+                        placeholder="e.g. Sundance Best Lead Actor 2025"
+                        className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (singleAward.trim() && !actorAwards.includes(singleAward.trim())) {
+                            setActorAwards(prev => [...prev, singleAward.trim()]);
+                            setSingleAward("");
+                          }
+                        }}
+                        className="px-4 py-2 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-xs font-bold rounded-lg cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    {actorAwards.length > 0 && (
+                      <ul className="space-y-2 mt-4 bg-surface p-3 rounded-lg border border-white/5">
+                        {actorAwards.map((award, idx) => (
+                          <li key={idx} className="flex justify-between items-center bg-[#15171c] border border-white/5 px-3 py-1.5 rounded text-xs text-on-surface-variant">
+                            <span className="truncate max-w-sm">{award}</span>
+                            <button
+                              type="button"
+                              onClick={() => setActorAwards(prev => prev.filter((_, i) => i !== idx))}
+                              className="text-error font-bold cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 </div>
               )}
@@ -1029,7 +1328,7 @@ export default function PortfolioPage() {
               <div className="flex justify-end gap-3 border-t border-white/5 pt-4 mt-6">
                 <button
                   type="button"
-                  onClick={() => setIsEditModalOpen(false)}
+                  onClick={() => setActiveModal(null)}
                   className="px-6 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer text-sm font-button-text"
                   disabled={saving}
                 >
@@ -1047,6 +1346,6 @@ export default function PortfolioPage() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

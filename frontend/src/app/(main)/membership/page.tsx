@@ -1,6 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useState, useEffect } from "react";
 
 export default function PremiumMembershipPage() {
+  const [returnToSuffix, setReturnToSuffix] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const returnTo = params.get("returnTo");
+      if (returnTo) {
+        setReturnToSuffix(`&returnTo=${encodeURIComponent(returnTo)}`);
+      }
+    }
+  }, []);
+
   const features = [
     "Verified Professional Status",
     "Unlimited High-Res Storage",
@@ -10,7 +25,7 @@ export default function PremiumMembershipPage() {
   ];
 
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
       {/* Header Section */}
       <div className="text-center max-w-3xl mx-auto mb-10">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
@@ -34,28 +49,18 @@ export default function PremiumMembershipPage() {
         <div className="h-[1px] bg-gradient-to-l from-transparent to-primary/40 flex-grow"></div>
       </div>
 
-      {/* Pricing Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch">
+      {/* Tiers Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto items-stretch">
         {/* Monthly Tier */}
-        <div className="glass-panel rounded-2xl p-8 flex flex-col h-full border border-white/5 bg-surface-container/20 relative overflow-hidden group hover:border-primary/20 transition-all duration-300">
+        <div className="glass-panel rounded-2xl p-8 flex flex-col h-full border border-white/10 hover:border-white/20 transition-all duration-300 relative group bg-surface-container/10">
           <div className="mb-8">
-            {/* Hexagon Star Badge */}
-            <div className="relative w-12 h-12 flex items-center justify-center mb-6">
-              <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full text-primary/40 group-hover:text-primary transition-colors duration-300" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-                <path d="M 50,5 L 89,27.5 L 89,72.5 L 50,95 L 11,72.5 L 11,27.5 Z" />
-              </svg>
-              <span className="material-symbols-outlined text-primary text-xl relative z-10" style={{ fontVariationSettings: "'FILL' 1" }}>
-                star
-              </span>
-            </div>
-
             <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2 font-semibold">Premium Monthly</h3>
             <div className="flex items-baseline gap-1 mt-3">
               <span className="font-headline-md text-headline-md text-on-surface font-bold text-4xl">₹50</span>
               <span className="font-body-md text-body-md text-on-surface-variant/70">/month</span>
             </div>
             <p className="font-body-md text-body-md text-on-surface-variant/80 mt-4 min-h-[48px]">
-              The complete suite for established professionals, billed monthly.
+              Access standard casting resources and asset uploads, billed monthly.
             </p>
           </div>
 
@@ -75,7 +80,7 @@ export default function PremiumMembershipPage() {
           </ul>
 
           <Link
-            href="/checkout?tier=premium_monthly"
+            href={`/checkout?tier=premium_monthly${returnToSuffix}`}
             className="w-full py-3.5 px-6 rounded-lg border border-primary/40 text-primary font-button-text text-button-text font-semibold hover:bg-primary/10 hover:border-primary transition-all duration-300 flex items-center justify-center text-center shadow-sm"
           >
             Subscribe Monthly
@@ -126,7 +131,7 @@ export default function PremiumMembershipPage() {
           </ul>
 
           <Link
-            href="/checkout?tier=premium_yearly"
+            href={`/checkout?tier=premium_yearly${returnToSuffix}`}
             className="w-full py-3.5 px-6 rounded-lg bg-gradient-to-r from-[#e9c349] to-[#ffe088] text-[#0F1115] font-button-text text-button-text font-bold hover:brightness-110 hover:shadow-[0_0_20px_rgba(242,202,80,0.3)] transition-all duration-300 active:scale-98 flex items-center justify-center text-center relative z-10 shadow-lg"
           >
             Subscribe Yearly

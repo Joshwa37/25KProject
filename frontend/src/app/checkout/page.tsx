@@ -19,6 +19,8 @@ export default function CheckoutPage() {
   const [step, setStep] = useState<Step>(1);
   const [user, setUser] = useState<any>(null);
 
+  const [returnUrl, setReturnUrl] = useState("/campaigns/1");
+
   useEffect(() => {
     // Get current session
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -35,6 +37,11 @@ export default function CheckoutPage() {
       } else if (tierParam === "premium_yearly") {
         setAmount(600);
         setTierName("Premium Yearly");
+      }
+
+      const returnParam = params.get("returnTo");
+      if (returnParam) {
+        setReturnUrl(returnParam);
       }
     }
 
@@ -387,7 +394,7 @@ export default function CheckoutPage() {
               </div>
             </div>
             <Link
-              href="/campaigns/1"
+              href={returnUrl}
               className="border border-white/20 text-on-surface font-button-text text-button-text px-8 py-3 rounded hover:bg-white/5 transition-colors duration-200"
             >
               Return to Project
