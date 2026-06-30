@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 interface SideNavBarProps {
   isOpen: boolean;
   onClose: () => void;
+  isProfileSetupRequired?: boolean;
 }
 
-export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
+export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = false }: SideNavBarProps) {
   const pathname = usePathname();
 
   // Determine which dashboard is active to make the link context-aware
@@ -52,6 +53,27 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
       <div className="flex-1 flex flex-col gap-1">
         {sidebarLinks.map((link) => {
           const isActive = pathname === link.href;
+          
+          if (isProfileSetupRequired) {
+            return (
+              <div
+                key={link.name}
+                className="flex items-center gap-3 px-4 py-3 rounded-lg border border-transparent text-on-surface-variant/35 cursor-not-allowed select-none relative group"
+              >
+                <span className="material-symbols-outlined text-[20px] text-on-surface-variant/35">
+                  {link.icon}
+                </span>
+                <span className="font-button-text text-button-text flex-1">{link.name}</span>
+                <span className="material-symbols-outlined text-[16px] text-on-surface-variant/30">lock</span>
+                
+                {/* Tooltip */}
+                <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#1C1F26] border border-white/10 text-[11px] text-primary rounded shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50 font-medium">
+                  Setup profile to unlock
+                </div>
+              </div>
+            );
+          }
+
           return (
             <Link
               key={link.name}
@@ -77,15 +99,31 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
       </div>
 
       {/* CTA */}
-      <Link
-        href="/creator/portfolio"
-        className="mt-4 mb-4 border border-primary/50 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2"
-      >
-        <span className="material-symbols-outlined text-primary" style={{ fontSize: "18px" }}>
-          folder_open
-        </span>
-        Actor Workspace
-      </Link>
+      {isProfileSetupRequired ? (
+        <div
+          className="mt-4 mb-4 border border-white/5 bg-white/[0.02] text-on-surface-variant/35 font-button-text text-button-text py-3 px-4 rounded-lg cursor-not-allowed flex items-center justify-center gap-2 select-none relative group"
+        >
+          <span className="material-symbols-outlined text-on-surface-variant/30 text-[18px]">
+            lock
+          </span>
+          Actor Workspace
+          
+          {/* Tooltip */}
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-2.5 py-1.5 bg-[#1C1F26] border border-white/10 text-[11px] text-primary rounded shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50 font-medium">
+            Setup profile to unlock
+          </div>
+        </div>
+      ) : (
+        <Link
+          href="/creator/portfolio"
+          className="mt-4 mb-4 border border-primary/50 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2"
+        >
+          <span className="material-symbols-outlined text-primary" style={{ fontSize: "18px" }}>
+            folder_open
+          </span>
+          Actor Workspace
+        </Link>
+      )}
 
       {/* Footer Links */}
       <div className="mt-auto flex flex-col gap-1 border-t border-white/5 pt-4">
@@ -96,13 +134,17 @@ export default function SideNavBar({ isOpen, onClose }: SideNavBarProps) {
           <span className="material-symbols-outlined">help_center</span>
           <span className="font-button-text text-button-text">Support</span>
         </Link>
-        <Link
-          href="/"
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+        <button
+          onClick={async () => {
+            const { supabase } = await import("@/lib/supabaseClient");
+            await supabase.auth.signOut();
+            window.location.href = "/";
+          }}
+          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer w-full text-left"
         >
           <span className="material-symbols-outlined">logout</span>
           <span className="font-button-text text-button-text">Logout</span>
-        </Link>
+        </button>
       </div>
     </nav>
   );

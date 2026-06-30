@@ -1,7 +1,9 @@
 "use client";
 
 import SideNavBar from "@/components/SideNavBar";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function DashboardLayout({
   children,
@@ -9,6 +11,78 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [isProfileSetupRequired, setIsProfileSetupRequired] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkProfile() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          router.push("/login?redirectTo=" + encodeURIComponent(pathname));
+          return;
+        }
+
+        const { data: profileData } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .maybeSingle();
+
+        if (active) {
+          const required = !profileData || profileData.role === "user";
+          setIsProfileSetupRequired(required);
+          setLoading(false);
+
+          // Force redirect to creator onboarding page if profile is not set up
+          if (required && pathname !== "/creator") {
+            router.push("/creator");
+          }
+        }
+      } catch (err) {
+        console.error("Error checking profile in layout:", err);
+        if (active) setLoading(false);
+      }
+    }
+
+    checkProfile();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+      checkProfile();
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [pathname, router]);
+
+  if (loading) {
+    return (
+      <div className="bg-surface-container-lowest text-on-surface antialiased h-screen w-full flex flex-col items-center justify-center relative z-10">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
+        <p className="font-body-md text-on-surface-variant">Loading workspace...</p>
+      </div>
+    );
+  }
+
+  // Prevent flash of protected page content while redirecting
+  if (isProfileSetupRequired && pathname !== "/creator") {
+    return (
+      <div className="bg-surface-container-lowest text-on-surface antialiased h-screen w-full flex flex-col items-center justify-center relative z-10">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
+        <p className="font-body-md text-on-surface-variant">Redirecting to profile setup...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface-container-lowest text-on-surface font-body-md text-body-md antialiased h-screen w-full flex overflow-hidden selection:bg-primary/30 selection:text-primary flex-col md:flex-row">
@@ -38,7 +112,11 @@ export default function DashboardLayout({
       )}
 
       {/* Side Navigation Bar */}
-      <SideNavBar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <SideNavBar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        isProfileSetupRequired={isProfileSetupRequired}
+      />
 
       {/* Main Content Pane */}
       <main className="flex-1 overflow-y-auto h-full z-10 relative scroll-smooth md:ml-64 w-full">
@@ -49,3 +127,4 @@ export default function DashboardLayout({
     </div>
   );
 }
+
