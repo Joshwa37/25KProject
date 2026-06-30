@@ -75,7 +75,7 @@ export default function PremiumMembershipPage() {
           </ul>
 
           <Link
-            href="/checkout"
+            href="/checkout?tier=premium_monthly"
             className="w-full py-3.5 px-6 rounded-lg border border-primary/40 text-primary font-button-text text-button-text font-semibold hover:bg-primary/10 hover:border-primary transition-all duration-300 flex items-center justify-center text-center shadow-sm"
           >
             Subscribe Monthly
@@ -126,7 +126,7 @@ export default function PremiumMembershipPage() {
           </ul>
 
           <Link
-            href="/checkout"
+            href="/checkout?tier=premium_yearly"
             className="w-full py-3.5 px-6 rounded-lg bg-gradient-to-r from-[#e9c349] to-[#ffe088] text-[#0F1115] font-button-text text-button-text font-bold hover:brightness-110 hover:shadow-[0_0_20px_rgba(242,202,80,0.3)] transition-all duration-300 active:scale-98 flex items-center justify-center text-center relative z-10 shadow-lg"
           >
             Subscribe Yearly

@@ -9,6 +9,7 @@ CREATE TABLE public.profiles (
   role TEXT NOT NULL, -- e.g., actor, director, editor, cinematographer, music, writer, producer, vfx, crew
   bio TEXT,           -- Added for detailed creator profiles
   project_name TEXT,  -- Added for creator projects
+  is_subscribed BOOLEAN DEFAULT false NOT NULL, -- Subscription status
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
@@ -44,3 +45,54 @@ ALTER TABLE public.whatsapp_otps ENABLE ROW LEVEL SECURITY;
 
 -- Index for phone queries
 CREATE INDEX whatsapp_otps_phone_idx ON public.whatsapp_otps (phone);
+
+-- 3. Actor Profiles Table
+CREATE TABLE public.actor_profiles (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE UNIQUE NOT NULL,
+  
+  -- Basic Info
+  name TEXT NOT NULL,
+  photo_url TEXT,
+  dob DATE,
+  gender TEXT,
+  location TEXT,
+  email TEXT,
+  
+  -- Professional Info
+  experience_years INT DEFAULT 0,
+  actor_type TEXT, -- e.g., Film / TV / Web
+  skills TEXT[],    -- acting styles
+  languages TEXT[],
+  availability_status TEXT,
+  
+  -- Portfolio (Paid Subscription feature)
+  photos TEXT[], -- multiple image URLs
+  showreel_url TEXT,
+  previous_work_links TEXT[],
+  
+  -- Physical Attributes
+  height TEXT,
+  weight TEXT,
+  skin_tone TEXT,
+  
+  -- Socials & Achievements
+  social_links JSONB DEFAULT '{}'::jsonb,
+  awards TEXT[],
+  
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Enable RLS for Actor Profiles
+ALTER TABLE public.actor_profiles ENABLE ROW LEVEL SECURITY;
+
+-- Policies for Actor Profiles
+CREATE POLICY "Actor profiles are viewable by everyone." ON public.actor_profiles
+  FOR SELECT USING (true);
+  
+CREATE POLICY "Users can insert their own actor profile." ON public.actor_profiles
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+  
+CREATE POLICY "Users can update their own actor profile." ON public.actor_profiles
+  FOR UPDATE USING (auth.uid() = user_id);
+

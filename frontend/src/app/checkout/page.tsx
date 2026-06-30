@@ -25,6 +25,19 @@ export default function CheckoutPage() {
       setUser(session?.user ?? null);
     });
 
+    // Read tier from query parameters
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tierParam = params.get("tier");
+      if (tierParam === "premium_monthly") {
+        setAmount(50);
+        setTierName("Premium Monthly");
+      } else if (tierParam === "premium_yearly") {
+        setAmount(600);
+        setTierName("Premium Yearly");
+      }
+    }
+
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
@@ -80,8 +93,19 @@ export default function CheckoutPage() {
     setTierName("Custom Pledge");
   };
 
-  const handlePaymentSubmit = (e: React.FormEvent) => {
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (user && (tierName === "Premium Monthly" || tierName === "Premium Yearly")) {
+      try {
+        const { error } = await supabase
+          .from("profiles")
+          .update({ is_subscribed: true })
+          .eq("id", user.id);
+        if (error) throw error;
+      } catch (err) {
+        console.error("Error updating subscription status:", err);
+      }
+    }
     setStep(3);
   };
 
