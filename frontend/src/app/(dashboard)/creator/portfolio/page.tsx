@@ -278,12 +278,30 @@ export default function PortfolioPage() {
     }
     const files = e.target.files;
     if (files) {
+      setError("");
+      setSuccess("");
       const urls: string[] = [];
       for (let i = 0; i < files.length; i++) {
         const url = await handleFileUpload(files[i], "portfolio");
         if (url) urls.push(url);
       }
-      setActorPhotos(prev => [...prev, ...urls]);
+      const updatedPhotos = [...actorPhotos, ...urls];
+      setActorPhotos(updatedPhotos);
+
+      try {
+        const { error: dbErr } = await supabase
+          .from("actor_profiles")
+          .upsert({
+            user_id: user.id,
+            name: fullName || profile?.full_name || "Actor Profile",
+            photos: updatedPhotos
+          }, { onConflict: "user_id" });
+        if (dbErr) throw dbErr;
+        setSuccess("Portfolio photos updated successfully!");
+        await fetchProfileData(user.id);
+      } catch (err: any) {
+        setError(err.message || "Failed to update portfolio gallery.");
+      }
     }
   };
 
@@ -524,29 +542,13 @@ export default function PortfolioPage() {
     );
   }
 
-  // Load photos or fall back to mock photos
-  const hasUploadedPhotos = isSubscribed && actorPhotos && actorPhotos.length > 0;
-  const galleryItems = hasUploadedPhotos
-    ? actorPhotos.map((url, i) => ({
-        title: `Portfolio Still #${i + 1}`,
-        role: actorProfile?.actor_type || "Actor / Actress",
-        status: "Public",
-        image: url,
-      }))
-    : [
-        {
-          title: "Neon Reverie - Ext. Night",
-          role: "Color Grade / DP",
-          status: "Public",
-          image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCjKL5qttj9TzbjO37PUYp75kC4XoUleZguzlmGqNVOP8x9Ela9oeXgdbZrqmB8Rec9fiw4Qwpl5Q1XZsvcDLMWUFjfGcPNzd1FnZrVi2vEieIHkFdLboVovdYwLSzjIOmhoVFkH064YUYJjfm3lDCKgGxBJ-AAIZFgetfKJ53nyWlNSfdDfg_EjDT-CVPhQJ_77JJ2qGpo2mUCyyo6zyMhlcjgB_YM7k8XA0AVxvIikyVm2OIfv3jdR7B066oy9gZDNz4pYSqxM2sp",
-        },
-        {
-          title: "The Concrete Echo",
-          role: "Director",
-          status: "Public",
-          image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDo6DvHQIuE7l0YM9c0-mlyiM-hueWLOYzRpTzoiVYpdtT0GQ1JoJ6VcrvWm5zLKSO7F6wJa8RbbmExkd3J5jsQJVxAsidObq3VnbhZelGWrAGEaApFi07r223_pAyLWswKca2rXY7ukJZ0l6k0-cWqu6g5vsisIqOPAMCAyU-iMKf-lWQxgNQ-Lbrah39mumthH5jJi4IW8EGcww-h62UKhjhCn7frlGWEno5EWey9dr-yOdeWTR5NXMFvDsvdadZKy47WgvU29OpV",
-        },
-      ];
+  // Load photos (only render user-uploaded stills)
+  const galleryItems = (actorPhotos || []).map((url, i) => ({
+    title: `Portfolio Still #${i + 1}`,
+    role: actorProfile?.actor_type || "Actor / Actress",
+    status: "Public",
+    image: url,
+  }));
 
   return (
     <div className="space-y-8 pb-16 text-left">
@@ -827,135 +829,65 @@ export default function PortfolioPage() {
             )}
           </section>
 
-          {/* BLOCK 7: Project Deployment Preview (Vercel-Style) */}
+          {/* BLOCK 7: Project Website Link (LinkedIn Style Attachment Card) */}
           <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
             <button
               onClick={() => handleOpenGatedModal("deployment")}
               className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-[#1C1F26] border border-white/10 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer z-10"
             >
               <span className="material-symbols-outlined text-[14px]">edit</span>
-              Edit Deployment
+              Edit Link
             </button>
 
             <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[20px]">cloud_sync</span>
-              Deployment Details
+              <span className="material-symbols-outlined text-primary text-[20px]">link</span>
+              Portfolio Project Link
             </h4>
 
-            {/* Vercel Style Main Box */}
-            <div className="bg-[#0c0e12]/90 border border-white/5 rounded-lg p-6 flex flex-col xl:flex-row gap-6 items-stretch shadow-2xl relative overflow-hidden">
-              
-              {/* Left Side: Mock Browser Web Preview */}
-              <div className="flex-1 min-w-[280px] bg-[#181a1f] border border-white/10 rounded-lg overflow-hidden flex flex-col h-[280px]">
-                {/* Browser Titlebar */}
-                <div className="bg-surface-container/60 border-b border-white/5 px-3 py-2 flex items-center gap-1.5 shrink-0">
-                  <div className="w-2.5 h-2.5 rounded-full bg-error/40"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-warning/40"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-success/40"></div>
-                  <div className="ml-3 bg-white/5 rounded px-3 py-0.5 text-[9px] text-on-surface-variant/80 truncate max-w-[150px] font-label-caps">
-                    {deploymentName || "Arishu Creators Hub"}
-                  </div>
-                </div>
-                {/* Browser Viewport Frame */}
-                <div className="flex-grow w-full relative bg-white/[0.01]">
-                  {deploymentUrl ? (
+            {deploymentUrl ? (
+              <a
+                href={deploymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block bg-[#0c0e12] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
+              >
+                <div className="flex flex-col md:flex-row items-stretch">
+                  {/* Left Side: Thumbnail Preview or Link Icon */}
+                  <div className="w-full md:w-48 bg-[#181a1f] border-b md:border-b-0 md:border-r border-white/5 relative aspect-video md:aspect-auto flex items-center justify-center shrink-0 overflow-hidden">
                     <iframe
                       src={deploymentUrl}
-                      className="w-full h-full border-0 pointer-events-none scale-90 origin-top"
+                      className="w-full h-full border-0 pointer-events-none scale-75 origin-center opacity-60 group-hover:opacity-85 transition-opacity min-h-[120px]"
                       title="Web preview"
+                      loading="lazy"
                     />
-                  ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-on-surface-variant/50">
-                      <span className="material-symbols-outlined text-3xl text-primary/40 mb-2">web</span>
-                      <p className="text-xs font-bold text-on-surface">No Preview Available</p>
-                      <p className="text-[10px] text-on-surface-variant mt-1">Provide a deployment URL to show web preview</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Right Side: Deployment Data Fields */}
-              <div className="flex-1 flex flex-col justify-between py-1 text-sm space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Created</span>
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-[9px] font-bold text-primary font-label-caps uppercase">
-                        {(fullName || "U").substring(0, 2)}
-                      </div>
-                      <span className="font-semibold text-on-surface text-xs">{fullName || "Joshwa37"}</span>
-                      <span className="text-on-surface-variant text-[10px]">Jun 30</span>
-                    </div>
+                    <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
                   </div>
 
-                  <div>
-                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Status</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse"></span>
-                      <span className="font-semibold text-on-surface text-xs">Ready</span>
-                      <span className="text-on-surface-variant text-[10px]">Stale</span>
+                  {/* Right Side: Metadata Description */}
+                  <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
+                    <div>
+                      <h5 className="font-semibold text-on-surface group-hover:text-primary transition-colors text-sm mb-1 line-clamp-1">
+                        {deploymentName || "My Project Live Site"}
+                      </h5>
+                      <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                        Explore the interactive casting portfolio and creative works. Click to open the live deployed site in a new browser window.
+                      </p>
                     </div>
-                  </div>
 
-                  <div className="md:col-span-2">
-                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Domains</span>
-                    {deploymentUrl ? (
-                      <a
-                        href={deploymentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline font-mono text-xs flex items-center gap-1 truncate"
-                      >
-                        <span className="material-symbols-outlined text-xs">link</span>
-                        {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
-                      </a>
-                    ) : (
-                      <span className="text-on-surface-variant/50 text-xs italic">No domains configured</span>
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <span className="text-[10px] font-label-caps text-on-surface-variant uppercase block mb-1">Source</span>
-                    <div className="flex items-center gap-1 text-xs">
-                      <span className="material-symbols-outlined text-xs text-on-surface-variant">schema</span>
-                      <span className="font-mono text-on-surface text-xs">master</span>
-                      <span className="text-on-surface-variant/50 text-[10px] ml-2 truncate">
-                        - 43059bb Deployment preview is created
-                      </span>
+                    <div className="flex items-center gap-1.5 text-xs text-primary font-mono truncate">
+                      <span className="material-symbols-outlined text-xs">link</span>
+                      {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
                     </div>
                   </div>
                 </div>
+              </a>
+            ) : (
+              <div className="bg-[#0c0e12]/40 border border-white/5 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center">
+                <span className="material-symbols-outlined text-3xl text-on-surface-variant/40 mb-2">add_link</span>
+                <p className="text-xs font-bold text-on-surface">No Portfolio Link Attached</p>
+                <p className="text-[10px] text-on-surface-variant mt-1">Add your live portfolio or website link to display a preview card</p>
               </div>
-            </div>
-
-            {/* Accordion headers matching Vercel UI layout */}
-            <div className="mt-4 space-y-2.5">
-              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
-                <span className="font-semibold text-on-surface flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">tune</span>
-                  Deployment Settings
-                </span>
-                <span className="bg-primary/10 text-primary border border-primary/20 text-[9px] px-2 py-0.5 rounded-full font-label-caps font-bold">
-                  4 Recommendations
-                </span>
-              </div>
-              
-              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
-                <span className="font-semibold text-on-surface flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">terminal</span>
-                  Build Logs
-                </span>
-                <span className="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span>
-              </div>
-
-              <div className="flex justify-between items-center bg-[#0c0e12]/40 hover:bg-[#0c0e12]/60 border border-white/5 px-4 py-3 rounded-lg text-xs cursor-pointer transition-colors">
-                <span className="font-semibold text-on-surface flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">segment</span>
-                  Deployment Summary
-                </span>
-                <span className="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span>
-              </div>
-            </div>
+            )}
           </section>
 
         </div>

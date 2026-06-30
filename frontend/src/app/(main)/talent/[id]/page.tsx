@@ -392,52 +392,50 @@ export default function TalentProfilePage() {
               </div>
             )}
 
-            {/* Vercel-style deployment details preview */}
+            {/* Project Website Link (LinkedIn Style Attachment Card) */}
             {deploymentUrl && (
               <div className="glass-panel p-6 rounded-lg">
                 <div className="flex items-center gap-2 border-b border-white/5 pb-4 mb-6">
-                  <span className="material-symbols-outlined text-primary">cloud_sync</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Live Project Deployment</h2>
+                  <span className="material-symbols-outlined text-primary text-[20px]">link</span>
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Portfolio Project Link</h2>
                 </div>
 
-                <div className="bg-[#0c0e12]/90 border border-white/5 rounded-lg p-6 flex flex-col md:flex-row gap-6 items-stretch shadow-2xl relative overflow-hidden">
-                  <div className="flex-1 bg-[#181a1f] border border-white/10 rounded-lg overflow-hidden flex flex-col h-[220px]">
-                    <div className="bg-surface-container/60 border-b border-white/5 px-3 py-2 flex items-center gap-1.5 shrink-0">
-                      <div className="w-2.5 h-2.5 rounded-full bg-error/40"></div>
-                      <div className="w-2.5 h-2.5 rounded-full bg-warning/40"></div>
-                      <div className="w-2.5 h-2.5 rounded-full bg-success/40"></div>
-                      <span className="ml-2 text-[9px] font-label-caps text-on-surface-variant truncate max-w-[150px]">
-                        {deploymentName || "Web Live Preview"}
-                      </span>
+                <a
+                  href={deploymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block bg-[#0c0e12] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
+                >
+                  <div className="flex flex-col md:flex-row items-stretch">
+                    {/* Left Side: Thumbnail Preview or Link Icon */}
+                    <div className="w-full md:w-48 bg-[#181a1f] border-b md:border-b-0 md:border-r border-white/5 relative aspect-video md:aspect-auto flex items-center justify-center shrink-0 overflow-hidden">
+                      <iframe
+                        src={deploymentUrl}
+                        className="w-full h-full border-0 pointer-events-none scale-75 origin-center opacity-60 group-hover:opacity-85 transition-opacity min-h-[120px]"
+                        title="Web preview"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
                     </div>
-                    <div className="flex-grow w-full relative">
-                      <iframe src={deploymentUrl} className="w-full h-full border-0 pointer-events-none scale-90 origin-top" title="Live Preview" />
-                    </div>
-                  </div>
 
-                  <div className="flex-1 flex flex-col justify-center space-y-4 py-1 text-sm">
-                    <div>
-                      <span className="text-[10px] font-label-caps text-on-surface-variant block mb-1">Status</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse"></span>
-                        <span className="font-semibold text-on-surface text-xs">Active & Deployed</span>
+                    {/* Right Side: Metadata Description */}
+                    <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
+                      <div>
+                        <h5 className="font-semibold text-on-surface group-hover:text-primary transition-colors text-sm mb-1 line-clamp-1">
+                          {deploymentName || "My Project Live Site"}
+                        </h5>
+                        <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                          Explore the interactive casting portfolio and creative works. Click to open the live deployed site in a new browser window.
+                        </p>
                       </div>
-                    </div>
 
-                    <div>
-                      <span className="text-[10px] font-label-caps text-on-surface-variant block mb-1">Web Domains</span>
-                      <a
-                        href={deploymentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline font-mono text-xs flex items-center gap-1 truncate"
-                      >
+                      <div className="flex items-center gap-1.5 text-xs text-primary font-mono truncate">
                         <span className="material-symbols-outlined text-xs">link</span>
                         {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
-                      </a>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </a>
               </div>
             )}
 
