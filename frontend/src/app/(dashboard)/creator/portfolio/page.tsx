@@ -305,7 +305,9 @@ export default function PortfolioPage() {
     setSaving(true);
 
     try {
-      // 1. Validation checks
+      let actorPayload: any = { user_id: user.id };
+
+      // 1. Validation and Payload construction per modal
       if (activeModal === "header") {
         if (!fullName.trim()) throw new Error("Full Name is required.");
         if (!actorDob) throw new Error("Date of Birth is required.");
@@ -313,65 +315,93 @@ export default function PortfolioPage() {
         if (!actorEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actorEmail)) {
           throw new Error("A valid contact email is required.");
         }
+
+        const gender = genderSelected === "specify" ? customGender.trim() : genderSelected;
+
+        // Profiles update
+        const { error: profileUpdateError } = await supabase
+          .from("profiles")
+          .update({
+            full_name: fullName.trim(),
+            bio: bio.trim(),
+          })
+          .eq("id", user.id);
+
+        if (profileUpdateError) throw profileUpdateError;
+
+        actorPayload = {
+          ...actorPayload,
+          name: fullName.trim(),
+          dob: actorDob,
+          age: actorAge,
+          gender: gender || null,
+          location: actorLocation.trim(),
+          email: actorEmail.trim().toLowerCase()
+        };
       }
 
-      if (activeModal === "skills") {
+      else if (activeModal === "skills") {
         if (selectedSkills.length === 0) throw new Error("Please select or add at least one specialized skill.");
         if (selectedLanguages.length === 0) throw new Error("Please select or add at least one language.");
+
+        actorPayload = {
+          ...actorPayload,
+          skills: selectedSkills,
+          languages: selectedLanguages,
+          experience_years: parseInt(actorExperience) || 0,
+          actor_type: actorType,
+          availability_status: availabilityStatus
+        };
       }
 
-      if (activeModal === "physical") {
+      else if (activeModal === "physical") {
         if (!actorHeight.trim() || isNaN(Number(actorHeight))) {
           throw new Error("Height must be a valid number in cm.");
         }
         if (!actorWeight.trim()) throw new Error("Weight is required.");
+
+        const skinTone = skinToneSelected === "specify" ? customSkinTone.trim() : skinToneSelected;
+
+        actorPayload = {
+          ...actorPayload,
+          height: actorHeight.trim(),
+          weight: actorWeight.trim(),
+          skin_tone: skinTone || null
+        };
       }
 
-      // Prepare save values
-      const gender = genderSelected === "specify" ? customGender.trim() : genderSelected;
-      const skinTone = skinToneSelected === "specify" ? customSkinTone.trim() : skinToneSelected;
-
-      // 2. Profiles Save
-      const { error: profileUpdateError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: fullName.trim(),
-          bio: bio.trim(),
-        })
-        .eq("id", user.id);
-
-      if (profileUpdateError) throw profileUpdateError;
-
-      // 3. Actor Profiles Save
-      const { error: actorUpsertError } = await supabase
-        .from("actor_profiles")
-        .upsert({
-          user_id: user.id,
-          name: fullName.trim(),
+      else if (activeModal === "media") {
+        actorPayload = {
+          ...actorPayload,
           photo_url: actorPhotoUrl || null,
-          dob: actorDob || null,
-          age: actorAge,
-          gender: gender || null,
-          location: actorLocation.trim() || null,
-          email: actorEmail.trim().toLowerCase() || null,
-          experience_years: parseInt(actorExperience) || 0,
-          actor_type: actorType,
-          skills: selectedSkills,
-          languages: selectedLanguages,
-          availability_status: availabilityStatus,
           photos: actorPhotos,
-          showreel_url: showreelUrl || null,
-          previous_work_links: previousWorkLinks,
-          height: actorHeight.trim() || null,
-          weight: actorWeight.trim() || null,
-          skin_tone: skinTone || null,
+          showreel_url: showreelUrl || null
+        };
+      }
+
+      else if (activeModal === "work") {
+        actorPayload = {
+          ...actorPayload,
+          previous_work_links: previousWorkLinks
+        };
+      }
+
+      else if (activeModal === "socials") {
+        actorPayload = {
+          ...actorPayload,
           social_links: {
             instagram: instagramLink.trim(),
             twitter: twitterLink.trim(),
             imdb: imdbLink.trim(),
           },
-          awards: actorAwards,
-        }, { onConflict: "user_id" });
+          awards: actorAwards
+        };
+      }
+
+      // Upsert only the modified fields into actor_profiles
+      const { error: actorUpsertError } = await supabase
+        .from("actor_profiles")
+        .upsert(actorPayload, { onConflict: "user_id" });
 
       if (actorUpsertError) throw actorUpsertError;
 
