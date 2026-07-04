@@ -150,18 +150,18 @@ app.post("/api/auth/send-otp", async (req, res) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
 
-    // 2. Insert OTP into Supabase table
+    // 2. Upsert OTP into Supabase (replaces existing row for this phone — one row per number)
     const { error: dbError } = await supabaseAdmin
       .from("whatsapp_otps")
-      .insert({
+      .upsert({
         phone: cleanPhone,
         code: code,
         expires_at: expiresAt,
         verified: false
-      });
+      }, { onConflict: "phone" });
 
     if (dbError) {
-      console.error("Database insert error:", dbError);
+      console.error("Database upsert error:", dbError);
       return res.status(500).json({ error: "Failed to generate OTP record." });
     }
 
@@ -217,7 +217,6 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       .eq("code", otp)
       .eq("verified", false)
       .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
       .limit(1);
 
     if (otpError) {
@@ -231,11 +230,11 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
     const matchedOtp = otpData[0];
 
-    // Mark OTP as verified
+    // Mark OTP as verified (using phone as the unique key)
     await supabaseAdmin
       .from("whatsapp_otps")
       .update({ verified: true })
-      .eq("id", matchedOtp.id);
+      .eq("phone", cleanPhone);
 
     // 2. Determine if user exists in profiles
     const { data: profile, error: profileCheckError } = await supabaseAdmin

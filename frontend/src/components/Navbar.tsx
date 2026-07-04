@@ -122,20 +122,12 @@ export default function Navbar() {
               </Link>
             </div>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="text-on-surface-variant hover:text-primary transition-colors font-button-text text-button-text px-4 py-2"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/login"
-                className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-6 py-2.5 rounded"
-              >
-                Login / Sign Up
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-6 py-2.5 rounded"
+            >
+              Login / Sign Up
+            </Link>
           )}
         </div>
  
@@ -182,22 +174,13 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <>
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="text-on-surface-variant hover:text-primary text-body-lg font-body-lg"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text text-button-text py-3 rounded"
-              >
-                Login / Sign Up
-              </Link>
-            </>
+            <Link
+              href="/login"
+              onClick={() => setMobileOpen(false)}
+              className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text text-button-text py-3 rounded"
+            >
+              Login / Sign Up
+            </Link>
           )}
         </div>
       )}
