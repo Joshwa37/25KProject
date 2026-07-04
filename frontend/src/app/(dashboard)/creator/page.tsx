@@ -22,36 +22,7 @@ export default function CreatorDashboardPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const transactions = [
-    {
-      name: "Elias Vance",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuGXXL1lcOt8dmfSVSKrjWV65zosC_DZw84-HdO5-BWLEx2HrLiktMPCv0m75F1euvaAyDC6RxGs9P-zJWYR-P64VfuTVpR6PAa6T3aMMRQcyyxzfeqR64SiJEKbJvyh1HP-cmnqjoFE2-wMrIWTOU2S8iL26yhPict3D5c3_ySiyWmYCAO_3fGYzfgClbJKHOEB0zwbXHAM0m3R969dGO295WLkD-S8BbJ6N2pN0QtZgQ-LcN4-JlT5APBPzATJKEGKIlyRcX3pm0",
-      amount: "$0",
-      tier: "Executive Producer",
-      date: "Oct 30, 2026",
-    },
-    {
-      name: "Sarah Jenkins",
-      avatar: null,
-      amount: "$0",
-      tier: "Highest. Premiere",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Marcus Thorne",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAuNIR-CBQlRFAXF2a46mF4LkJearHqJ7aZ4PW3P6BUdx_tqESyFYHjPB1KdCAfhsdP13yLoG7VH_JRvXg1cXyRdS7qS9C6K2Wtz3_US76WsewUoC9_o74HCp7JU5QE2OUgM_MtqmHEfWPZXEaZyT0szupEJ--E3ELUeoMXdUI6W97kqfMWAsz5IuZ5KBm8Tx3jCRHIvfGwWZ5inPOhYWCVsNdvNox8kxfwtilE1rPFSClvn5gs_1O6d8DLp5J3wQMDOPGVv4vJCh36",
-      amount: "$0",
-      tier: "Set Visit",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Anonymous",
-      avatar: null,
-      amount: "$0",
-      tier: "Angel. Investor",
-      date: "Oct 28, 2026",
-    },
-  ];
+
 
   const roles = [
     { label: "Actor / Actress", value: "actor" },
@@ -150,23 +121,39 @@ export default function CreatorDashboardPage() {
 
       if (updateError) throw updateError;
 
-      // 2. If it is an actor profile, initialize a blank record in actor_profiles table
+      // 2. If it is an actor profile, initialize a blank record ONLY if none exists
       if (isActor) {
-        const { error: actorError } = await supabase
+        // First check if actor profile already exists
+        const { data: existingActor } = await supabase
           .from("actor_profiles")
-          .upsert({
-            user_id: user.id,
-            name: fullName.trim(),
-            experience_years: 0,
-            skills: [],
-            languages: [],
-            photos: [],
-            previous_work_links: [],
-            social_links: {},
-            awards: []
-          }, { onConflict: "user_id" });
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
 
-        if (actorError) throw actorError;
+        // Only insert a blank record if none exists — never wipe existing data
+        if (!existingActor) {
+          const { error: actorError } = await supabase
+            .from("actor_profiles")
+            .insert({
+              user_id: user.id,
+              name: fullName.trim(),
+              experience_years: 0,
+              skills: [],
+              languages: [],
+              photos: [],
+              previous_work_links: [],
+              social_links: {},
+              awards: []
+            });
+
+          if (actorError) throw actorError;
+        } else {
+          // Just update the name in case they changed it
+          await supabase
+            .from("actor_profiles")
+            .update({ name: fullName.trim() })
+            .eq("user_id", user.id);
+        }
       }
 
       setSuccess("Creator profile initialized successfully!");

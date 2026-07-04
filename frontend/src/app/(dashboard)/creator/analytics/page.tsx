@@ -53,34 +53,10 @@ export default function CreatorAnalyticsPage() {
       if (profileErr) throw profileErr;
       setProfile(profileData);
 
-      // 2. Fetch all profiles with is_subscribed = true to show as paying supporters
-      const { data: subscribers, error: subsErr } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, created_at")
-        .eq("is_subscribed", true)
-        .order("created_at", { ascending: false });
-
-      if (subsErr) throw subsErr;
-
-      const dbTx = (subscribers || []).map((sub: any) => {
-        const dateObj = new Date(sub.created_at);
-        const formattedDate = dateObj.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-
-        return {
-          name: sub.full_name || "Premium Member",
-          avatar: null,
-          amount: "₹50", // Standard Monthly tier
-          tier: "Premium Member",
-          date: formattedDate,
-        };
-      });
-
-      // Merge DB transactions with default transactions
-      setTransactions([...dbTx, ...defaultTransactions]);
+      // 2. Fetch real donations for this creator (when donations table is populated)
+      // For now, show only the mock placeholder data since real Stripe payments are not yet wired up.
+      // When donations table is ready: query donations WHERE creator_id = userId
+      setTransactions([...defaultTransactions]);
     } catch (err: any) {
       console.error("Error fetching analytics database data:", err.message);
     } finally {
@@ -132,11 +108,12 @@ export default function CreatorAnalyticsPage() {
           </h1>
         </div>
         <Link
-          href="/checkout"
+          href="/membership"
+          title="Payout requests will be available once your campaign reaches its funding goal."
           className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-          Request Payout
+          Manage Membership
         </Link>
       </header>
 
@@ -216,9 +193,9 @@ export default function CreatorAnalyticsPage() {
             </div>
             
             <div className="flex justify-between mt-3 pl-12 pr-4 font-label-caps text-[10px] text-on-surface-variant">
-              <span>Oct 1</span>
-              <span>Oct 15</span>
-              <span>Oct 30</span>
+              <span>{new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+              <span>{new Date(new Date().getFullYear(), new Date().getMonth(), 15).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+              <span>{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
             </div>
           </div>
         </div>

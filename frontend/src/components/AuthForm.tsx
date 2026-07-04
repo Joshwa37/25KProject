@@ -19,7 +19,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
-  const [selectedRole, setSelectedRole] = useState("user");
+  const [selectedRole, setSelectedRole] = useState("actor");
 
   // OTP Verification states
   const [otpStep, setOtpStep] = useState(false);
@@ -73,18 +73,27 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     const cleanEmail = (emailStr || "").trim().toLowerCase();
     const cleanRole = (role || "").trim().toLowerCase();
 
+    // Admin check
     if (cleanEmail === "admin@arishu.com" || cleanRole === "admin") {
       router.push("/admin");
-    } else if (
-      cleanEmail === "creator@arishu.com" || 
-      cleanEmail === "director@arishu.com" || 
-      cleanRole === "creator" || 
-      cleanRole === "director"
-    ) {
-      router.push("/creator");
-    } else {
-      router.push("/dashboard");
+      return;
     }
+
+    // All film industry roles go to Creator Hub
+    const creatorRoles = ["actor", "director", "producer", "editor", "cinematographer", "music", "writer", "vfx", "crew", "creator"];
+    if (creatorRoles.some(r => cleanRole === r || cleanRole.includes(r))) {
+      router.push("/creator");
+      return;
+    }
+
+    // Hardcoded test emails fallback
+    if (cleanEmail.includes("creator") || cleanEmail.includes("director") || cleanEmail.includes("actor")) {
+      router.push("/creator");
+      return;
+    }
+
+    // Default — normal user dashboard
+    router.push("/dashboard");
   };
 
   // Sign In submit handler (Strictly WhatsApp OTP)

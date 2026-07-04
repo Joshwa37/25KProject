@@ -74,14 +74,19 @@ export default function PortfolioPage() {
   const languagePresets = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German", "Mandarin", "Bengali"];
   const skillPresets = ["Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre", "Screen Acting", "Stunt Driving", "Dialect Mastery"];
 
-  // Auto-calculate age from DOB
+  // Auto-calculate age from DOB (accurate - considers month and day)
   const handleDobChange = (dob: string) => {
     setActorDob(dob);
     if (dob) {
-      const birthYear = new Date(dob).getFullYear();
-      const currentYear = new Date().getFullYear();
-      if (birthYear > 1900 && birthYear <= currentYear) {
-        setActorAge(currentYear - birthYear);
+      const birth = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const monthDiff = today.getMonth() - birth.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age -= 1; // Birthday hasn't occurred yet this year
+      }
+      if (birth.getFullYear() > 1900 && birth.getFullYear() <= today.getFullYear()) {
+        setActorAge(age);
       }
     }
   };
@@ -186,27 +191,30 @@ export default function PortfolioPage() {
   }, [router]);
 
   const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
+    // Determine the correct bucket based on the folder
+    const bucket = folder === "portfolio" ? "portfolio-images" : "actor-photo";
+
     try {
       const fileExt = file.name.split(".").pop();
       const fileName = customFileName 
         ? `${user.id}/${customFileName}.${fileExt}` 
-        : `${user.id}/${Math.random()}.${fileExt}`;
-      const filePath = `${folder}/${fileName}`;
+        : `${user.id}/${Date.now()}.${fileExt}`;
+      const filePath = fileName;
 
-      const { data, error: uploadErr } = await supabase.storage
-        .from("actor-photos")
+      const { error: uploadErr } = await supabase.storage
+        .from(bucket)
         .upload(filePath, file, { upsert: true });
 
       if (uploadErr) throw uploadErr;
 
       const { data: { publicUrl } } = supabase.storage
-        .from("actor-photos")
+        .from(bucket)
         .getPublicUrl(filePath);
 
       return publicUrl;
     } catch (err: any) {
       console.error("Storage upload failure:", err.message);
-      setError("Failed to upload image. Please verify you have created a public bucket named 'actor-photos' in your Supabase storage.");
+      setError(`Failed to upload image. Please verify the '${bucket}' bucket exists and is public in your Supabase storage.`);
       return null;
     }
   };
@@ -214,24 +222,27 @@ export default function PortfolioPage() {
   const deleteStorageFileByUrl = async (fileUrl: string) => {
     if (!fileUrl) return;
     try {
-      const marker = "/public/actor-photos/";
+      // Determine which bucket to delete from based on URL
+      const isPortfolio = fileUrl.includes("/portfolio-images/");
+      const bucket = isPortfolio ? "portfolio-images" : "actor-photo";
+      const marker = `/public/${bucket}/`;
       const idx = fileUrl.indexOf(marker);
       if (idx !== -1) {
         const filePath = decodeURIComponent(fileUrl.substring(idx + marker.length));
-        await supabase.storage.from("actor-photos").remove([filePath]);
+        await supabase.storage.from(bucket).remove([filePath]);
       }
     } catch (err) {
       console.error("Error removing storage file:", err);
     }
   };
 
-  const clearStorageFolder = async (folderPath: string) => {
+  const clearStorageFolder = async (folderPath: string, bucket: string = "actor-photo") => {
     try {
-      const { data, error } = await supabase.storage.from("actor-photos").list(folderPath);
+      const { data, error } = await supabase.storage.from(bucket).list(folderPath);
       if (error) throw error;
       if (data && data.length > 0) {
         const filesToRemove = data.map((file) => `${folderPath}/${file.name}`);
-        await supabase.storage.from("actor-photos").remove(filesToRemove);
+        await supabase.storage.from(bucket).remove(filesToRemove);
       }
     } catch (err) {
       console.error("Error clearing storage folder:", err);
@@ -312,13 +323,24 @@ export default function PortfolioPage() {
       router.push("/membership?returnTo=/creator/portfolio");
       return;
     }
+
+    if (actorPhotos.length >= 10) {
+      setError("Maximum 10 portfolio images allowed. Please remove an existing photo before uploading more.");
+      return;
+    }
+
     const files = e.target.files;
     if (files) {
-      setError("");
-      setSuccess("");
+      const remainingSlots = 10 - actorPhotos.length;
+      const filesToUpload = Array.from(files).slice(0, remainingSlots);
+
+      if (files.length > remainingSlots) {
+        setError(`Only ${remainingSlots} more photo(s) can be added (max 10 total). First ${remainingSlots} file(s) will be uploaded.`);
+      }
+
       const urls: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const url = await handleFileUpload(files[i], "portfolio");
+      for (const file of filesToUpload) {
+        const url = await handleFileUpload(file, "portfolio");
         if (url) urls.push(url);
       }
       const updatedPhotos = [...actorPhotos, ...urls];
