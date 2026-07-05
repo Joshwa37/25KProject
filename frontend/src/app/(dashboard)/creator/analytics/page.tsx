@@ -9,38 +9,6 @@ export default function CreatorAnalyticsPage() {
   const [profile, setProfile] = useState<any>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
 
-  // Default Mock Transactions to merge with DB
-  const defaultTransactions = [
-    {
-      name: "Elias Vance",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuGXXL1lcOt8dmfSVSKrjWV65zosC_DZw84-HdO5-BWLEx2HrLiktMPCv0m75F1euvaAyDC6RxGs9P-zJWYR-P64VfuTVpR6PAa6T3aMMRQcyyxzfeqR64SiJEKbJvyh1HP-cmnqjoFE2-wMrIWTOU2S8iL26yhPict3D5c3_ySiyWmYCAO_3fGYzfgClbJKHOEB0zwbXHAM0m3R969dGO295WLkD-S8BbJ6N2pN0QtZgQ-LcN4-JlT5APBPzATJKEGKIlyRcX3pm0",
-      amount: "₹1,500",
-      tier: "Executive Producer",
-      date: "Oct 30, 2026",
-    },
-    {
-      name: "Sarah Jenkins",
-      avatar: null,
-      amount: "₹50",
-      tier: "Premium Monthly",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Marcus Thorne",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAuNIR-CBQlRFAXF2a46mF4LkJearHqJ7aZ4PW3P6BUdx_tqESyFYHjPB1KdCAfhsdP13yLoG7VH_JRvXg1cXyRdS7qS9C6K2Wtz3_US76WsewUoC9_o74HCp7JU5QE2OUgM_MtqmHEfWPZXEaZyT0szupEJ--E3ELUeoMXdUI6W97kqfMWAsz5IuZ5KBm8Tx3jCRHIvfGwWZ5inPOhYWCVsNdvNox8kxfwtilE1rPFSClvn5gs_1O6d8DLp5J3wQMDOPGVv4vJCh36",
-      amount: "₹1,200",
-      tier: "Premium Yearly",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Anonymous Backer",
-      avatar: null,
-      amount: "₹500",
-      tier: "Associate Producer",
-      date: "Oct 28, 2026",
-    },
-  ];
-
   const fetchAnalyticsData = async (userId: string) => {
     try {
       // 1. Fetch current creator profile
@@ -53,12 +21,18 @@ export default function CreatorAnalyticsPage() {
       if (profileErr) throw profileErr;
       setProfile(profileData);
 
-      // 2. Fetch real donations for this creator (when donations table is populated)
-      // For now, show only the mock placeholder data since real Stripe payments are not yet wired up.
-      // When donations table is ready: query donations WHERE creator_id = userId
-      setTransactions([...defaultTransactions]);
+      // 2. Fetch real donations from DB (donations table)
+      const { data: donationsData } = await supabase
+        .from("donations")
+        .select("*")
+        .eq("creator_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      setTransactions(donationsData || []);
     } catch (err: any) {
-      console.error("Error fetching analytics database data:", err.message);
+      console.error("Error fetching analytics data:", err.message);
+      setTransactions([]);
     } finally {
       setLoading(false);
     }
@@ -89,10 +63,9 @@ export default function CreatorAnalyticsPage() {
     );
   }
 
-  // Calculate some total stats based on transaction count
-  const calculatedTotalRevenue = transactions.reduce((acc, curr) => {
-    const rawVal = parseInt(curr.amount.replace(/[^0-9]/g, "")) || 0;
-    return acc + rawVal;
+  // Calculate total from real transactions only
+  const calculatedTotalRevenue = transactions.reduce((acc: number, curr: any) => {
+    return acc + (curr.amount || 0);
   }, 0);
 
   return (
@@ -138,7 +111,7 @@ export default function CreatorAnalyticsPage() {
             </div>
             <p className="font-body-md text-body-md text-primary flex items-center gap-1">
               <span className="material-symbols-outlined text-[18px] text-primary">trending_up</span>
-              +{transactions.length - defaultTransactions.length} new backers in DB
+              +{transactions.length} new backers in DB
             </p>
           </div>
           <div className="absolute bottom-0 right-0 w-48 h-20 opacity-30 pointer-events-none z-0">
@@ -200,57 +173,19 @@ export default function CreatorAnalyticsPage() {
           </div>
         </div>
 
-        {/* Backer Demographics */}
         <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col justify-between min-h-[380px]">
           <div>
             <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2 mb-6">
               <span className="material-symbols-outlined text-[18px] text-primary">public</span>
               Backer Demographics
             </h3>
-            
-            <div className="flex flex-col gap-6 mt-4">
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">North America</span>
-                  <span className="font-label-caps text-primary">45%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[2px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "45%" }}></div>
-                </div>
-              </div>
-              
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Europe (UK/EU)</span>
-                  <span className="font-label-caps text-primary">30%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[2px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "30%" }}></div>
-                </div>
-              </div>
-              
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Asia Pacific</span>
-                  <span className="font-label-caps text-primary">20%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[2px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "20%" }}></div>
-                </div>
-              </div>
-              
-              <div className="pb-2">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Other Regions</span>
-                  <span className="font-label-caps text-primary">5%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[2px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "5%" }}></div>
-                </div>
-              </div>
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-3">bar_chart</span>
+              <p className="text-sm text-on-surface-variant/60 max-w-[180px]">
+                Demographics will appear once your campaign receives backers.
+              </p>
             </div>
           </div>
-          
           <button className="mt-8 w-full border border-primary/45 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
             View Full Analytics
             <span className="material-symbols-outlined text-[16px] text-primary">arrow_outward</span>
@@ -271,52 +206,51 @@ export default function CreatorAnalyticsPage() {
             </div>
             
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-white/5 bg-white/[0.01]">
-                    <th className="p-4 pl-6 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
-                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
-                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Reward Tier / Subscription</th>
-                    <th className="p-4 pr-6 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="font-body-md text-sm">
-                  {transactions.map((tx, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
-                    >
-                      <td className="p-4 pl-6 flex items-center gap-3">
-                        {tx.avatar ? (
-                          <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shrink-0">
-                            <img className="w-full h-full object-cover" alt={tx.name} src={tx.avatar} />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded-lg border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface bg-white/5 text-[10px] font-bold font-label-caps uppercase">
-                            {tx.name.substring(0, 2)}
-                          </div>
-                        )}
-                        <span className="text-on-surface group-hover:text-primary font-semibold transition-colors">
-                          {tx.name}
-                        </span>
-                      </td>
-                      <td className="p-4 text-on-surface font-medium">{tx.amount}</td>
-                      <td>
-                        <span
-                          className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
-                            tx.tier.includes("Producer") || tx.tier.includes("Yearly")
-                              ? "bg-primary/10 border-primary/30 text-primary"
-                              : "bg-white/5 border-white/10 text-on-surface"
-                          }`}
-                        >
-                          {tx.tier}
-                        </span>
-                      </td>
-                      <td className="p-4 pr-6 text-on-surface-variant text-right text-xs">{tx.date}</td>
+              {transactions.length === 0 ? (
+                <div className="text-center py-16">
+                  <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-3 block">inbox</span>
+                  <p className="text-sm text-on-surface-variant/60">No backers yet. Share your campaign to get your first supporter!</p>
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/5 bg-white/[0.01]">
+                      <th className="p-4 pl-6 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
+                      <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
+                      <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Reward Tier / Subscription</th>
+                      <th className="p-4 pr-6 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="font-body-md text-sm">
+                    {transactions.map((tx: any, idx: number) => (
+                      <tr
+                        key={idx}
+                        className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
+                      >
+                        <td className="p-4 pl-6 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface bg-white/5 text-[10px] font-bold font-label-caps uppercase">
+                            {(tx.backer_name || tx.name || "?").substring(0, 2)}
+                          </div>
+                          <span className="text-on-surface group-hover:text-primary font-semibold transition-colors">
+                            {tx.backer_name || tx.name || "Anonymous"}
+                          </span>
+                        </td>
+                        <td className="p-4 text-on-surface font-medium">
+                          ₹{(tx.amount || 0).toLocaleString("en-IN")}
+                        </td>
+                        <td>
+                          <span className="inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] bg-primary/10 border-primary/30 text-primary">
+                            {tx.tier || tx.reward_tier || "Backer"}
+                          </span>
+                        </td>
+                        <td className="p-4 pr-6 text-on-surface-variant text-right text-xs">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : tx.date || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>
