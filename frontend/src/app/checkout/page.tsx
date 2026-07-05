@@ -104,17 +104,33 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (user && (tierName === "Premium Monthly" || tierName === "Premium Yearly")) {
       try {
+        // 1. Mark user as subscribed in DB
         const { error } = await supabase
           .from("profiles")
           .update({ is_subscribed: true })
           .eq("id", user.id);
         if (error) throw error;
+
+        // 2. Pre-initialize storage folders so first upload has no delay
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+          fetch(`${backendUrl}/api/storage/init-user`, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${session.access_token}`,
+              "Content-Type": "application/json",
+            },
+          }).catch((err) => console.warn("Storage init warning:", err));
+          // Fire-and-forget — don't block the checkout confirmation
+        }
       } catch (err) {
         console.error("Error updating subscription status:", err);
       }
     }
     setStep(3);
   };
+
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat("en-US", {

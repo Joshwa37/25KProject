@@ -437,6 +437,65 @@ app.post("/api/auth/delete-account", async (req, res) => {
   }
 });
 
+// Endpoint: Initialize subscriber's storage folders on both buckets
+// Called right after subscription payment is confirmed.
+// Uploads a tiny .keep file under {userId}/ in each bucket so the folder
+// is pre-created — no delay on the subscriber's first real upload.
+app.post("/api/storage/init-user", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  const accessToken = authHeader.split(" ")[1];
+
+  try {
+    // Verify token
+    const { data: { user }, error: userError } = await supabaseAdmin.auth.getUser(accessToken);
+    if (userError || !user) {
+      return res.status(401).json({ error: "Invalid or expired session token." });
+    }
+
+    const userId = user.id;
+    console.log(`Initializing storage folders for subscriber: ${userId}`);
+
+    // A tiny placeholder buffer (1 byte) — marks the folder as "ready"
+    const placeholder = Buffer.from(".");
+    const keepPath = `${userId}/.keep`;
+
+    // Create folder in actor-photo bucket
+    const { error: photoErr } = await supabaseAdmin.storage
+      .from("actor-photo")
+      .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
+
+    if (photoErr) {
+      console.error("Error initializing actor-photo folder:", photoErr.message);
+    } else {
+      console.log(`actor-photo/${keepPath} initialized`);
+    }
+
+    // Create folder in portfolio-images bucket
+    const { error: portfolioErr } = await supabaseAdmin.storage
+      .from("portfolio-images")
+      .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
+
+    if (portfolioErr) {
+      console.error("Error initializing portfolio-images folder:", portfolioErr.message);
+    } else {
+      console.log(`portfolio-images/${keepPath} initialized`);
+    }
+
+    return res.json({
+      success: true,
+      message: "Storage folders initialized for subscriber.",
+    });
+
+  } catch (err) {
+    console.error("Unexpected error in init-user storage:", err);
+    return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
+
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
   app.listen(PORT, () => {
