@@ -193,7 +193,7 @@ export default function PortfolioPage() {
 
   const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
     // Determine the correct bucket based on the folder
-    const bucket = folder === "portfolio" ? "portfolio-images" : "actor-photo";
+    const bucket = "actor-photos"; // All images live in the actor-photos bucket
 
     try {
       const fileExt = file.name.split(".").pop();
@@ -225,7 +225,7 @@ export default function PortfolioPage() {
     try {
       // Determine which bucket to delete from based on URL
       const isPortfolio = fileUrl.includes("/portfolio-images/");
-      const bucket = isPortfolio ? "portfolio-images" : "actor-photo";
+      const bucket = "actor-photos"; // All images live in the actor-photos bucket
       const marker = `/public/${bucket}/`;
       const idx = fileUrl.indexOf(marker);
       if (idx !== -1) {
@@ -237,7 +237,7 @@ export default function PortfolioPage() {
     }
   };
 
-  const clearStorageFolder = async (folderPath: string, bucket: string = "actor-photo") => {
+  const clearStorageFolder = async (folderPath: string, bucket: string = "actor-photos") => {
     try {
       const { data, error } = await supabase.storage.from(bucket).list(folderPath);
       if (error) throw error;

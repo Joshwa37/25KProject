@@ -377,44 +377,44 @@ app.post("/api/auth/delete-account", async (req, res) => {
     const userId = user.id;
     console.log(`Deleting actor_profiles + storage for user: ${userId}`);
 
-    // 2. Helper: delete all files under {userId}/ in a given storage bucket
-    const clearBucketFolder = async (bucket) => {
+    // 2. Helper: delete all files in a given storage folder
+    const clearBucketFolder = async (bucket, folderPath) => {
       try {
         const { data: files, error: listErr } = await supabaseAdmin.storage
           .from(bucket)
-          .list(userId);
+          .list(folderPath);
 
         if (listErr) {
-          console.error(`Error listing files in ${bucket}/${userId}:`, listErr.message);
+          console.error(`Error listing files in ${bucket}/${folderPath}:`, listErr.message);
           return;
         }
 
         if (files && files.length > 0) {
-          const filePaths = files.map((f) => `${userId}/${f.name}`);
+          const filePaths = files.map((f) => `${folderPath}/${f.name}`);
           const { error: removeErr } = await supabaseAdmin.storage
             .from(bucket)
             .remove(filePaths);
 
           if (removeErr) {
-            console.error(`Error removing files from ${bucket}:`, removeErr.message);
+            console.error(`Error removing files from ${bucket}/${folderPath}:`, removeErr.message);
           } else {
-            console.log(`Deleted ${filePaths.length} file(s) from ${bucket}/${userId}`);
+            console.log(`Deleted ${filePaths.length} file(s) from ${bucket}/${folderPath}`);
           }
         } else {
-          console.log(`No files found in ${bucket}/${userId}`);
+          console.log(`No files found in ${bucket}/${folderPath}`);
         }
       } catch (err) {
-        console.error(`Unexpected error clearing ${bucket}:`, err.message);
+        console.error(`Unexpected error clearing ${bucket}/${folderPath}:`, err.message);
       }
     };
 
-    // 3. Delete all images from both storage buckets concurrently
-    //    - actor-photo   : headshot (photo_url) + title card
-    //    - portfolio-images : gallery photos (photos[] array)
-    await Promise.all([
-      clearBucketFolder("actor-photo"),
-      clearBucketFolder("portfolio-images"),
-    ]);
+    // 3. Delete all images from the actor-photos bucket
+    //    Structure: actor-photos/{subfolder}/{userId}/files
+    //    Subfolders: profile, title-card, portfolio
+    const subfolders = ["profile", "title-card", "portfolio"];
+    await Promise.all(
+      subfolders.map((subfolder) => clearBucketFolder("actor-photos", `${subfolder}/${userId}`))
+    );
 
     // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
     //    The profiles table (login account) and auth user are kept intact
@@ -461,28 +461,29 @@ app.post("/api/storage/init-user", async (req, res) => {
 
     // A tiny placeholder buffer (1 byte) — marks the folder as "ready"
     const placeholder = Buffer.from(".");
-    const keepPath = `${userId}/.keep`;
 
-    // Create folder in actor-photo bucket
-    const { error: photoErr } = await supabaseAdmin.storage
-      .from("actor-photo")
-      .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
+    // Pre-create all three subfolders in actor-photos bucket:
+    //   profile/{userId}/.keep
+    //   title-card/{userId}/.keep
+    //   portfolio/{userId}/.keep
+    const subfolders = ["profile", "title-card", "portfolio"];
+    const results = await Promise.allSettled(
+      subfolders.map(async (subfolder) => {
+        const keepPath = `${subfolder}/${userId}/.keep`;
+        const { error } = await supabaseAdmin.storage
+          .from("actor-photos")
+          .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
+        if (error) {
+          console.error(`Error initializing actor-photos/${keepPath}:`, error.message);
+        } else {
+          console.log(`actor-photos/${keepPath} initialized`);
+        }
+      })
+    );
 
-    if (photoErr) {
-      console.error("Error initializing actor-photo folder:", photoErr.message);
-    } else {
-      console.log(`actor-photo/${keepPath} initialized`);
-    }
-
-    // Create folder in portfolio-images bucket
-    const { error: portfolioErr } = await supabaseAdmin.storage
-      .from("portfolio-images")
-      .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
-
-    if (portfolioErr) {
-      console.error("Error initializing portfolio-images folder:", portfolioErr.message);
-    } else {
-      console.log(`portfolio-images/${keepPath} initialized`);
+    const failed = results.filter((r) => r.status === "rejected");
+    if (failed.length > 0) {
+      console.warn(`${failed.length} subfolder(s) failed to initialize.`);
     }
 
     return res.json({
