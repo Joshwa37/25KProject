@@ -402,7 +402,6 @@ export default function PortfolioPage() {
   const handleDeleteProfile = async () => {
     setDeletingProfile(true);
     setError("");
-    setSuccess("");
 
     try {
       const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -411,7 +410,7 @@ export default function PortfolioPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("No active session. Please log in again.");
 
-      // Call backend endpoint — uses service role to bypass RLS and delete everything
+      // Call backend — uses service role to bypass RLS and delete actor_profiles only
       const response = await fetch(`${BACKEND_URL}/api/auth/delete-account`, {
         method: "POST",
         headers: {
@@ -422,13 +421,12 @@ export default function PortfolioPage() {
 
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || "Failed to delete account.");
+        throw new Error(result.error || "Failed to delete creator profile.");
       }
 
-      // Sign out locally and redirect to home
-      await supabase.auth.signOut();
+      // Stay logged in — redirect to /creator where onboarding form will appear
       setShowDeleteConfirm(false);
-      router.push("/");
+      router.push("/creator");
 
     } catch (err: any) {
       setError(err.message || "Failed to delete profile. Please try again.");
@@ -1691,10 +1689,10 @@ export default function PortfolioPage() {
 
             {/* Heading */}
             <h2 className="text-center font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
-              Delete Your Profile?
+              Delete Creator Profile?
             </h2>
             <p className="text-center text-sm text-on-surface-variant mb-6 leading-relaxed">
-              This will <span className="text-error font-semibold">permanently delete</span> your creator profile and all associated data. This action <span className="font-semibold text-on-surface">cannot be undone</span>.
+              This will <span className="text-error font-semibold">permanently delete</span> your casting profile and all associated data. Your <span className="font-semibold text-on-surface">login account will remain active</span>.
             </p>
 
             {/* What gets deleted */}
@@ -1705,13 +1703,16 @@ export default function PortfolioPage() {
                 "All portfolio photos & headshots",
                 "Skills, languages & physical stats",
                 "Social links, IMDb & awards",
-                "Your profile record from the database",
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2 text-xs text-on-surface-variant">
                   <span className="material-symbols-outlined text-error text-[14px]">close</span>
                   {item}
                 </div>
               ))}
+              <div className="flex items-center gap-2 text-xs text-primary mt-2 border-t border-white/5 pt-2">
+                <span className="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+                Your login account is kept — you can set up a new profile
+              </div>
             </div>
 
             {/* Error if any */}

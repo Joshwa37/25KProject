@@ -358,7 +358,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
   }
 });
 
-// Endpoint: Delete Account (uses service role to bypass RLS)
+// Endpoint: Delete Creator Profile (actor_profiles only — does NOT delete login account)
 app.post("/api/auth/delete-account", async (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -375,9 +375,10 @@ app.post("/api/auth/delete-account", async (req, res) => {
     }
 
     const userId = user.id;
-    console.log(`Deleting account for user: ${userId}`);
+    console.log(`Deleting actor_profiles for user: ${userId}`);
 
-    // 2. Delete from actor_profiles (bypasses RLS with service role)
+    // 2. Delete ONLY the actor_profiles row (bypasses RLS with service role)
+    // The profiles table (login account) and auth user are kept intact
     const { error: actorDeleteErr } = await supabaseAdmin
       .from("actor_profiles")
       .delete()
@@ -385,32 +386,15 @@ app.post("/api/auth/delete-account", async (req, res) => {
 
     if (actorDeleteErr) {
       console.error("actor_profiles delete error:", actorDeleteErr);
+      return res.status(500).json({ error: "Failed to delete creator profile." });
     }
 
-    // 3. Delete from profiles table (bypasses RLS with service role)
-    const { error: profileDeleteErr } = await supabaseAdmin
-      .from("profiles")
-      .delete()
-      .eq("id", userId);
-
-    if (profileDeleteErr) {
-      console.error("profiles delete error:", profileDeleteErr);
-      return res.status(500).json({ error: "Failed to delete profile record." });
-    }
-
-    // 4. Delete the Supabase auth user entirely
-    const { error: authDeleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (authDeleteErr) {
-      console.error("Auth user delete error:", authDeleteErr);
-      return res.status(500).json({ error: "Failed to delete authentication account." });
-    }
-
-    console.log(`Account fully deleted for user: ${userId}`);
-    return res.json({ success: true, message: "Account deleted successfully." });
+    console.log(`Creator profile deleted for user: ${userId} — login account kept intact.`);
+    return res.json({ success: true, message: "Creator profile deleted. Your account is still active." });
 
   } catch (err) {
     console.error("Unexpected error in delete-account:", err);
-    return res.status(500).json({ error: "An unexpected error occurred during account deletion." });
+    return res.status(500).json({ error: "An unexpected error occurred." });
   }
 });
 
