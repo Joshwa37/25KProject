@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient";
 
 interface FAQItem {
   question: string;
@@ -88,6 +89,36 @@ const disciplines = [
 
 export default function HomePage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [featuredCampaigns, setFeaturedCampaigns] = useState<any[]>([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        const { data } = await supabase
+          .from("campaigns")
+          .select("id, title, description, cover_image_url, status, raised_amount, goal_amount, backers_count, days_left")
+          .order("created_at", { ascending: false })
+          .limit(3);
+        setFeaturedCampaigns(data || []);
+      } catch {
+        setFeaturedCampaigns([]);
+      } finally {
+        setCampaignsLoading(false);
+      }
+    };
+    fetchFeatured();
+  }, []);
+
+  const formatAmount = (amount: number) => {
+    if (!amount) return "₹0";
+    return `₹${amount.toLocaleString("en-IN")}`;
+  };
+
+  const getProgress = (raised: number, goal: number) => {
+    if (!goal) return 0;
+    return Math.min(Math.round((raised / goal) * 100), 100);
+  };
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
@@ -327,165 +358,97 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Campaign 1 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
-              <div className="h-56 relative overflow-hidden">
-                <img
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
-                  alt="Dystopian landscape"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxvFGgcKBe3FMz7IKDKhfvc5fAoHSQVY_gQZOGuftAVXxdH60_OTDNpxW9ukD4vgK9smymKcEB37QIh8kePkVOvftJMllAkAg74i1TPKRSpzwB0wJGj0tMrA0S4yOK-4OKzRUqs2lsMICeopPDmfOMI-hOPjEwWcfVMqqnniYIt4twHE33mn0t96ZgEueVcHmXhbSLYEOd1ujJ6-GtxZ9eJWsx1ogSnZChB8aSBSpz3wnOA6fPBJLWX0geuoBuqoidE-MUfoQ7Juzh"
-                />
-                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
-                  Pre-Production
-                </div>
-                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
-                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                </div>
-              </div>
-              <Link href="/campaigns/1" className="p-6 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">BEYOND HORIZON</h3>
-                  <span className="font-body-md text-xs text-on-surface-variant/80">A Sci-Fi Adventure Film</span>
-                </div>
-                
-                <div className="mt-6">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
-                    <span>₹0 RAISED</span>
-                    <span className="text-primary">0% FUNDED</span>
-                  </div>
-                  <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
-                    <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
-                  </div>
-                  
-                  {/* Grid stats */}
-                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
-                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">18</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">254</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 pl-1">
-                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
-                    </div>
-                  </div>
-                </div>
+          {/* Loading */}
+          {campaignsLoading && (
+            <div className="flex justify-center py-16">
+              <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary"></div>
+            </div>
+          )}
+
+          {/* Empty state */}
+          {!campaignsLoading && featuredCampaigns.length === 0 && (
+            <div className="text-center py-24 bg-surface-container/10 rounded-2xl border border-white/5">
+              <span className="material-symbols-outlined text-5xl text-on-surface-variant mb-4 block">movie_creation</span>
+              <h3 className="font-headline-sm text-on-surface mb-2">No Campaigns Yet</h3>
+              <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-8">
+                Be the first to launch a film campaign and get backed by supporters who believe in your story.
+              </p>
+              <Link href="/login" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded hover:bg-surface-tint transition-all inline-flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                Launch Your Campaign
               </Link>
             </div>
+          )}
 
-            {/* Campaign 2 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
-              <div className="h-56 relative overflow-hidden">
-                <img
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
-                  alt="Diner scene still"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQWco89B_zfQApiBnYMggFQrIMQwSsotG4yiLoc17x-mQzpUma0F6Z3V3zhQZkzEiEpzqfEx3FVYFabq51nzstZ2ffbPxtCVBH4KULGgkpV6MqfSl-MB4cLMH-sf4poO99Xhv_WFkDiTF_orXReF9ZEkfS9qQVCv-sL0hypbBZByVTTAfreXqef4kkbpOHgFp-pyUDYeUyt1lLQRjEwopwzsSiAXAYTKTqZw6GEj3z5H_y3dAY_51VCduGEKtAaDiW0tCYBInxX_PJ"
-                />
-                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
-                  Funding Live
-                </div>
-                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
-                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                </div>
-              </div>
-              <Link href="/campaigns/2" className="p-6 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">ECHOES OF SILENCE</h3>
-                  <span className="font-body-md text-xs text-on-surface-variant/80">A Drama / Romance Film</span>
-                </div>
-                
-                <div className="mt-6">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
-                    <span>₹0 RAISED</span>
-                    <span className="text-primary">0% FUNDED</span>
-                  </div>
-                  <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
-                    <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
-                  </div>
-                  
-                  {/* Grid stats */}
-                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
-                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">24</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
+          {/* Real campaign cards */}
+          {!campaignsLoading && featuredCampaigns.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {featuredCampaigns.map((camp) => {
+                const progress = getProgress(camp.raised_amount, camp.goal_amount);
+                return (
+                  <div key={camp.id} className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
+                    <div className="h-56 relative overflow-hidden">
+                      {camp.cover_image_url ? (
+                        <img
+                          className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
+                          alt={camp.title}
+                          src={camp.cover_image_url}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-primary/10 to-surface-container flex items-center justify-center">
+                          <span className="material-symbols-outlined text-4xl text-on-surface-variant/20">movie</span>
+                        </div>
+                      )}
+                      {camp.status && (
+                        <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
+                          {camp.status}
+                        </div>
+                      )}
+                      <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
+                        <span className="material-symbols-outlined text-[18px]">bookmark</span>
+                      </div>
                     </div>
-                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">193</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 pl-1">
-                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
-                    </div>
+                    <Link href={`/campaigns/${camp.id}`} className="p-6 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">{camp.title}</h3>
+                        {camp.description && (
+                          <span className="font-body-md text-xs text-on-surface-variant/80 line-clamp-2">{camp.description}</span>
+                        )}
+                      </div>
+                      <div className="mt-6">
+                        <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
+                          <span>{formatAmount(camp.raised_amount)} RAISED</span>
+                          <span className="text-primary">{progress}% FUNDED</span>
+                        </div>
+                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
+                          <div className="h-full bg-gradient-to-r from-secondary to-primary" style={{ width: `${progress}%` }}></div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                          <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
+                            <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.days_left ?? 0}</span>
+                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
+                          </div>
+                          <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
+                            <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.backers_count ?? 0}</span>
+                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
+                          </div>
+                          <div className="flex flex-col items-center gap-1 pl-1">
+                            <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatAmount(camp.goal_amount)}</span>
+                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
                   </div>
-                </div>
-              </Link>
+                );
+              })}
             </div>
+          )}
 
-            {/* Campaign 3 */}
-            <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
-              <div className="h-56 relative overflow-hidden">
-                <img
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
-                  alt="Action racing still"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIPdvlYxe-8SHy4NiaNj-TIwplH_AWg0ILKcmXWripIO1_mzsaFIgoFqrX_y8lA7jDr9rRCBXLAiffjd_8UU2UuCqolXU3lEYgzB0kb1Lw4h7kAykP8KiEF1THf548UYuB_X0o1UF10EsKd3nK3koO8kS7w9gVSFQdQdX25DVKSQLtWJmdtiAlnzOUegjwsvQbDB1Yd6J0u5bj-LimMJBzq76josMvfm0JmKY5LVyWEqIQQJLkI-lhoabZiIy__BetC8FI_13PRPzo"
-                />
-                <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
-                  Development
-                </div>
-                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
-                  <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                </div>
-              </div>
-              <Link href="/campaigns/3" className="p-6 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">MIDNIGHT CHASE</h3>
-                  <span className="font-body-md text-xs text-on-surface-variant/80">An Action / Thriller Film</span>
-                </div>
-                
-                <div className="mt-6">
-                  <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
-                    <span>₹0 RAISED</span>
-                    <span className="text-primary">0% FUNDED</span>
-                  </div>
-                  <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
-                    <div className="h-full bg-gradient-to-r from-secondary to-primary w-[0%]"></div>
-                  </div>
-                  
-                  {/* Grid stats */}
-                  <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
-                    <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">10</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
-                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">312</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 pl-1">
-                      <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                      <span className="font-bold text-on-surface text-xs mt-0.5">₹20,00,000</span>
-                      <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </div>
-
-          {/* View All Campaigns Button */}
+          {/* View All */}
           <div className="flex justify-center mt-16">
             <Link
               href="/campaigns"
@@ -497,6 +460,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+
 
 
       {/* 5. Frequently Asked Questions */}
