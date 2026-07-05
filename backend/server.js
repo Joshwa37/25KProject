@@ -375,10 +375,49 @@ app.post("/api/auth/delete-account", async (req, res) => {
     }
 
     const userId = user.id;
-    console.log(`Deleting actor_profiles for user: ${userId}`);
+    console.log(`Deleting actor_profiles + storage for user: ${userId}`);
 
-    // 2. Delete ONLY the actor_profiles row (bypasses RLS with service role)
-    // The profiles table (login account) and auth user are kept intact
+    // 2. Helper: delete all files under {userId}/ in a given storage bucket
+    const clearBucketFolder = async (bucket) => {
+      try {
+        const { data: files, error: listErr } = await supabaseAdmin.storage
+          .from(bucket)
+          .list(userId);
+
+        if (listErr) {
+          console.error(`Error listing files in ${bucket}/${userId}:`, listErr.message);
+          return;
+        }
+
+        if (files && files.length > 0) {
+          const filePaths = files.map((f) => `${userId}/${f.name}`);
+          const { error: removeErr } = await supabaseAdmin.storage
+            .from(bucket)
+            .remove(filePaths);
+
+          if (removeErr) {
+            console.error(`Error removing files from ${bucket}:`, removeErr.message);
+          } else {
+            console.log(`Deleted ${filePaths.length} file(s) from ${bucket}/${userId}`);
+          }
+        } else {
+          console.log(`No files found in ${bucket}/${userId}`);
+        }
+      } catch (err) {
+        console.error(`Unexpected error clearing ${bucket}:`, err.message);
+      }
+    };
+
+    // 3. Delete all images from both storage buckets concurrently
+    //    - actor-photo   : headshot (photo_url) + title card
+    //    - portfolio-images : gallery photos (photos[] array)
+    await Promise.all([
+      clearBucketFolder("actor-photo"),
+      clearBucketFolder("portfolio-images"),
+    ]);
+
+    // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
+    //    The profiles table (login account) and auth user are kept intact
     const { error: actorDeleteErr } = await supabaseAdmin
       .from("actor_profiles")
       .delete()
@@ -389,8 +428,8 @@ app.post("/api/auth/delete-account", async (req, res) => {
       return res.status(500).json({ error: "Failed to delete creator profile." });
     }
 
-    console.log(`Creator profile deleted for user: ${userId} — login account kept intact.`);
-    return res.json({ success: true, message: "Creator profile deleted. Your account is still active." });
+    console.log(`Creator profile + all storage files deleted for user: ${userId} — login account kept intact.`);
+    return res.json({ success: true, message: "Creator profile and all images deleted. Your account is still active." });
 
   } catch (err) {
     console.error("Unexpected error in delete-account:", err);
