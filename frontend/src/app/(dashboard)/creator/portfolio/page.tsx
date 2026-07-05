@@ -67,6 +67,7 @@ export default function PortfolioPage() {
   const [deploymentUrl, setDeploymentUrl] = useState("");
   const [deploymentName, setDeploymentName] = useState("");
   const [deletingProfile, setDeletingProfile] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const isSubscribed = profile?.is_subscribed || false;
 
@@ -399,43 +400,37 @@ export default function PortfolioPage() {
   };
 
   const handleDeleteProfile = async () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to permanently delete your creator profile? This will delete your casting specs, portfolio stills, cover photo, and social links from the database. This action cannot be undone."
-    );
-    if (!confirmed) return;
-
     setDeletingProfile(true);
     setError("");
     setSuccess("");
 
     try {
-      // 1. Delete from actor_profiles
-      const { error: deleteErr } = await supabase
+      // 1. Delete actor_profiles record (casting card, photos, links)
+      const { error: deleteActorErr } = await supabase
         .from("actor_profiles")
         .delete()
         .eq("user_id", user.id);
 
-      if (deleteErr) throw deleteErr;
+      if (deleteActorErr) throw deleteActorErr;
 
-      // 2. Reset profiles role to 'user'
-      const { error: profileErr } = await supabase
+      // 2. Delete the profiles row entirely (full cleanup)
+      const { error: deleteProfileErr } = await supabase
         .from("profiles")
-        .update({
-          role: "user",
-          bio: "",
-          project_name: ""
-        })
+        .delete()
         .eq("id", user.id);
 
-      if (profileErr) throw profileErr;
+      if (deleteProfileErr) throw deleteProfileErr;
 
-      setSuccess("Profile deleted successfully. Redirecting...");
-      setTimeout(() => {
-        router.push("/creator");
-      }, 1500);
+      // 3. Sign out the user
+      await supabase.auth.signOut();
+
+      // 4. Redirect to home
+      setShowDeleteConfirm(false);
+      router.push("/");
     } catch (err: any) {
-      setError(err.message || "Failed to delete profile.");
+      setError(err.message || "Failed to delete profile. Please try again.");
       setDeletingProfile(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -1039,7 +1034,6 @@ export default function PortfolioPage() {
             </div>
           </section>
 
-          {/* DANGER ZONE: Delete Profile Card */}
           <section className="bg-error/5 border border-error/20 rounded-xl p-6 relative">
             <h4 className="font-headline-sm text-headline-sm text-error mb-2 font-bold flex items-center gap-2">
               <span className="material-symbols-outlined text-[20px]">warning</span>
@@ -1049,7 +1043,7 @@ export default function PortfolioPage() {
               Permanently delete your casting portfolio card, headshots, timelines, and deployment configurations from Supabase.
             </p>
             <button
-              onClick={handleDeleteProfile}
+              onClick={() => setShowDeleteConfirm(true)}
               disabled={deletingProfile}
               className="w-full bg-error hover:bg-error-container text-white font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-bold disabled:opacity-50"
             >
@@ -1681,6 +1675,68 @@ export default function PortfolioPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* ======================== DELETE CONFIRMATION MODAL ======================== */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[999] flex items-center justify-center p-4">
+          <div className="bg-[#1C1F26] border border-error/30 rounded-2xl shadow-2xl max-w-md w-full p-8 animate-fade-in">
+            {/* Icon */}
+            <div className="w-14 h-14 rounded-full bg-error/10 border border-error/20 flex items-center justify-center mx-auto mb-6">
+              <span className="material-symbols-outlined text-error text-[32px]">delete_forever</span>
+            </div>
+
+            {/* Heading */}
+            <h2 className="text-center font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
+              Delete Your Profile?
+            </h2>
+            <p className="text-center text-sm text-on-surface-variant mb-6 leading-relaxed">
+              This will <span className="text-error font-semibold">permanently delete</span> your creator profile and all associated data. This action <span className="font-semibold text-on-surface">cannot be undone</span>.
+            </p>
+
+            {/* What gets deleted */}
+            <div className="bg-error/5 border border-error/15 rounded-lg p-4 mb-6 space-y-1.5">
+              <p className="text-[11px] font-label-caps text-error uppercase mb-2">What will be deleted</p>
+              {[
+                "Your casting profile & bio",
+                "All portfolio photos & headshots",
+                "Skills, languages & physical stats",
+                "Social links, IMDb & awards",
+                "Your profile record from the database",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2 text-xs text-on-surface-variant">
+                  <span className="material-symbols-outlined text-error text-[14px]">close</span>
+                  {item}
+                </div>
+              ))}
+            </div>
+
+            {/* Error if any */}
+            {error && (
+              <div className="mb-4 p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg">
+                {error}
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={handleDeleteProfile}
+                disabled={deletingProfile}
+                className="w-full bg-error hover:bg-error-container text-white font-button-text text-button-text py-3 rounded-lg font-bold transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+                {deletingProfile ? "Deleting..." : "Yes, Delete My Profile"}
+              </button>
+              <button
+                onClick={() => { setShowDeleteConfirm(false); setError(""); }}
+                disabled={deletingProfile}
+                className="w-full border border-white/10 hover:border-white/20 text-on-surface-variant hover:text-on-surface font-button-text text-button-text py-3 rounded-lg transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
