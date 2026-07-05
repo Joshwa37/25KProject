@@ -358,6 +358,62 @@ app.post("/api/auth/verify-otp", async (req, res) => {
   }
 });
 
+// Endpoint: Delete Account (uses service role to bypass RLS)
+app.post("/api/auth/delete-account", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Unauthorized. No session token provided." });
+  }
+
+  const accessToken = authHeader.split(" ")[1];
+
+  try {
+    // 1. Verify the token and get the user
+    const { data: { user }, error: userError } = await supabaseAdmin.auth.getUser(accessToken);
+    if (userError || !user) {
+      return res.status(401).json({ error: "Invalid or expired session token." });
+    }
+
+    const userId = user.id;
+    console.log(`Deleting account for user: ${userId}`);
+
+    // 2. Delete from actor_profiles (bypasses RLS with service role)
+    const { error: actorDeleteErr } = await supabaseAdmin
+      .from("actor_profiles")
+      .delete()
+      .eq("user_id", userId);
+
+    if (actorDeleteErr) {
+      console.error("actor_profiles delete error:", actorDeleteErr);
+    }
+
+    // 3. Delete from profiles table (bypasses RLS with service role)
+    const { error: profileDeleteErr } = await supabaseAdmin
+      .from("profiles")
+      .delete()
+      .eq("id", userId);
+
+    if (profileDeleteErr) {
+      console.error("profiles delete error:", profileDeleteErr);
+      return res.status(500).json({ error: "Failed to delete profile record." });
+    }
+
+    // 4. Delete the Supabase auth user entirely
+    const { error: authDeleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
+    if (authDeleteErr) {
+      console.error("Auth user delete error:", authDeleteErr);
+      return res.status(500).json({ error: "Failed to delete authentication account." });
+    }
+
+    console.log(`Account fully deleted for user: ${userId}`);
+    return res.json({ success: true, message: "Account deleted successfully." });
+
+  } catch (err) {
+    console.error("Unexpected error in delete-account:", err);
+    return res.status(500).json({ error: "An unexpected error occurred during account deletion." });
+  }
+});
+
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
   app.listen(PORT, () => {
@@ -366,4 +422,3 @@ if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
 }
 
 module.exports = app;
-

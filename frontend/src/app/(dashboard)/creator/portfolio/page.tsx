@@ -405,32 +405,34 @@ export default function PortfolioPage() {
     setSuccess("");
 
     try {
-      // 1. Delete actor_profiles record (casting card, photos, links)
-      const { error: deleteActorErr } = await supabase
-        .from("actor_profiles")
-        .delete()
-        .eq("user_id", user.id);
+      const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
-      if (deleteActorErr) throw deleteActorErr;
+      // Get current session token to authenticate the backend request
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("No active session. Please log in again.");
 
-      // 2. Delete the profiles row entirely (full cleanup)
-      const { error: deleteProfileErr } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", user.id);
+      // Call backend endpoint — uses service role to bypass RLS and delete everything
+      const response = await fetch(`${BACKEND_URL}/api/auth/delete-account`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+        },
+      });
 
-      if (deleteProfileErr) throw deleteProfileErr;
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to delete account.");
+      }
 
-      // 3. Sign out the user
+      // Sign out locally and redirect to home
       await supabase.auth.signOut();
-
-      // 4. Redirect to home
       setShowDeleteConfirm(false);
       router.push("/");
+
     } catch (err: any) {
       setError(err.message || "Failed to delete profile. Please try again.");
       setDeletingProfile(false);
-      setShowDeleteConfirm(false);
     }
   };
 
