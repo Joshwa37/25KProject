@@ -14,60 +14,17 @@ export default function TalentProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [actorProfile, setActorProfile] = useState<any>(null);
 
-  // Mock data as fallback for default IDs
-  const mockTalentData: Record<string, { profile: any; actorProfile: any }> = {
-    "1": {
-      profile: {
-        id: "1",
-        full_name: "Elena Rostova",
-        role: "Directing Auteur",
-        bio: "Visionary filmmaker specializing in high-concept neo-noir thrillers and character-driven psychological dramas. Cannes Grand Prix nominee.",
-        is_subscribed: true,
-      },
-      actorProfile: {
-        location: "Berlin / LA",
-        photo_url: "https://lh3.googleusercontent.com/aida-public/AB6AXuALfroKeK6mDQ0c11Q675lKPYomdetzdIYTmTe2CYi-8L89Aia7pAErapPaFBFw3CcUtCTBOk5t5pnXi0kjV03WRLfWYwRiCnq8TWwgvY7Z1eNXTjN8ts7ftI0MeALYCIms0Pty5PsLtPVqqIcFCVUIcHJcUNQ3R4BYu_Oiii0iXAbSyLjyEZLFAM-IGmqjO4vR_4zXCfL7fD39lKv1ae3YOkD1GeltCRiL1TPsv9EYNJkwztns49O6NdJ98RSYsUldRvxETCS9xIYg",
-        gender: "female",
-        email: "elena.rostova@example.com",
-        availability_status: "available",
-        experience_years: 8,
-        actor_type: "Film",
-        skills: ["Method Directing", "Script Deconstruction", "Chiaroscuro Lighting", "Stunt Choreography", "VFX Integration"],
-        languages: ["English", "Russian", "German"],
-        photos: [
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuAdO8LQuuSN0qgAFE1BmRaeQ_v2SsLBps-EiUmRNQXXb5-uH0S5FfuyKbQ2EDQOZs6Xk4VqpnEAAx4PkO85HKcPrGSGn3dMDukZ12pNPTcbupuseQkGDHiVFG5GUuitm5P0AT3F7RIxBpq25m3BBb4c_X0c59qUa2ziPtqJwOxOiBQiCnN_NcEgDNZ_61aEoV8k8DW9Ph4gg5us5EBT6tAUbzGFDKJ85Z04TLocMzWw7UIWBJM-nAi7pR5XpJ8BBI6dz1DBtLMPaD_B",
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuDR4GLOsfcqqHsSfox3ekUWCzByMn1zbaRaNKAL-gBzVw-6wcIVWPxtYKJfpfP3m1LJDM2RZZOp9B5vLq_CjCE2znw4tdYnIU5bTxKFVSEhFsj6a4R3lHB4GM_IVPj-oOm6CeCx_DNzrC5CbZbeqBoDZPDguIOdhgH1sFISaWZQamH6be-JKm1r7mORnL5WDt2NamR4V4Px3xIHWL1Vx_lw-U4_cWoj_Mv0syHIr1ieD3ZVy1On0ZLq_vAjfEz8Kb0j-Czt7PDhybih"
-        ],
-        showreel_url: "https://youtube.com/watch?v=mockreel",
-        previous_work_links: [
-          "https://imdb.com/title/tt840392",
-          "https://imdb.com/title/tt902345"
-        ],
-        social_links: {
-          instagram: "https://instagram.com/elena_rostova",
-          twitter: "https://twitter.com/rostova_films",
-          title_card_url: "https://lh3.googleusercontent.com/aida-public/AB6AXuCXx-jwivRs7apnfgAV-c14_w1nxlnaein_hBXduTDLhhPsh-dxuS_ky-bPAa-iYnomrnJWZJRvuF0lRWqGXSnvS7WICVPswQYuZnB01vHcgFW5aBUGj8-yP7h5Riw4KleLhuua0lA1oQNWc0afhbWHNm2Z8Z-oygqjN6A5BzkbWiaFVy4hc_RgmZDtT0m-pG68ymDF1O7nWMx9hQMb4H9zSlJrTnWTkYR9fq4igFSaSvrh8yb8UAymH-79A95QC43Vk5Wz_gCbTbT3",
-          deployment_url: "https://25-k-project-19gl-git-master-actorfunding.vercel.app",
-          deployment_name: "Rostova Portfolios"
-        },
-        awards: ["Cannes Grand Prix Nominee 2024", "DGA Outstanding Achievement Winner 2023"]
-      }
-    }
-  };
-
   const fetchProfile = async (profileId: string) => {
     try {
-      // Check if it matches mock details or format is not a UUID
+      // Only accept valid UUIDs — reject fake/hardcoded IDs
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileId);
-      if (!isUuid || mockTalentData[profileId]) {
-        const mock = mockTalentData[profileId] || mockTalentData["1"];
-        setProfile(mock.profile);
-        setActorProfile(mock.actorProfile);
+      if (!isUuid) {
+        setError("Invalid profile ID.");
         setLoading(false);
         return;
       }
 
-      // Query real DB details
+      // Fetch real profile from Supabase
       const { data: profileData, error: profileErr } = await supabase
         .from("profiles")
         .select("*")
@@ -93,8 +50,8 @@ export default function TalentProfilePage() {
       setProfile(profileData);
       setActorProfile(actorData);
     } catch (err: any) {
-      console.error("Error loading preview profile data:", err.message);
-      setError("Failed to load creator profile specs.");
+      console.error("Error loading profile:", err.message);
+      setError("Failed to load creator profile.");
     } finally {
       setLoading(false);
     }

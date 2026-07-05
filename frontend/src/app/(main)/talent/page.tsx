@@ -23,93 +23,6 @@ export default function TalentDiscoveryPage() {
   const commonLanguages = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German"];
   const commonSkills = ["Method Acting", "Stunt Driving", "Dialect Mastery", "Classical", "Improvisation"];
 
-  // Default Mock talents to merge with DB
-  const mockTalents = [
-    {
-      id: "mock-1",
-      name: "Julian Vance",
-      role: "actor",
-      rating: "4.9",
-      location: "London, UK",
-      experience_years: 12,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuAzrUYsokYfgr1Xe1nknfDm4z-Os1XynoOd2yEzSvy-wBpvv95kzUvRfvG2200bfzGzXXViELG17xhRv_9v3ynoVBaVTnQ9Clj10qj2qj8A0l-agp0VIdjUAOhL0LQImlP5CmPcEQycpFxhPCvpUR30wlhC7Ps_8nCtBCgOespGRRe147cH2XUqG6ng0uiPixQqUCY-yZcwVGKewJRN1ex7xghnoV24FD6epBuf62znXhCr6OoMAOZMYAVFpgU9RGc68Fy21kcIzCiP",
-      height: 182,
-      skin_tone: "medium",
-      age: 29,
-      skills: ["Method Acting", "Dialect Mastery"],
-      languages: ["English", "French"],
-    },
-    {
-      id: "mock-2",
-      name: "Elena Rostova",
-      role: "cinematographer",
-      rating: "5.0",
-      location: "Prague, CZ",
-      experience_years: 8,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBq090AYl5xPZRDMdtBL0wR5pl6FZzS7RKVcWwB-2c87adARa0s8S-VBB1mzRoZM9MVejWJgpD2jj60M3O4MOR4GJJLIdbF6njEosY2GIH3cOxQIKnEA-UqVbpwJcXCtgRmIok36eHknhkyPYl7ahJurdvcEhBlfMsRoJytfA12Q1-7sIVemxHP2j-jzsbGrCfrsVOdYBymYT4ycj50Em9FEPUVOJgwY6lI7-F6eF6ib0xJ_kjvrG5B4Ae9L0dzHWPeTqk0zV-HR2mj",
-      height: 168,
-      skin_tone: "fair",
-      age: 26,
-      skills: ["Classical"],
-      languages: ["English", "German"],
-    },
-    {
-      id: "mock-3",
-      name: "Marcus Thorne",
-      role: "director",
-      rating: "4.8",
-      location: "Los Angeles, CA",
-      experience_years: 15,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDmH0MA8hVAuLl3VHyQ5XHoGul2OLj0kJi9_fO0oXk5stM5gpaP_5pc9phECvW_9WYiQ3mawotLFVhY1iIzCHQsLQtcovNTYzBGKq5ADOsOEILK2CFkLj6_T-iUF0ptpjkf8R2gG0B57r3ZcJoUfwnDZzmpVFGu0djz8a4ozz2DyjidNAkJyXayWgfT4wn-_6idlXeoa5-ITQmtCBE3W_37sVXrXynxd1P6i0BDAAWMpW-LZ83_uFATOYGJg-yko-dLbfu96sUyH7H9",
-      height: 188,
-      skin_tone: "olive",
-      age: 38,
-      skills: ["Improvisation"],
-      languages: ["English", "Spanish"],
-    },
-    {
-      id: "mock-4",
-      name: "Sarah Jenkins",
-      role: "actor",
-      rating: "4.7",
-      location: "New York, NY",
-      experience_years: 20,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCEvsLZ7l4uI7O92zQ39JynFA7rpDCfGtXKttrybRnN4CJ3wghO1cyN93spDL8sTLCWBr4ys1zJAjKj0Jxs4BH6DHaqVEpVkTVkm7gfykgCUo227nXwNVJiz5K7VXkAoHWBy8ZJhUDaMpGOJy1XQq4Xgc-SCVN8VSB1dPebLe5ZvUmfuy9jQE-0Cw3dFYnfpp0Pa8m9TtIuA4tHGQyWHKwz1rG5N9McymvHzr9uYrO4M6tdx2222-hG60EzeqM3Xx0IHYpjDU-2o8Vu",
-      height: 160,
-      skin_tone: "brown",
-      age: 42,
-      skills: ["Method Acting"],
-      languages: ["English"],
-    },
-    {
-      id: "mock-5",
-      name: "David Chen",
-      role: "vfx",
-      rating: "4.9",
-      location: "Vancouver, BC",
-      experience_years: 10,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCkT7g0pBDQrBRgQBqWxNIsWhuYkmDxTx8PF8Swc2KmFwnaorrxGnvpejn0Da1ZB9ndy1tWgyDQNj_l5c3ozJmzf9hIiuX3vIDx8ZzUSgVb7mi-8SVDZoI9WgscZSsN2rnZngYRnawqrj4TFA2oOVq76gA814ej-sFnZxFAEVmtyMZmMOK-WQEwrsBaJ0PRgz-9HbtxDSZB44ce03lFZTxfBy3yVHNk1ueAbNclT-URwemIW7kZmwPf6fxKCAUZBisDELBWA9pW1r5B",
-      height: 172,
-      skin_tone: "dark",
-      age: 33,
-      skills: ["Mime"],
-      languages: ["Mandarin", "English"],
-    },
-    {
-      id: "mock-6",
-      name: "Amara Singh",
-      role: "crew",
-      rating: "5.0",
-      location: "Atlanta, GA",
-      experience_years: 14,
-      image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCmCXGE1rl-C5V3jcnLoLPLePE7U4O8R7rkNoRcS6pDyLroCysWCcvJboQo5TXOdjCTxpAs5BMmQOVbLZAURZPHo7azf2vEp4RB5zm_GEqGAMd-Dq1zser9tW09Wz19WW5d5Lf_b_5SUg2KrtSzqxuH9Ll7Cpmx71wEc-KvVje9ovF0fppN1zs8kg9Z7YU30ctSbHMZMj-SPOBYyt1zT73GopUt1akqkOglT4VxPfiLf-OXayaqjR8rL0gdXXZ0oBFBNWWm20SzUifo",
-      height: 165,
-      skin_tone: "brown",
-      age: 31,
-      skills: ["Stunt Driving"],
-      languages: ["English", "Hindi"],
-    },
-  ];
 
   useEffect(() => {
     const fetchActors = async () => {
@@ -153,10 +66,8 @@ export default function TalentDiscoveryPage() {
     fetchActors();
   }, []);
 
-  const allTalents = [...dbTalents, ...mockTalents];
-
-  // Dynamic filter application
-  const filteredTalents = allTalents.filter((t) => {
+  // Only use real DB profiles — no hardcoded mock data
+  const filteredTalents = dbTalents.filter((t) => {
     // 1. Text Search query (Name, role, skills, languages)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -547,7 +458,21 @@ export default function TalentDiscoveryPage() {
             ))}
           </div>
 
-          {filteredTalents.length === 0 && (
+          {/* Empty state */}
+          {!loading && dbTalents.length === 0 && (
+            <div className="text-center py-24 bg-surface-container/20 rounded-xl border border-white/5">
+              <span className="material-symbols-outlined text-5xl text-on-surface-variant mb-4 block">person_search</span>
+              <h3 className="font-headline-sm text-on-surface mb-2">No Profiles Yet</h3>
+              <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-6">
+                Be the first to join! Create your creator profile and get discovered by filmmakers worldwide.
+              </p>
+              <a href="/login" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-2.5 rounded hover:bg-surface-tint transition-all">
+                Join as a Creator
+              </a>
+            </div>
+          )}
+
+          {!loading && dbTalents.length > 0 && filteredTalents.length === 0 && (
             <div className="text-center py-20 bg-surface-container/20 rounded-xl border border-white/5">
               <span className="material-symbols-outlined text-4xl text-on-surface-variant mb-2">search_off</span>
               <p className="text-sm text-on-surface-variant">No talents match the chosen filter configuration.</p>
