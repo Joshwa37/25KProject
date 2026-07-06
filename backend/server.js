@@ -150,18 +150,24 @@ app.post("/api/auth/send-otp", async (req, res) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
 
-    // 2. Upsert OTP into Supabase (replaces existing row for this phone — one row per number)
+    // 2. Delete any existing OTP for this phone, then insert a fresh one
+    //    (avoids needing a unique constraint on phone for upsert onConflict)
+    await supabaseAdmin
+      .from("whatsapp_otps")
+      .delete()
+      .eq("phone", cleanPhone);
+
     const { error: dbError } = await supabaseAdmin
       .from("whatsapp_otps")
-      .upsert({
+      .insert({
         phone: cleanPhone,
         code: code,
         expires_at: expiresAt,
         verified: false
-      }, { onConflict: "phone" });
+      });
 
     if (dbError) {
-      console.error("Database upsert error:", dbError);
+      console.error("Database insert error:", dbError);
       return res.status(500).json({ error: "Failed to generate OTP record." });
     }
 
