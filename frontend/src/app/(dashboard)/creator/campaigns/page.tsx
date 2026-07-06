@@ -1,0 +1,470 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabaseClient";
+
+const PROJECT_TYPES = [
+  "Short Film",
+  "Feature Film",
+  "TV Series",
+  "Web Series",
+  "Animation",
+  "Documentary",
+  "Music Video",
+  "Other",
+];
+
+const GENRE_OPTIONS = [
+  "Drama", "Action", "Thriller", "Comedy", "Romance",
+  "Horror", "Sci-Fi", "Fantasy", "Mystery", "Documentary",
+  "Biography", "Historical", "Musical",
+];
+
+const STATUS_OPTIONS = ["Pre-Production", "Development", "Funding Live", "Completed"];
+
+const EMPTY_FORM = {
+  title: "",
+  description: "",
+  long_description: "",
+  project_type: "Short Film",
+  genre: [] as string[],
+  status: "Pre-Production",
+  location: "",
+  goal_amount: "",
+  cover_image_url: "",
+};
+
+export default function CreatorCampaignsPage() {
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        router.push("/login?redirectTo=/creator/campaigns");
+        return;
+      }
+      setUser(session.user);
+      fetchCampaigns(session.user.id);
+    });
+  }, []);
+
+  const fetchCampaigns = async (userId: string) => {
+    try {
+      const { data, error: err } = await supabase
+        .from("campaigns")
+        .select("*")
+        .eq("creator_id", userId)
+        .order("created_at", { ascending: false });
+      if (err) throw err;
+      setCampaigns(data || []);
+    } catch (err: any) {
+      console.error("Error fetching campaigns:", err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setUploadingCover(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/campaign-covers/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from("actor-photos")
+        .upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: { publicUrl } } = supabase.storage
+        .from("actor-photos")
+        .getPublicUrl(path);
+      setForm((f) => ({ ...f, cover_image_url: publicUrl }));
+    } catch (err: any) {
+      setError("Cover image upload failed: " + err.message);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const toggleGenre = (g: string) => {
+    setForm((f) => ({
+      ...f,
+      genre: f.genre.includes(g) ? f.genre.filter((x) => x !== g) : [...f.genre, g],
+    }));
+  };
+
+  const openCreate = () => {
+    setForm({ ...EMPTY_FORM });
+    setEditingId(null);
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  };
+
+  const openEdit = (c: any) => {
+    setForm({
+      title: c.title || "",
+      description: c.description || "",
+      long_description: c.long_description || "",
+      project_type: c.project_type || "Short Film",
+      genre: c.genre || [],
+      status: c.status || "Pre-Production",
+      location: c.location || "",
+      goal_amount: c.goal_amount?.toString() || "",
+      cover_image_url: c.cover_image_url || "",
+    });
+    setEditingId(c.id);
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const payload = {
+        creator_id: user.id,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        long_description: form.long_description.trim(),
+        project_type: form.project_type,
+        genre: form.genre,
+        status: form.status,
+        location: form.location.trim(),
+        goal_amount: parseFloat(form.goal_amount) || 0,
+        cover_image_url: form.cover_image_url || null,
+      };
+
+      if (editingId) {
+        const { error: err } = await supabase
+          .from("campaigns")
+          .update(payload)
+          .eq("id", editingId)
+          .eq("creator_id", user.id);
+        if (err) throw err;
+        setSuccess("Campaign updated successfully!");
+      } else {
+        const { error: err } = await supabase
+          .from("campaigns")
+          .insert(payload);
+        if (err) throw err;
+        setSuccess("Campaign created! It's now live on the Campaigns page.");
+      }
+      setShowForm(false);
+      setEditingId(null);
+      fetchCampaigns(user.id);
+    } catch (err: any) {
+      setError(err.message || "Failed to save campaign.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this campaign? This cannot be undone.")) return;
+    setDeletingId(id);
+    try {
+      const { error: err } = await supabase
+        .from("campaigns")
+        .delete()
+        .eq("id", id)
+        .eq("creator_id", user.id);
+      if (err) throw err;
+      setCampaigns((c) => c.filter((x) => x.id !== id));
+      setSuccess("Campaign deleted.");
+    } catch (err: any) {
+      setError("Failed to delete: " + err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <span className="material-symbols-outlined text-primary text-4xl animate-spin">progress_activity</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-8 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-white/5 pb-6">
+        <div>
+          <p className="font-label-caps text-label-caps text-primary mb-1 uppercase tracking-widest text-xs">Creator Hub</p>
+          <h1 className="font-headline-md text-headline-md text-on-surface font-bold">My Campaigns</h1>
+          <p className="text-sm text-on-surface-variant/70 mt-1">Create and manage your funding campaigns. They appear on the public Campaigns page.</p>
+        </div>
+        <button
+          onClick={openCreate}
+          className="bg-primary text-[#0F1115] font-bold font-button-text text-button-text px-6 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 shrink-0"
+        >
+          <span className="material-symbols-outlined text-[18px]">add</span>
+          New Campaign
+        </button>
+      </div>
+
+      {/* Feedback */}
+      {error && (
+        <div className="mb-4 p-4 bg-error/10 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
+          <span className="material-symbols-outlined text-base">error</span>{error}
+        </div>
+      )}
+      {success && (
+        <div className="mb-4 p-4 bg-primary/10 border border-primary/30 text-primary text-sm rounded-lg flex items-center gap-2">
+          <span className="material-symbols-outlined text-base">check_circle</span>{success}
+        </div>
+      )}
+
+      {/* Campaign Form Modal */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-surface-container border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
+                {editingId ? "Edit Campaign" : "Create New Campaign"}
+              </h2>
+              <button onClick={() => setShowForm(false)} className="text-on-surface-variant hover:text-primary transition-colors">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Title */}
+              <div className="space-y-1.5">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Campaign Title *</label>
+                <input
+                  type="text" required value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="e.g. Neon Horizon — A Sci-Fi Short"
+                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                />
+              </div>
+
+              {/* Project Type */}
+              <div className="space-y-1.5">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Project Type *</label>
+                <select
+                  required value={form.project_type}
+                  onChange={(e) => setForm((f) => ({ ...f, project_type: e.target.value }))}
+                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                >
+                  {PROJECT_TYPES.map((t) => (
+                    <option key={t} value={t} className="bg-surface-container">{t}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Short Description */}
+              <div className="space-y-1.5">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Short Description</label>
+                <textarea
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="A brief summary shown on the campaign card..."
+                  rows={2}
+                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-none"
+                />
+              </div>
+
+              {/* Long Description */}
+              <div className="space-y-1.5">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Full Description</label>
+                <textarea
+                  value={form.long_description}
+                  onChange={(e) => setForm((f) => ({ ...f, long_description: e.target.value }))}
+                  placeholder="Tell the full story of your project — vision, cast, production plan..."
+                  rows={5}
+                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-y"
+                />
+              </div>
+
+              {/* Goal Amount + Status */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal (₹) *</label>
+                  <input
+                    type="number" min="1" required value={form.goal_amount}
+                    onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
+                    placeholder="e.g. 100000"
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Status</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                  >
+                    {STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s} className="bg-surface-container">{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Location */}
+              <div className="space-y-1.5">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Location</label>
+                <input
+                  type="text" value={form.location}
+                  onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+                  placeholder="e.g. Chennai, Tamil Nadu"
+                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                />
+              </div>
+
+              {/* Genre */}
+              <div className="space-y-2">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Genre (select multiple)</label>
+                <div className="flex flex-wrap gap-2">
+                  {GENRE_OPTIONS.map((g) => (
+                    <button
+                      key={g} type="button"
+                      onClick={() => toggleGenre(g)}
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
+                        form.genre.includes(g)
+                          ? "bg-primary text-[#0F1115] border-primary"
+                          : "border-white/10 text-on-surface-variant hover:border-primary/40"
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Cover Image */}
+              <div className="space-y-2">
+                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Cover Image</label>
+                {form.cover_image_url && (
+                  <img src={form.cover_image_url} alt="Cover" className="w-full h-32 object-cover rounded-lg mb-2 border border-white/10" />
+                )}
+                <label className="flex items-center gap-2 cursor-pointer px-4 py-2.5 rounded-lg border border-white/10 hover:border-primary/40 transition-all text-sm text-on-surface-variant hover:text-on-surface w-fit">
+                  <span className="material-symbols-outlined text-[18px]">{uploadingCover ? "hourglass_empty" : "upload"}</span>
+                  {uploadingCover ? "Uploading..." : "Upload Cover"}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} disabled={uploadingCover} />
+                </label>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="submit" disabled={saving}
+                  className="flex-1 bg-primary text-[#0F1115] font-bold py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
+                >
+                  {saving ? "Saving..." : editingId ? "Update Campaign" : "Publish Campaign"}
+                </button>
+                <button
+                  type="button" onClick={() => setShowForm(false)}
+                  className="px-5 py-3 rounded-lg border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Campaign List */}
+      {campaigns.length === 0 ? (
+        <div className="text-center py-24 border border-white/5 rounded-2xl bg-surface-container/20">
+          <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4 block">campaign</span>
+          <p className="text-on-surface-variant font-body-lg">No campaigns yet.</p>
+          <p className="text-sm text-on-surface-variant/60 mt-1 mb-6">Create your first campaign to start raising funds.</p>
+          <button onClick={openCreate} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all">
+            Create Campaign
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {campaigns.map((c) => (
+            <div key={c.id} className="bg-surface-container/40 border border-white/10 rounded-xl overflow-hidden hover:border-white/20 transition-all group">
+              {/* Cover */}
+              <div className="h-40 bg-surface-container-low relative overflow-hidden">
+                {c.cover_image_url ? (
+                  <img src={c.cover_image_url} alt={c.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <span className="material-symbols-outlined text-4xl text-on-surface-variant/20">movie</span>
+                  </div>
+                )}
+                {/* Type badge */}
+                <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-primary/30">
+                  {c.project_type}
+                </span>
+              </div>
+
+              <div className="p-4">
+                <h3 className="font-semibold text-on-surface text-sm mb-1 line-clamp-1">{c.title}</h3>
+                <p className="text-xs text-on-surface-variant/70 line-clamp-2 mb-3">{c.description || "No description."}</p>
+
+                {/* Goal */}
+                <div className="flex items-center justify-between text-xs mb-3">
+                  <span className="text-on-surface-variant">Goal</span>
+                  <span className="text-primary font-bold">₹{Number(c.goal_amount).toLocaleString("en-IN")}</span>
+                </div>
+
+                {/* Status */}
+                <div className="flex items-center gap-2 mb-4">
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                    c.status === "Funding Live" ? "bg-green-500/20 text-green-400" :
+                    c.status === "Completed" ? "bg-blue-500/20 text-blue-400" :
+                    "bg-white/5 text-on-surface-variant"
+                  }`}>{c.status}</span>
+                  {c.genre?.length > 0 && (
+                    <span className="text-[10px] text-on-surface-variant/60">{c.genre.slice(0, 2).join(", ")}</span>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-2">
+                  <Link
+                    href={`/campaigns/${c.id}`}
+                    target="_blank"
+                    className="flex-1 text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                  >
+                    Public View
+                  </Link>
+                  <button
+                    onClick={() => openEdit(c)}
+                    className="flex-1 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(c.id)}
+                    disabled={deletingId === c.id}
+                    className="p-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

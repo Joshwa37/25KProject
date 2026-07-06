@@ -340,13 +340,20 @@ export default function CreatorDashboardPage() {
             <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
               Welcome to your Creator Workspace. Your profile is set up. You can manage your professional portfolio casting card, media stills, and external website links by visiting your workspace.
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <Link
                 href="/creator/portfolio"
                 className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-button-text px-5 py-2.5 rounded-lg flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">edit_note</span>
                 Edit Portfolio
+              </Link>
+              <Link
+                href="/creator/campaigns"
+                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-button-text px-5 py-2.5 rounded-lg flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px]">campaign</span>
+                My Campaigns
               </Link>
               <Link
                 href="/creator/analytics"

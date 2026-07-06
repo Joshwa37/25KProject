@@ -150,7 +150,16 @@ app.post("/api/auth/send-otp", async (req, res) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
 
-    // 2. Delete any existing OTP for this phone, then insert a fresh one
+    // 2. Look up user_id for this phone (NULL for new registrations — profile not created yet)
+    let linkedUserId = null;
+    const { data: existingProfile } = await supabaseAdmin
+      .from("profiles")
+      .select("id")
+      .eq("phone", cleanPhone)
+      .maybeSingle();
+    if (existingProfile) linkedUserId = existingProfile.id;
+
+    // 3. Delete any existing OTP for this phone, then insert a fresh one
     //    (avoids needing a unique constraint on phone for upsert onConflict)
     await supabaseAdmin
       .from("whatsapp_otps")
@@ -163,7 +172,8 @@ app.post("/api/auth/send-otp", async (req, res) => {
         phone: cleanPhone,
         code: code,
         expires_at: expiresAt,
-        verified: false
+        verified: false,
+        user_id: linkedUserId  // NULL for new registrations; set for sign-in
       });
 
     if (dbError) {
@@ -414,7 +424,27 @@ app.post("/api/auth/delete-account", async (req, res) => {
       }
     };
 
-    // 3. Delete all images from the actor-photos bucket
+    // 3. Fetch the user's phone from profiles (needed to delete their OTP records)
+    const { data: profileData } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", userId)
+      .maybeSingle();
+
+    // 4. Delete whatsapp_otps for this user's phone number
+    if (profileData?.phone) {
+      const { error: otpDeleteErr } = await supabaseAdmin
+        .from("whatsapp_otps")
+        .delete()
+        .eq("phone", profileData.phone);
+      if (otpDeleteErr) {
+        console.error("whatsapp_otps delete error:", otpDeleteErr.message);
+      } else {
+        console.log(`Deleted whatsapp_otps for phone: ${profileData.phone}`);
+      }
+    }
+
+    // 5. Delete all images from the actor-photos bucket
     //    Structure: actor-photos/{userId}/{subfolder}/files
     //    Subfolders: profile, title-card, portfolio
     const subfolders = ["profile", "title-card", "portfolio"];

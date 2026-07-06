@@ -210,11 +210,11 @@ export default function CampaignDetailPage() {
             <p className="text-sm text-on-surface-variant">Your support helps bring this story to life.</p>
           </div>
           <Link
-            href="/checkout"
-            className="bg-primary text-[#0F1115] font-button-text text-button-text px-8 py-3 rounded-lg font-bold hover:bg-surface-tint transition-all flex items-center gap-2"
+            href={`/campaigns/${id}/fund`}
+            className="bg-primary text-[#0F1115] font-button-text text-button-text px-8 py-3 rounded-lg font-bold hover:brightness-110 transition-all flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
-            Back This Film
+            Back This Campaign
           </Link>
         </div>
       </div>

@@ -30,6 +30,7 @@ CREATE POLICY "Users can update own profile." ON public.profiles
 -- 2. WhatsApp OTPs Table
 CREATE TABLE public.whatsapp_otps (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL, -- links OTP to a user (NULL during registration before profile exists)
   phone TEXT NOT NULL,
   code TEXT NOT NULL,
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
