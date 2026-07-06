@@ -624,7 +624,7 @@ export default function PortfolioPage() {
         <div className="flex gap-4">
           {actorProfile ? (
             <Link
-              href={`/talent/${actorProfile.id}`}
+              href={`/talent/${actorProfile.user_id}`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
