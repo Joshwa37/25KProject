@@ -622,13 +622,25 @@ export default function PortfolioPage() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Link
-            href="/talent/1"
-            className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
-          >
-            <span className="material-symbols-outlined text-[18px]">visibility</span>
-            Preview Profile
-          </Link>
+          {actorProfile ? (
+            <Link
+              href={`/talent/${actorProfile.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">visibility</span>
+              Preview Profile
+            </Link>
+          ) : (
+            <span
+              title="Create your profile first to preview it"
+              className="bg-transparent border border-white/5 text-on-surface-variant/40 font-button-text text-button-text py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-[18px]">visibility_off</span>
+              Preview Profile
+            </span>
+          )}
         </div>
       </header>
 
