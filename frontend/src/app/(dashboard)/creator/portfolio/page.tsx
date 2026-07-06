@@ -197,9 +197,13 @@ export default function PortfolioPage() {
 
     try {
       const fileExt = file.name.split(".").pop();
-      const fileName = customFileName 
-        ? `${user.id}/${customFileName}.${fileExt}` 
-        : `${user.id}/${Date.now()}.${fileExt}`;
+      // Path: {userId}/{folder}/filename
+      // - profile:    {userId}/profile/avatar.ext    (1 file, overwritten on edit)
+      // - title-card: {userId}/title-card/cover.ext  (1 file, overwritten on edit)
+      // - portfolio:  {userId}/portfolio/{ts}.ext    (multiple files allowed)
+      const fileName = customFileName
+        ? `${user.id}/${folder}/${customFileName}.${fileExt}`
+        : `${user.id}/${folder}/${Date.now()}.${fileExt}`;
       const filePath = fileName;
 
       const { error: uploadErr } = await supabase.storage
@@ -223,8 +227,6 @@ export default function PortfolioPage() {
   const deleteStorageFileByUrl = async (fileUrl: string) => {
     if (!fileUrl) return;
     try {
-      // Determine which bucket to delete from based on URL
-      const isPortfolio = fileUrl.includes("/portfolio-images/");
       const bucket = "actor-photos"; // All images live in the actor-photos bucket
       const marker = `/public/${bucket}/`;
       const idx = fileUrl.indexOf(marker);
@@ -296,8 +298,8 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
-      // Clear old profile photo folder first
-      await clearStorageFolder(`profile/${user.id}`);
+      // Clear old profile photo folder first (overwrite mode — only 1 file ever stored here)
+      await clearStorageFolder(`${user.id}/profile`);
       const url = await handleFileUpload(file, "profile", "avatar");
       if (url) {
         setActorPhotoUrl(url);
@@ -373,8 +375,8 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
-      // Clear old cover folder first
-      await clearStorageFolder(`title-card/${user.id}`);
+      // Clear old cover folder first (overwrite mode — only 1 file ever stored here)
+      await clearStorageFolder(`${user.id}/title-card`);
       const url = await handleFileUpload(file, "title-card", "cover");
       if (url) {
         setTitleCardUrl(url);

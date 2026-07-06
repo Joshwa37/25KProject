@@ -409,11 +409,11 @@ app.post("/api/auth/delete-account", async (req, res) => {
     };
 
     // 3. Delete all images from the actor-photos bucket
-    //    Structure: actor-photos/{subfolder}/{userId}/files
+    //    Structure: actor-photos/{userId}/{subfolder}/files
     //    Subfolders: profile, title-card, portfolio
     const subfolders = ["profile", "title-card", "portfolio"];
     await Promise.all(
-      subfolders.map((subfolder) => clearBucketFolder("actor-photos", `${subfolder}/${userId}`))
+      subfolders.map((subfolder) => clearBucketFolder("actor-photos", `${userId}/${subfolder}`))
     );
 
     // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
@@ -463,13 +463,13 @@ app.post("/api/storage/init-user", async (req, res) => {
     const placeholder = Buffer.from(".");
 
     // Pre-create all three subfolders in actor-photos bucket:
-    //   profile/{userId}/.keep
-    //   title-card/{userId}/.keep
-    //   portfolio/{userId}/.keep
+    //   {userId}/profile/.keep
+    //   {userId}/title-card/.keep
+    //   {userId}/portfolio/.keep
     const subfolders = ["profile", "title-card", "portfolio"];
     const results = await Promise.allSettled(
       subfolders.map(async (subfolder) => {
-        const keepPath = `${subfolder}/${userId}/.keep`;
+        const keepPath = `${userId}/${subfolder}/.keep`;
         const { error } = await supabaseAdmin.storage
           .from("actor-photos")
           .upload(keepPath, placeholder, { upsert: true, contentType: "text/plain" });
