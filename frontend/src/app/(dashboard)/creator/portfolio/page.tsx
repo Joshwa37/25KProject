@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 
 type ModalType = "header" | "skills" | "physical" | "media" | "work" | "socials" | "deployment" | null;
 
@@ -24,7 +25,11 @@ export default function PortfolioPage() {
   // Header Info
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
-  const [actorLocation, setActorLocation] = useState("");
+  const [actorLocation, setActorLocation] = useState(""); // Combined "State, Country"
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [selectedState, setSelectedState] = useState("");
+  const [customCountry, setCustomCountry] = useState("");
+  const [customState, setCustomState] = useState("");
   const [actorDob, setActorDob] = useState("");
   const [actorAge, setActorAge] = useState(25);
   const [genderSelected, setGenderSelected] = useState("male");
@@ -72,8 +77,29 @@ export default function PortfolioPage() {
   const isSubscribed = profile?.is_subscribed || false;
 
   // Preset pools
-  const languagePresets = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German", "Mandarin", "Bengali"];
   const skillPresets = ["Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre", "Screen Acting", "Stunt Driving", "Dialect Mastery"];
+  const [langSearch, setLangSearch] = useState("");
+  const [showLangDropdown, setShowLangDropdown] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [stateSearch, setStateSearch] = useState("");
+  const [showStateDropdown, setShowStateDropdown] = useState(false);
+  const filteredLangOptions = ALL_LANGUAGES.filter(
+    (l) => l.toLowerCase().includes(langSearch.toLowerCase()) && !selectedLanguages.includes(l)
+  );
+  const filteredCountryOptions = ALL_COUNTRIES.filter(
+    (c) => c.toLowerCase().includes(countrySearch.toLowerCase())
+  );
+  const availableStates = getStatesForCountry(selectedCountry === "Others" ? "" : selectedCountry);
+  const filteredStateOptions = availableStates.filter(
+    (s) => s.toLowerCase().includes(stateSearch.toLowerCase())
+  );
+  // Sync actorLocation whenever country or state changes
+  const buildLocation = (country: string, state: string, cCustom: string, sCustom: string) => {
+    const finalCountry = country === "Others" ? cCustom : country;
+    const finalState = state === "Others" ? sCustom : state;
+    return [finalState, finalCountry].filter(Boolean).join(", ");
+  };
 
   // Auto-calculate age from DOB (accurate - considers month and day)
   const handleDobChange = (dob: string) => {
@@ -1185,16 +1211,116 @@ export default function PortfolioPage() {
                       )}
                     </div>
 
-                    <div className="space-y-1.5">
+                    {/* LOCATION: Country + State cascade */}
+                    <div className="space-y-3">
                       <label className="font-label-caps text-label-caps text-on-surface-variant block">Location</label>
-                      <input
-                        type="text"
-                        value={actorLocation}
-                        onChange={(e) => setActorLocation(e.target.value)}
-                        placeholder="e.g. London, UK"
-                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                        required
-                      />
+
+                      {/* Country Dropdown */}
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">Country *</p>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={countrySearch !== "" ? countrySearch : selectedCountry}
+                            onChange={(e) => { setCountrySearch(e.target.value); setShowCountryDropdown(true); }}
+                            onFocus={() => { setCountrySearch(selectedCountry); setShowCountryDropdown(true); }}
+                            onBlur={() => setTimeout(() => setShowCountryDropdown(false), 150)}
+                            placeholder="Search country..."
+                            className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                            required
+                          />
+                          {showCountryDropdown && filteredCountryOptions.length > 0 && (
+                            <div className="absolute z-30 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-48 overflow-y-auto">
+                              {filteredCountryOptions.slice(0, 80).map((country) => (
+                                <button key={country} type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    setSelectedCountry(country);
+                                    setSelectedState("");
+                                    setCustomCountry("");
+                                    setCustomState("");
+                                    setCountrySearch("");
+                                    setShowCountryDropdown(false);
+                                    setActorLocation(buildLocation(country, "", "", ""));
+                                  }}
+                                  className={`w-full text-left px-4 py-2 text-sm transition-colors ${
+                                    country === "Others" ? "text-primary font-bold border-t border-white/10" : "text-on-surface-variant hover:bg-primary/10 hover:text-primary"
+                                  }`}
+                                >
+                                  {country === "Others" ? "✦ Others (specify below)" : country}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        {/* Others custom country input */}
+                        {selectedCountry === "Others" && (
+                          <input
+                            type="text"
+                            value={customCountry}
+                            onChange={(e) => { setCustomCountry(e.target.value); setActorLocation(buildLocation("Others", selectedState, e.target.value, customState)); }}
+                            placeholder="Type your country..."
+                            className="w-full bg-surface border border-primary/40 rounded-lg py-2 px-4 text-sm text-on-surface focus:border-primary outline-none animate-fade-in"
+                          />
+                        )}
+                      </div>
+
+                      {/* State Dropdown (shows when country is selected) */}
+                      {selectedCountry && (
+                        <div className="space-y-1">
+                          <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">State / Province</p>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              value={stateSearch !== "" ? stateSearch : selectedState}
+                              onChange={(e) => { setStateSearch(e.target.value); setShowStateDropdown(true); }}
+                              onFocus={() => { setStateSearch(selectedState); setShowStateDropdown(true); }}
+                              onBlur={() => setTimeout(() => setShowStateDropdown(false), 150)}
+                              placeholder="Search state / province..."
+                              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                            />
+                            {showStateDropdown && filteredStateOptions.length > 0 && (
+                              <div className="absolute z-30 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-48 overflow-y-auto">
+                                {filteredStateOptions.map((state) => (
+                                  <button key={state} type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      setSelectedState(state);
+                                      setCustomState("");
+                                      setStateSearch("");
+                                      setShowStateDropdown(false);
+                                      setActorLocation(buildLocation(selectedCountry, state, customCountry, ""));
+                                    }}
+                                    className={`w-full text-left px-4 py-2 text-sm transition-colors ${
+                                      state === "Others" ? "text-primary font-bold border-t border-white/10" : "text-on-surface-variant hover:bg-primary/10 hover:text-primary"
+                                    }`}
+                                  >
+                                    {state === "Others" ? "✦ Others (specify below)" : state}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          {/* Others custom state input */}
+                          {selectedState === "Others" && (
+                            <input
+                              type="text"
+                              value={customState}
+                              onChange={(e) => { setCustomState(e.target.value); setActorLocation(buildLocation(selectedCountry, "Others", customCountry, e.target.value)); }}
+                              placeholder="Type your state / province..."
+                              className="w-full bg-surface border border-primary/40 rounded-lg py-2 px-4 text-sm text-on-surface focus:border-primary outline-none animate-fade-in"
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      {/* Live preview of stored location */}
+                      {actorLocation && (
+                        <p className="text-[11px] text-primary/80 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px]">location_on</span>
+                          Saves as: <strong>{actorLocation}</strong>
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -1224,46 +1350,46 @@ export default function PortfolioPage() {
               {/* MODAL: SKILLS & LANGUAGES */}
               {activeModal === "skills" && (
                 <div className="space-y-6">
-                  {/* Languages Selector (Pills Layout) */}
+                  {/* Languages Selector — Searchable Dropdown */}
                   <div className="space-y-2">
                     <label className="font-label-caps text-label-caps text-on-surface-variant block">Languages Spoken</label>
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {languagePresets.map((lang) => (
-                        <button
-                          type="button"
-                          key={lang}
-                          onClick={() => toggleLanguage(lang)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-label-caps border transition-all cursor-pointer ${
-                            selectedLanguages.includes(lang)
-                              ? "bg-primary/20 border-primary text-primary"
-                              : "bg-surface border-white/10 text-on-surface-variant hover:text-on-surface"
-                          }`}
-                        >
-                          {lang}
-                        </button>
-                      ))}
-                    </div>
-                    {/* Add custom Language */}
-                    <div className="flex gap-2">
+                    {/* Selected pills */}
+                    {selectedLanguages.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {selectedLanguages.map((lang) => (
+                          <span key={lang} className="flex items-center gap-1 bg-primary/20 border border-primary text-primary px-2.5 py-1 rounded-full text-xs font-bold">
+                            {lang}
+                            <button type="button" onClick={() => toggleLanguage(lang)} className="hover:text-error transition-colors">
+                              <span className="material-symbols-outlined text-[13px] leading-none">close</span>
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {/* Searchable input */}
+                    <div className="relative">
                       <input
                         type="text"
-                        value={customLanguage}
-                        onChange={(e) => setCustomLanguage(e.target.value)}
-                        placeholder="Add other language..."
-                        className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none"
+                        value={langSearch}
+                        onChange={(e) => { setLangSearch(e.target.value); setShowLangDropdown(true); }}
+                        onFocus={() => setShowLangDropdown(true)}
+                        onBlur={() => setTimeout(() => setShowLangDropdown(false), 150)}
+                        placeholder="Search and add a language..."
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none transition-all"
                       />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (customLanguage.trim() && !selectedLanguages.includes(customLanguage.trim())) {
-                            setSelectedLanguages(prev => [...prev, customLanguage.trim()]);
-                            setCustomLanguage("");
-                          }
-                        }}
-                        className="px-4 py-2 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-xs font-bold rounded-lg cursor-pointer"
-                      >
-                        Add
-                      </button>
+                      {showLangDropdown && filteredLangOptions.length > 0 && (
+                        <div className="absolute z-30 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-44 overflow-y-auto">
+                          {filteredLangOptions.slice(0, 50).map((lang) => (
+                            <button
+                              key={lang} type="button"
+                              onMouseDown={(e) => { e.preventDefault(); toggleLanguage(lang); setLangSearch(""); setShowLangDropdown(false); }}
+                              className="w-full text-left px-3 py-2 text-xs text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors"
+                            >
+                              {lang}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 

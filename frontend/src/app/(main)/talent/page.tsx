@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 
 export default function TalentDiscoveryPage() {
   const [dbTalents, setDbTalents] = useState<any[]>([]);
@@ -20,8 +21,30 @@ export default function TalentDiscoveryPage() {
   const [maxExp, setMaxExp] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
 
-  const commonLanguages = ["English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Spanish", "French", "German"];
   const commonSkills = ["Method Acting", "Stunt Driving", "Dialect Mastery", "Classical", "Improvisation"];
+  const [langSearch, setLangSearch] = useState("");
+  const [showLangDropdown, setShowLangDropdown] = useState(false);
+  const filteredLangOptions = ALL_LANGUAGES.filter(
+    (l) => l.toLowerCase().includes(langSearch.toLowerCase()) && !selectedLanguages.includes(l)
+  );
+
+  // Country + State filter
+  const [selectedFilterCountry, setSelectedFilterCountry] = useState("");
+  const [selectedFilterState, setSelectedFilterState] = useState("");
+  const [customFilterCountry, setCustomFilterCountry] = useState("");
+  const [customFilterState, setCustomFilterState] = useState("");
+  const [filterCountrySearch, setFilterCountrySearch] = useState("");
+  const [showFilterCountryDropdown, setShowFilterCountryDropdown] = useState(false);
+  const [filterStateSearch, setFilterStateSearch] = useState("");
+  const [showFilterStateDropdown, setShowFilterStateDropdown] = useState(false);
+  const filterCountryOptions = ALL_COUNTRIES.filter(
+    (c) => c.toLowerCase().includes(filterCountrySearch.toLowerCase())
+  );
+  const filterStateOptions = getStatesForCountry(
+    selectedFilterCountry === "Others" ? "" : selectedFilterCountry
+  ).filter((s) => s.toLowerCase().includes(filterStateSearch.toLowerCase()));
+  const effectiveFilterCountry = selectedFilterCountry === "Others" ? customFilterCountry : selectedFilterCountry;
+  const effectiveFilterState = selectedFilterState === "Others" ? customFilterState : selectedFilterState;
 
 
   useEffect(() => {
@@ -145,9 +168,12 @@ export default function TalentDiscoveryPage() {
       if (t.experience_years > parseInt(maxExp)) return false;
     }
 
-    // 9. Location Query
-    if (locationQuery.trim()) {
-      if (!t.location.toLowerCase().includes(locationQuery.toLowerCase())) return false;
+    // 9. Country / State filter
+    if (effectiveFilterCountry) {
+      if (!t.location.toLowerCase().includes(effectiveFilterCountry.toLowerCase())) return false;
+    }
+    if (effectiveFilterState) {
+      if (!t.location.toLowerCase().includes(effectiveFilterState.toLowerCase())) return false;
     }
 
     return true;
@@ -176,6 +202,12 @@ export default function TalentDiscoveryPage() {
     setMinExp("");
     setMaxExp("");
     setLocationQuery("");
+    setSelectedFilterCountry("");
+    setSelectedFilterState("");
+    setCustomFilterCountry("");
+    setCustomFilterState("");
+    setFilterCountrySearch("");
+    setFilterStateSearch("");
   };
 
   return (
@@ -312,26 +344,47 @@ export default function TalentDiscoveryPage() {
               </div>
             </div>
 
-            {/* Languages Multi-Select Pills */}
+            {/* Languages Multi-Select — Searchable Dropdown */}
             <div className="flex flex-col gap-2">
               <label className="font-label-caps text-label-caps text-on-surface-variant">
                 Languages Spoken
               </label>
-              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto scrollbar-thin p-1 bg-white/[0.02] border border-white/5 rounded">
-                {commonLanguages.map((lang) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => toggleLanguageFilter(lang)}
-                    className={`px-2.5 py-1 rounded text-[10px] font-label-caps transition-all cursor-pointer ${
-                      selectedLanguages.includes(lang)
-                        ? "bg-primary text-[#0F1115] font-bold"
-                        : "bg-surface border border-white/10 text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
+              {/* Selected pills */}
+              {selectedLanguages.length > 0 && (
+                <div className="flex flex-wrap gap-1 mb-1">
+                  {selectedLanguages.map((lang) => (
+                    <span key={lang} className="flex items-center gap-1 bg-primary/20 border border-primary text-primary px-2 py-0.5 rounded-full text-[10px] font-bold">
+                      {lang}
+                      <button type="button" onClick={() => toggleLanguageFilter(lang)} className="hover:text-error transition-colors leading-none">
+                        <span className="material-symbols-outlined text-[12px]">close</span>
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {/* Searchable dropdown */}
+              <div className="relative">
+                <input
+                  type="text"
+                  value={langSearch}
+                  onChange={(e) => { setLangSearch(e.target.value); setShowLangDropdown(true); }}
+                  onFocus={() => setShowLangDropdown(true)}
+                  placeholder="Search language..."
+                  className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-xs text-on-surface focus:border-primary outline-none transition-all"
+                />
+                {showLangDropdown && filteredLangOptions.length > 0 && (
+                  <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-44 overflow-y-auto">
+                    {filteredLangOptions.slice(0, 50).map((lang) => (
+                      <button
+                        key={lang} type="button"
+                        onMouseDown={(e) => { e.preventDefault(); toggleLanguageFilter(lang); setLangSearch(""); setShowLangDropdown(false); }}
+                        className="w-full text-left px-3 py-2 text-xs text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors"
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -381,24 +434,122 @@ export default function TalentDiscoveryPage() {
               </div>
             </div>
 
-            {/* Location Filter */}
+            {/* Location Filter — Country + State cascade */}
             <div className="flex flex-col gap-2">
               <label className="font-label-caps text-label-caps text-on-surface-variant">
-                Location Base
+                Location
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                  location_on
-                </span>
-                <input
-                  className="w-full bg-surface border border-white/10 rounded py-2 pl-9 pr-3 text-on-surface focus:border-secondary-container outline-none font-body-md"
-                  placeholder="City or Region"
-                  type="text"
-                  value={locationQuery}
-                  onChange={(e) => setLocationQuery(e.target.value)}
-                />
+
+              {/* Country */}
+              <div>
+                <p className="text-[9px] uppercase tracking-widest text-on-surface-variant/50 mb-1">Country</p>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={filterCountrySearch !== "" ? filterCountrySearch : selectedFilterCountry}
+                    onChange={(e) => { setFilterCountrySearch(e.target.value); setShowFilterCountryDropdown(true); }}
+                    onFocus={() => { setFilterCountrySearch(selectedFilterCountry); setShowFilterCountryDropdown(true); }}
+                    onBlur={() => setTimeout(() => setShowFilterCountryDropdown(false), 150)}
+                    placeholder="Search country..."
+                    className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-xs text-on-surface focus:border-primary outline-none transition-all"
+                  />
+                  {showFilterCountryDropdown && filterCountryOptions.length > 0 && (
+                    <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-44 overflow-y-auto">
+                      {/* Clear option */}
+                      {selectedFilterCountry && (
+                        <button type="button"
+                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(""); setSelectedFilterState(""); setFilterCountrySearch(""); setShowFilterCountryDropdown(false); }}
+                          className="w-full text-left px-3 py-2 text-xs text-error/70 hover:bg-error/10 transition-colors border-b border-white/5"
+                        >✕ Clear filter</button>
+                      )}
+                      {filterCountryOptions.slice(0, 80).map((c) => (
+                        <button key={c} type="button"
+                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(c); setSelectedFilterState(""); setCustomFilterCountry(""); setCustomFilterState(""); setFilterCountrySearch(""); setShowFilterCountryDropdown(false); }}
+                          className={`w-full text-left px-3 py-2 text-xs transition-colors ${
+                            c === "Others" ? "text-primary font-bold border-t border-white/10" :
+                            selectedFilterCountry === c ? "bg-primary/10 text-primary" :
+                            "text-on-surface-variant hover:bg-primary/10 hover:text-primary"
+                          }`}
+                        >
+                          {c === "Others" ? "✦ Others (specify)" : c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {selectedFilterCountry === "Others" && (
+                  <input type="text" value={customFilterCountry}
+                    onChange={(e) => setCustomFilterCountry(e.target.value)}
+                    placeholder="Type your country..."
+                    className="w-full mt-1 bg-surface border border-primary/40 rounded py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                  />
+                )}
               </div>
+
+              {/* State — only shows when country is selected */}
+              {selectedFilterCountry && (
+                <div>
+                  <p className="text-[9px] uppercase tracking-widest text-on-surface-variant/50 mb-1">State / Province</p>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={filterStateSearch !== "" ? filterStateSearch : selectedFilterState}
+                      onChange={(e) => { setFilterStateSearch(e.target.value); setShowFilterStateDropdown(true); }}
+                      onFocus={() => { setFilterStateSearch(selectedFilterState); setShowFilterStateDropdown(true); }}
+                      onBlur={() => setTimeout(() => setShowFilterStateDropdown(false), 150)}
+                      placeholder="Search state..."
+                      className="w-full bg-surface border border-white/10 rounded py-2 px-3 text-xs text-on-surface focus:border-primary outline-none transition-all"
+                    />
+                    {showFilterStateDropdown && filterStateOptions.length > 0 && (
+                      <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-44 overflow-y-auto">
+                        {selectedFilterState && (
+                          <button type="button"
+                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(""); setFilterStateSearch(""); setShowFilterStateDropdown(false); }}
+                            className="w-full text-left px-3 py-2 text-xs text-error/70 hover:bg-error/10 transition-colors border-b border-white/5"
+                          >✕ Clear state</button>
+                        )}
+                        {filterStateOptions.map((s) => (
+                          <button key={s} type="button"
+                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(s); setCustomFilterState(""); setFilterStateSearch(""); setShowFilterStateDropdown(false); }}
+                            className={`w-full text-left px-3 py-2 text-xs transition-colors ${
+                              s === "Others" ? "text-primary font-bold border-t border-white/10" :
+                              selectedFilterState === s ? "bg-primary/10 text-primary" :
+                              "text-on-surface-variant hover:bg-primary/10 hover:text-primary"
+                            }`}
+                          >
+                            {s === "Others" ? "✦ Others (specify)" : s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {selectedFilterState === "Others" && (
+                    <input type="text" value={customFilterState}
+                      onChange={(e) => setCustomFilterState(e.target.value)}
+                      placeholder="Type your state..."
+                      className="w-full mt-1 bg-surface border border-primary/40 rounded py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Active filter badge */}
+              {(effectiveFilterCountry || effectiveFilterState) && (
+                <div className="flex items-center gap-1 flex-wrap mt-1">
+                  {effectiveFilterCountry && (
+                    <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full">
+                      {effectiveFilterCountry}
+                    </span>
+                  )}
+                  {effectiveFilterState && (
+                    <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full">
+                      {effectiveFilterState}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
+
 
           </div>
         </aside>
