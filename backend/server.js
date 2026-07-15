@@ -533,6 +533,119 @@ app.post("/api/storage/init-user", async (req, res) => {
   }
 });
 
+// ─────────────────────────────────────────────
+// Endpoint: Record a confirmed payment / donation
+// POST /api/payments/record
+// ─────────────────────────────────────────────
+app.post("/api/payments/record", async (req, res) => {
+  try {
+    const {
+      campaignId,
+      donorName,
+      donorEmail,
+      donorCountry,
+      donorState,
+      donorCity,
+      amount,
+      currency = "INR",
+      anonymous = false,
+      supporterMessage = "",
+      gatewayPaymentId = null,
+      gatewayOrderId = null,
+      gatewayTransactionId = null,
+      paymentGateway = "simulated",
+    } = req.body;
+
+    // --- Validation ---
+    if (!campaignId) return res.status(400).json({ error: "campaignId is required." });
+    if (!amount || isNaN(Number(amount)) || Number(amount) < 1) {
+      return res.status(400).json({ error: "amount must be a positive number." });
+    }
+    if (!donorName || !donorName.trim()) {
+      return res.status(400).json({ error: "donorName is required." });
+    }
+
+    const numericAmount = Math.round(Number(amount) * 100) / 100;
+
+    // --- Fetch campaign to get creator_id ---
+    const { data: campaign, error: campaignErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, creator_id, raised_amount, backers_count")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campaignErr || !campaign) {
+      return res.status(404).json({ error: "Campaign not found." });
+    }
+
+    // --- Get donor_id from JWT (optional — guest donations allowed) ---
+    let donorId = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+      if (user) donorId = user.id;
+    }
+
+    // --- Calculate financials (1% platform fee) ---
+    const PLATFORM_FEE_PERCENT = 0.01;
+    const platformFee = Math.round(numericAmount * PLATFORM_FEE_PERCENT * 100) / 100;
+    const amountToCreator = Math.round((numericAmount - platformFee) * 100) / 100;
+
+    // --- Insert payment record ---
+    const { data: payment, error: insertErr } = await supabaseAdmin
+      .from("payments")
+      .insert({
+        campaign_id:            campaignId,
+        creator_id:             campaign.creator_id,
+        donor_id:               donorId,
+        donor_name:             anonymous ? "Anonymous" : donorName.trim(),
+        donor_email:            donorEmail?.trim() || null,
+        donor_country:          donorCountry?.trim() || null,
+        donor_state:            donorState?.trim() || null,
+        donor_city:             donorCity?.trim() || null,
+        amount:                 numericAmount,
+        platform_fee:           platformFee,
+        amount_to_creator:      amountToCreator,
+        currency,
+        payment_gateway:        paymentGateway,
+        gateway_payment_id:     gatewayPaymentId,
+        gateway_order_id:       gatewayOrderId,
+        gateway_transaction_id: gatewayTransactionId,
+        status:                 "success",
+        anonymous,
+        supporter_message:      supporterMessage?.trim() || null,
+      })
+      .select("id")
+      .single();
+
+    if (insertErr) {
+      console.error("Payment insert error:", insertErr);
+      return res.status(500).json({ error: "Failed to record payment. " + insertErr.message });
+    }
+
+    // --- Update campaign raised_amount and backers_count ---
+    const newRaised  = (Number(campaign.raised_amount)  || 0) + numericAmount;
+    const newBackers = (Number(campaign.backers_count)  || 0) + 1;
+
+    const { error: updateErr } = await supabaseAdmin
+      .from("campaigns")
+      .update({ raised_amount: newRaised, backers_count: newBackers })
+      .eq("id", campaignId);
+
+    if (updateErr) {
+      // Non-fatal — payment is recorded; log and continue
+      console.error("Failed to update campaign stats:", updateErr.message);
+    }
+
+    return res.status(200).json({ success: true, paymentId: payment.id, amountToCreator, platformFee });
+
+  } catch (err) {
+    console.error("Unexpected error in /api/payments/record:", err);
+    return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
+
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
   app.listen(PORT, () => {

@@ -97,3 +97,90 @@ CREATE POLICY "Users can insert their own actor profile." ON public.actor_profil
 CREATE POLICY "Users can update their own actor profile." ON public.actor_profiles
   FOR UPDATE USING (auth.uid() = user_id);
 
+
+-- 4. Campaigns Table
+CREATE TABLE IF NOT EXISTS public.campaigns (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  creator_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  long_description TEXT,
+  cover_image_url TEXT,
+  project_type TEXT NOT NULL DEFAULT 'Short Film',
+  genre TEXT[],
+  status TEXT DEFAULT 'Pre-Production',
+  location TEXT,
+  goal_amount NUMERIC(12,2) DEFAULT 0,
+  raised_amount NUMERIC(12,2) DEFAULT 0,
+  backers_count INTEGER DEFAULT 0,
+  days_left INTEGER DEFAULT 30,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read campaigns" ON public.campaigns FOR SELECT USING (true);
+CREATE POLICY "Creator insert campaign" ON public.campaigns FOR INSERT WITH CHECK (auth.uid() = creator_id);
+CREATE POLICY "Creator update campaign" ON public.campaigns FOR UPDATE USING (auth.uid() = creator_id);
+CREATE POLICY "Creator delete campaign" ON public.campaigns FOR DELETE USING (auth.uid() = creator_id);
+
+
+-- 5. Payments Table
+-- Single source of truth for all donation analytics.
+-- Every confirmed donation is stored here regardless of payment gateway.
+CREATE TABLE IF NOT EXISTS public.payments (
+  id                     UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  campaign_id            UUID REFERENCES public.campaigns(id) ON DELETE SET NULL,
+  creator_id             UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  donor_id               UUID REFERENCES public.profiles(id) ON DELETE SET NULL,  -- NULL for guests
+
+  -- Donor info
+  donor_name             TEXT NOT NULL DEFAULT 'Anonymous',
+  donor_email            TEXT,
+  donor_country          TEXT,
+  donor_state            TEXT,
+  donor_city             TEXT,
+
+  -- Financials
+  amount                 NUMERIC(12,2) NOT NULL,
+  platform_fee           NUMERIC(12,2) NOT NULL DEFAULT 0,
+  amount_to_creator      NUMERIC(12,2) NOT NULL DEFAULT 0,
+  currency               TEXT NOT NULL DEFAULT 'INR',
+
+  -- Gateway (null until Razorpay/PayPal integration)
+  payment_gateway        TEXT NOT NULL DEFAULT 'simulated',  -- 'razorpay' | 'paypal' | 'simulated'
+  gateway_payment_id     TEXT,
+  gateway_order_id       TEXT,
+  gateway_transaction_id TEXT,
+
+  -- Status: pending | success | failed | refunded | cancelled
+  status                 TEXT NOT NULL DEFAULT 'success',
+
+  -- Donor preferences
+  anonymous              BOOLEAN DEFAULT false,
+  supporter_message      TEXT,
+
+  created_at             TIMESTAMPTZ DEFAULT now(),
+  updated_at             TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+-- Public can read (anonymous payments show as Anonymous in frontend)
+CREATE POLICY "Public read payments" ON public.payments FOR SELECT USING (true);
+-- Backend uses service_role key to bypass RLS for inserts/updates
+-- No public insert/update policies needed
+
+
+-- 6. Payment Webhooks Table
+-- Stores every raw webhook received for debugging and auditing.
+-- Backend writes here via service_role key.
+CREATE TABLE IF NOT EXISTS public.payment_webhooks (
+  id           UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  gateway      TEXT NOT NULL,         -- 'razorpay' | 'paypal'
+  event_type   TEXT NOT NULL,
+  payload      JSONB NOT NULL,
+  processed    BOOLEAN DEFAULT false,
+  received_at  TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.payment_webhooks ENABLE ROW LEVEL SECURITY;
+-- No public policies — backend service role only
