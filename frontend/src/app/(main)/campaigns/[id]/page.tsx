@@ -130,7 +130,7 @@ export default function CampaignDetailPage() {
                 </a>
               )}
               <Link
-                href="/checkout"
+                href={`/campaigns/${campaign.id}/fund`}
                 className="flex items-center gap-2 bg-primary text-[#0F1115] hover:bg-surface-tint px-6 py-3 rounded font-button-text text-button-text font-bold active:scale-95 transition-all"
               >
                 <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
