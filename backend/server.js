@@ -444,13 +444,70 @@ app.post("/api/auth/delete-account", async (req, res) => {
       }
     }
 
-    // 5. Delete all images from the actor-photos bucket
-    //    Structure: actor-photos/{userId}/{subfolder}/files
-    //    Subfolders: profile, title-card, portfolio
-    const subfolders = ["profile", "title-card", "portfolio"];
-    await Promise.all(
-      subfolders.map((subfolder) => clearBucketFolder("actor-photos", `${userId}/${subfolder}`))
-    );
+    // 5. Delete ALL images from the actor-photos bucket for this user
+    //    Structure: actor-photos/{userId}/profile/*, title-card/*, portfolio/*
+    //    Strategy: list the root {userId}/ folder → discover all subfolders → remove all files
+    const BUCKET = "actor-photos";
+
+    const deleteAllUserFiles = async () => {
+      try {
+        // Step A: list the root to get all subfolders (profile, title-card, portfolio, etc.)
+        const { data: rootItems, error: rootErr } = await supabaseAdmin.storage
+          .from(BUCKET)
+          .list(userId);
+
+        if (rootErr) {
+          console.error("Error listing root storage folder:", rootErr.message);
+          return;
+        }
+
+        if (!rootItems || rootItems.length === 0) {
+          console.log(`No storage files found for user: ${userId}`);
+          return;
+        }
+
+        // Separate plain files (rare) from subfolders
+        const files = rootItems.filter((item) => item.metadata); // files have metadata
+        const folders = rootItems.filter((item) => !item.metadata); // folders don't
+
+        // Step B: remove any files directly in the root {userId}/ folder
+        if (files.length > 0) {
+          const filePaths = files.map((f) => `${userId}/${f.name}`);
+          await supabaseAdmin.storage.from(BUCKET).remove(filePaths);
+          console.log(`Removed ${filePaths.length} root-level file(s) for user ${userId}`);
+        }
+
+        // Step C: for each subfolder, list and remove all files
+        for (const folder of folders) {
+          const folderPath = `${userId}/${folder.name}`;
+          const { data: subFiles, error: subErr } = await supabaseAdmin.storage
+            .from(BUCKET)
+            .list(folderPath);
+
+          if (subErr) {
+            console.error(`Error listing ${BUCKET}/${folderPath}:`, subErr.message);
+            continue;
+          }
+
+          if (subFiles && subFiles.length > 0) {
+            const subPaths = subFiles.map((f) => `${folderPath}/${f.name}`);
+            const { error: removeErr } = await supabaseAdmin.storage
+              .from(BUCKET)
+              .remove(subPaths);
+
+            if (removeErr) {
+              console.error(`Error removing files from ${BUCKET}/${folderPath}:`, removeErr.message);
+            } else {
+              console.log(`Removed ${subPaths.length} file(s) from ${BUCKET}/${folderPath}`);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Unexpected error deleting user storage:", err.message);
+      }
+    };
+
+    await deleteAllUserFiles();
 
     // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
     //    The profiles table (login account) and auth user are kept intact
