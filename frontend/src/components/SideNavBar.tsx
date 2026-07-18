@@ -25,7 +25,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
     { name: "Portfolio", href: "/creator/portfolio", icon: "person_search" },
     { name: "Campaigns", href: "/creator/campaigns", icon: "campaign" },
     { name: "Analytics", href: "/creator/analytics", icon: "monitoring" },
-    { name: "Membership", href: "/membership", icon: "workspace_premium" },
+    { name: "Membership", href: "/checkout", icon: "workspace_premium" },
   ];
 
   return (

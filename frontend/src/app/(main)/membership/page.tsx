@@ -14,17 +14,9 @@ export default function PremiumMembershipPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const returnTo = params.get("returnTo");
-    if (returnTo) setReturnToSuffix(`&returnTo=${encodeURIComponent(returnTo)}`);
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        // Not logged in — redirect to login, come back here after
-        router.push(`/login?redirectTo=/membership${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`);
-      } else {
-        setIsLoggedIn(true);
-      }
-      setChecking(false);
-    });
+    
+    // Redirect instantly to checkout, bypassing this tier page entirely
+    router.push(`/checkout${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`);
   }, []);
 
   const features = [

@@ -65,7 +65,7 @@ export default function Navbar() {
     { name: "Home", href: "/" },
     { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
-    { name: "Membership", href: "/membership" },
+    { name: "Membership", href: "/checkout" },
     { name: "About", href: "/about" },
     { name: "Creator Hub", href: "/creator" },
   ];

@@ -282,7 +282,7 @@ export default function PortfolioPage() {
 
   const handleAvatarClick = () => {
     if (!isSubscribed) {
-      router.push("/membership?returnTo=/creator/portfolio");
+      router.push("/checkout?returnTo=/creator/portfolio");
     } else {
       document.getElementById("headerProfilePhotoInput")?.click();
     }
@@ -328,7 +328,7 @@ export default function PortfolioPage() {
 
   const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
-      router.push("/membership?returnTo=/creator/portfolio");
+      router.push("/checkout?returnTo=/creator/portfolio");
       return;
     }
     const file = e.target.files?.[0];
@@ -363,7 +363,7 @@ export default function PortfolioPage() {
 
   const handleMultiplePhotosChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
-      router.push("/membership?returnTo=/creator/portfolio");
+      router.push("/checkout?returnTo=/creator/portfolio");
       return;
     }
 
@@ -408,7 +408,7 @@ export default function PortfolioPage() {
 
   const handleTitleCardChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isSubscribed) {
-      router.push("/membership?returnTo=/creator/portfolio");
+      router.push("/checkout?returnTo=/creator/portfolio");
       return;
     }
     const file = e.target.files?.[0];
@@ -615,7 +615,7 @@ export default function PortfolioPage() {
 
   const handleOpenGatedModal = (modal: ModalType) => {
     if (!isSubscribed) {
-      router.push("/membership?returnTo=/creator/portfolio");
+      router.push("/checkout?returnTo=/creator/portfolio");
     } else {
       setActiveModal(modal);
     }

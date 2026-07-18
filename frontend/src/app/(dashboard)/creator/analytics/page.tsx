@@ -39,13 +39,47 @@ export default function CreatorAnalyticsPage() {
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) fetchAnalyticsData(session.user.id);
-    });
+    let paymentChannel: any = null;
+
+    const setupAnalytics = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        fetchAnalyticsData(session.user.id);
+
+        // Subscribe to real-time payments for this creator
+        paymentChannel = supabase
+          .channel("realtime-payments")
+          .on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "payments",
+              filter: `creator_id=eq.${session.user.id}`,
+            },
+            () => {
+              // Re-fetch data when a new payment occurs
+              fetchAnalyticsData(session.user.id);
+            }
+          )
+          .subscribe();
+      }
+    };
+
+    setupAnalytics();
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) fetchAnalyticsData(session.user.id);
+      if (session) {
+        fetchAnalyticsData(session.user.id);
+      }
     });
-    return () => subscription.unsubscribe();
+
+    return () => {
+      subscription.unsubscribe();
+      if (paymentChannel) {
+        supabase.removeChannel(paymentChannel);
+      }
+    };
   }, []);
 
   // ─── Computed Stats ───────────────────────────────────────────────────────
@@ -134,13 +168,6 @@ export default function CreatorAnalyticsPage() {
             Audience & Payout Analytics
           </h1>
         </div>
-        <Link
-          href="/membership"
-          className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-          Manage Membership
-        </Link>
       </header>
 
       {/* ── KPI Row ────────────────────────────────────────────────────────── */}

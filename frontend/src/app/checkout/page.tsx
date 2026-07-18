@@ -22,7 +22,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
-        router.push("/login?redirectTo=/membership");
+        router.push("/login?redirectTo=/checkout");
         return;
       }
       setUser(session.user);
@@ -91,7 +91,7 @@ export default function CheckoutPage() {
         {step !== 3 && (
           <div className="text-center mb-8 relative">
             <Link
-              href="/membership"
+              href="/creator/portfolio"
               className="absolute left-0 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 text-sm"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span> Back
