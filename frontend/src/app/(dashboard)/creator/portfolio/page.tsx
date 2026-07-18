@@ -1423,6 +1423,31 @@ export default function PortfolioPage() {
                         </button>
                       ))}
                     </div>
+
+                    {/* Custom / added skills — shown as removable pills */}
+                    {selectedSkills.filter((s) => !skillPresets.includes(s)).length > 0 && (
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {selectedSkills
+                          .filter((s) => !skillPresets.includes(s))
+                          .map((skill) => (
+                            <span
+                              key={skill}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-label-caps border bg-primary/15 border-primary/50 text-primary"
+                            >
+                              {skill}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedSkills((prev) => prev.filter((s) => s !== skill))}
+                                className="text-primary/70 hover:text-error transition-colors leading-none"
+                                title="Remove skill"
+                              >
+                                ✕
+                              </button>
+                            </span>
+                          ))}
+                      </div>
+                    )}
+
                     {/* Add custom Skill */}
                     <div className="flex gap-2">
                       <input
