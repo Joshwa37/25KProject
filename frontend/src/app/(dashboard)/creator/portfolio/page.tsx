@@ -196,6 +196,10 @@ export default function PortfolioPage() {
   };
 
   useEffect(() => {
+    // Fetch profile data ONCE on initial mount only.
+    // We must NOT re-fetch inside onAuthStateChange because Supabase fires
+    // TOKEN_REFRESHED every time the user returns to the tab, which would
+    // overwrite all unsaved form edits.
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
         router.push("/login?redirectTo=/creator/portfolio");
@@ -205,13 +209,12 @@ export default function PortfolioPage() {
       fetchProfileData(session.user.id);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
+    // Only listen for true sign-out to redirect — ignore TOKEN_REFRESHED
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
         router.push("/login?redirectTo=/creator/portfolio");
-        return;
       }
-      setUser(session.user);
-      fetchProfileData(session.user.id);
+      // Do NOT call fetchProfileData here — it would reset unsaved form state
     });
 
     return () => subscription.unsubscribe();
