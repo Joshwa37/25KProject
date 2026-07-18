@@ -4,7 +4,7 @@ export default function Footer() {
   const platformLinks = [
     { name: "Talent Discovery", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
-    { name: "Membership", href: "/checkout" },
+    { name: "Membership", href: "/membership" },
     { name: "How It Works", href: "#" },
   ];
 
