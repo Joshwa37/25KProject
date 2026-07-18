@@ -285,6 +285,15 @@ export default function PortfolioPage() {
     }
   };
 
+  // ── Skills helpers ──────────────────────────────────────────────────────
+  const addCustomSkill = () => {
+    const trimmed = customSkill.trim();
+    if (trimmed && !selectedSkills.includes(trimmed)) {
+      setSelectedSkills((prev) => [...prev, trimmed]);
+    }
+    setCustomSkill("");
+  };
+
   const handleDeleteGalleryPhoto = async (idxToDelete: number) => {
     setError("");
     setSuccess("");
@@ -1420,17 +1429,13 @@ export default function PortfolioPage() {
                         type="text"
                         value={customSkill}
                         onChange={(e) => setCustomSkill(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkill(); } }}
                         placeholder="Add custom acting skill..."
                         className="flex-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none"
                       />
                       <button
                         type="button"
-                        onClick={() => {
-                          if (customSkill.trim() && !selectedSkills.includes(customSkill.trim())) {
-                            setSelectedSkills(prev => [...prev, customSkill.trim()]);
-                            setCustomSkill("");
-                          }
-                        }}
+                        onClick={addCustomSkill}
                         className="px-4 py-2 bg-primary text-[#0F1115] hover:bg-primary-container font-button-text text-xs font-bold rounded-lg cursor-pointer"
                       >
                         Add
