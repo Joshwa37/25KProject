@@ -218,34 +218,33 @@ export default function PortfolioPage() {
   }, [router]);
 
   const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
-    // Determine the correct bucket based on the folder
-    const bucket = "actor-photos"; // All images live in the actor-photos bucket
+    const bucket = "actor-photos";
 
     try {
       const fileExt = file.name.split(".").pop();
-      // Path: {userId}/{folder}/filename
-      // - profile:    {userId}/profile/avatar.ext    (1 file, overwritten on edit)
-      // - title-card: {userId}/title-card/cover.ext  (1 file, overwritten on edit)
-      // - portfolio:  {userId}/portfolio/{ts}.ext    (multiple files allowed)
+      // profile / title-card use a fixed filename so upsert overwrites the same object.
+      // portfolio uses a timestamp so each photo is a separate object.
       const fileName = customFileName
         ? `${user.id}/${folder}/${customFileName}.${fileExt}`
         : `${user.id}/${folder}/${Date.now()}.${fileExt}`;
-      const filePath = fileName;
 
       const { error: uploadErr } = await supabase.storage
         .from(bucket)
-        .upload(filePath, file, { upsert: true });
+        .upload(fileName, file, { upsert: true, cacheControl: "3600" });
 
       if (uploadErr) throw uploadErr;
 
       const { data: { publicUrl } } = supabase.storage
         .from(bucket)
-        .getPublicUrl(filePath);
+        .getPublicUrl(fileName);
 
-      return publicUrl;
+      // Append cache-bust timestamp so the browser fetches the fresh image
+      // (CDN may serve the old one for up to an hour otherwise)
+      const cacheBustedUrl = `${publicUrl}?t=${Date.now()}`;
+      return cacheBustedUrl;
     } catch (err: any) {
       console.error("Storage upload failure:", err.message);
-      setError(`Failed to upload image. Please verify the '${bucket}' bucket exists and is public in your Supabase storage.`);
+      setError(`Failed to upload image. Please verify the 'actor-photos' bucket exists and is public in your Supabase storage.`);
       return null;
     }
   };
@@ -321,28 +320,31 @@ export default function PortfolioPage() {
       return;
     }
     const file = e.target.files?.[0];
-    if (file) {
-      setError("");
-      setSuccess("");
-      // Clear old profile photo folder first (overwrite mode — only 1 file ever stored here)
-      await clearStorageFolder(`${user.id}/profile`);
-      const url = await handleFileUpload(file, "profile", "avatar");
-      if (url) {
-        setActorPhotoUrl(url);
-        try {
-          const { error: dbErr } = await supabase
-            .from("actor_profiles")
-            .upsert({
-              user_id: user.id,
-              name: fullName || profile?.full_name || "Actor Profile",
-              photo_url: url
-            }, { onConflict: "user_id" });
-          if (dbErr) throw dbErr;
-          setSuccess("Profile photo updated successfully!");
-          await fetchProfileData(user.id);
-        } catch (err: any) {
-          setError(err.message || "Failed to update profile photo.");
-        }
+    if (!file) return;
+
+    // Reset the input value so the same file can be re-selected if needed
+    e.target.value = "";
+
+    setError("");
+    setSuccess("");
+
+    // Upload with upsert:true — overwrites {userId}/profile/avatar.ext in bucket
+    const url = await handleFileUpload(file, "profile", "avatar");
+    if (url) {
+      setActorPhotoUrl(url);
+      try {
+        const { error: dbErr } = await supabase
+          .from("actor_profiles")
+          .upsert({
+            user_id: user.id,
+            name: fullName || profile?.full_name || "Actor Profile",
+            photo_url: url,
+          }, { onConflict: "user_id" });
+        if (dbErr) throw dbErr;
+        setSuccess("Profile photo updated!");
+        await fetchProfileData(user.id);
+      } catch (err: any) {
+        setError(err.message || "Failed to update profile photo.");
       }
     }
   };
