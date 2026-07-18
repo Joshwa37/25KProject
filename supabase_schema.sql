@@ -108,12 +108,13 @@ CREATE TABLE IF NOT EXISTS public.campaigns (
   cover_image_url TEXT,
   project_type TEXT NOT NULL DEFAULT 'Short Film',
   genre TEXT[],
-  status TEXT DEFAULT 'Pre-Production',
+  status TEXT DEFAULT 'Pre-Production',  -- 'Pre-Production'|'Development'|'Funding Live'|'Completed'|'Closed'
   location TEXT,
   goal_amount NUMERIC(12,2) DEFAULT 0,
   raised_amount NUMERIC(12,2) DEFAULT 0,
   backers_count INTEGER DEFAULT 0,
-  days_left INTEGER DEFAULT 30,
+  days_left INTEGER DEFAULT 30,   -- legacy; use deadline for live countdown
+  deadline TIMESTAMPTZ,           -- actual end date; computed client-side as days remaining
   created_at TIMESTAMPTZ DEFAULT now()
 );
 

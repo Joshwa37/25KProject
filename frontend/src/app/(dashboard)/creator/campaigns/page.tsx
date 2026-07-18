@@ -22,7 +22,7 @@ const GENRE_OPTIONS = [
   "Biography", "Historical", "Musical",
 ];
 
-const STATUS_OPTIONS = ["Pre-Production", "Development", "Funding Live", "Completed"];
+const STATUS_OPTIONS = ["Pre-Production", "Development", "Funding Live", "Completed", "Closed"];
 
 const EMPTY_FORM = {
   title: "",
@@ -49,6 +49,22 @@ export default function CreatorCampaignsPage() {
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Extend / Close state
+  const [showExtend, setShowExtend] = useState(false);
+  const [extendingCampaign, setExtendingCampaign] = useState<any>(null);
+  const [extendDays, setExtendDays] = useState("30");
+  const [extendSaving, setExtendSaving] = useState(false);
+  const [closingId, setClosingId] = useState<string | null>(null);
+
+  // Compute live days remaining from deadline (or stored days_left)
+  const getDaysLeft = (c: any) => {
+    if (c.deadline) {
+      const diff = new Date(c.deadline).getTime() - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    return c.days_left ?? 0;
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -193,6 +209,60 @@ export default function CreatorCampaignsPage() {
       setError("Failed to delete: " + err.message);
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const openExtend = (c: any) => {
+    setExtendingCampaign(c);
+    setExtendDays("30");
+    setShowExtend(true);
+  };
+
+  const handleExtend = async () => {
+    if (!extendingCampaign || !user) return;
+    const days = parseInt(extendDays) || 0;
+    if (days < 1) return;
+    setExtendSaving(true);
+    try {
+      // Compute new deadline: if campaign has existing deadline use that, else now()
+      const base = extendingCampaign.deadline
+        ? new Date(extendingCampaign.deadline)
+        : new Date();
+      // If deadline is in the past, extend from now
+      const fromDate = base < new Date() ? new Date() : base;
+      fromDate.setDate(fromDate.getDate() + days);
+      const { error: err } = await supabase
+        .from("campaigns")
+        .update({ deadline: fromDate.toISOString(), status: extendingCampaign.status === "Closed" ? "Funding Live" : extendingCampaign.status })
+        .eq("id", extendingCampaign.id)
+        .eq("creator_id", user.id);
+      if (err) throw err;
+      setSuccess(`Deadline extended by ${days} day${days !== 1 ? "s" : ""}.`);
+      setShowExtend(false);
+      fetchCampaigns(user.id);
+    } catch (err: any) {
+      setError("Failed to extend: " + err.message);
+    } finally {
+      setExtendSaving(false);
+    }
+  };
+
+  const handleClose = async (c: any) => {
+    if (!confirm(`Close "${c.title}"? Donors will no longer be able to back this campaign.`)) return;
+    setClosingId(c.id);
+    try {
+      const { error: err } = await supabase
+        .from("campaigns")
+        .update({ status: "Closed", deadline: new Date().toISOString() })
+        .eq("id", c.id)
+        .eq("creator_id", user.id);
+      if (err) throw err;
+      setSuccess("Campaign closed.");
+      fetchCampaigns(user.id);
+    } catch (err: any) {
+      setError("Failed to close: " + err.message);
+    } finally {
+      setClosingId(null);
     }
   };
 
@@ -386,6 +456,47 @@ export default function CreatorCampaignsPage() {
         </div>
       )}
 
+      {/* Extend Deadline Modal */}
+      {showExtend && extendingCampaign && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-surface-container border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-headline-sm text-on-surface font-bold">Extend Deadline</h2>
+              <button onClick={() => setShowExtend(false)} className="text-on-surface-variant hover:text-primary">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <p className="text-sm text-on-surface-variant mb-4">
+              Extending <strong className="text-on-surface">{extendingCampaign.title}</strong>.
+              Current days left: <strong className="text-primary">{getDaysLeft(extendingCampaign)}</strong>
+            </p>
+            <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
+              Add how many days?
+            </label>
+            <input
+              type="number" min="1" max="365" value={extendDays}
+              onChange={(e) => setExtendDays(e.target.value)}
+              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all mb-4"
+            />
+            <div className="flex gap-3">
+              <button
+                onClick={handleExtend}
+                disabled={extendSaving}
+                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
+              >
+                {extendSaving ? "Saving..." : `Extend by ${extendDays} day${extendDays !== "1" ? "s" : ""}`}
+              </button>
+              <button
+                onClick={() => setShowExtend(false)}
+                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Campaign List */}
       {campaigns.length === 0 ? (
         <div className="text-center py-24 border border-white/5 rounded-2xl bg-surface-container/20">
@@ -425,26 +536,32 @@ export default function CreatorCampaignsPage() {
                   <span className="text-primary font-bold">₹{Number(c.goal_amount).toLocaleString("en-IN")}</span>
                 </div>
 
-                {/* Status */}
-                <div className="flex items-center gap-2 mb-4">
-                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                    c.status === "Funding Live" ? "bg-green-500/20 text-green-400" :
-                    c.status === "Completed" ? "bg-blue-500/20 text-blue-400" :
-                    "bg-white/5 text-on-surface-variant"
-                  }`}>{c.status}</span>
-                  {c.genre?.length > 0 && (
-                    <span className="text-[10px] text-on-surface-variant/60">{c.genre.slice(0, 2).join(", ")}</span>
-                  )}
+                {/* Days left + Status row */}
+                <div className="flex items-center justify-between text-xs mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                      c.status === "Funding Live" ? "bg-green-500/20 text-green-400" :
+                      c.status === "Closed" ? "bg-error/20 text-error" :
+                      c.status === "Completed" ? "bg-blue-500/20 text-blue-400" :
+                      "bg-white/5 text-on-surface-variant"
+                    }`}>{c.status}</span>
+                    {c.genre?.length > 0 && (
+                      <span className="text-[10px] text-on-surface-variant/60">{c.genre.slice(0, 2).join(", ")}</span>
+                    )}
+                  </div>
+                  <span className={`font-bold text-xs ${getDaysLeft(c) === 0 ? "text-error" : "text-on-surface-variant"}`}>
+                    {getDaysLeft(c) === 0 ? "Ended" : `${getDaysLeft(c)}d left`}
+                  </span>
                 </div>
 
                 {/* Actions */}
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <Link
                     href={`/campaigns/${c.id}`}
                     target="_blank"
                     className="flex-1 text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
                   >
-                    Public View
+                    View
                   </Link>
                   <button
                     onClick={() => openEdit(c)}
@@ -453,11 +570,29 @@ export default function CreatorCampaignsPage() {
                     Edit
                   </button>
                   <button
+                    onClick={() => openExtend(c)}
+                    title="Extend deadline"
+                    className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">schedule</span>
+                  </button>
+                  {c.status !== "Closed" && (
+                    <button
+                      onClick={() => handleClose(c)}
+                      disabled={closingId === c.id}
+                      title="Close campaign"
+                      className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-orange-400/40 hover:text-orange-400 transition-all"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">{closingId === c.id ? "hourglass_empty" : "stop_circle"}</span>
+                    </button>
+                  )}
+                  <button
                     onClick={() => handleDelete(c.id)}
                     disabled={deletingId === c.id}
-                    className="p-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
+                    title="Delete"
+                    className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
                   >
-                    <span className="material-symbols-outlined text-[16px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
+                    <span className="material-symbols-outlined text-[15px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
                   </button>
                 </div>
               </div>

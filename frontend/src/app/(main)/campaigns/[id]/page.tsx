@@ -49,6 +49,15 @@ export default function CampaignDetailPage() {
     return Math.min(Math.round((raised / goal) * 100), 100);
   };
 
+  // Compute live days remaining from deadline column (falls back to stored days_left)
+  const getDaysLeft = (c: any) => {
+    if (c.deadline) {
+      const diff = new Date(c.deadline).getTime() - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    return c.days_left ?? 0;
+  };
+
   if (loading) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center">
@@ -72,6 +81,8 @@ export default function CampaignDetailPage() {
   }
 
   const progress = getProgress(campaign.raised_amount, campaign.goal_amount);
+  const daysLeft = getDaysLeft(campaign);
+  const isClosed = campaign.status === "Closed" || daysLeft === 0;
 
   return (
     <div className="flex-grow pt-4">
@@ -129,13 +140,20 @@ export default function CampaignDetailPage() {
                   Watch Teaser
                 </a>
               )}
-              <Link
-                href={`/campaigns/${campaign.id}/fund`}
-                className="flex items-center gap-2 bg-primary text-[#0F1115] hover:bg-surface-tint px-6 py-3 rounded font-button-text text-button-text font-bold active:scale-95 transition-all"
-              >
-                <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
-                Back This Film
-              </Link>
+              {isClosed ? (
+                <span className="flex items-center gap-2 bg-surface-variant/30 border border-white/10 text-on-surface-variant px-6 py-3 rounded font-button-text text-button-text cursor-not-allowed">
+                  <span className="material-symbols-outlined text-[18px]">lock</span>
+                  {campaign.status === "Closed" ? "Campaign Closed" : "Campaign Ended"}
+                </span>
+              ) : (
+                <Link
+                  href={`/campaigns/${campaign.id}/fund`}
+                  className="flex items-center gap-2 bg-primary text-[#0F1115] hover:bg-surface-tint px-6 py-3 rounded font-button-text text-button-text font-bold active:scale-95 transition-all"
+                >
+                  <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
+                  Back This Film
+                </Link>
+              )}
             </div>
           </div>
 
@@ -173,8 +191,12 @@ export default function CampaignDetailPage() {
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">BACKERS</p>
           </div>
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-on-surface font-bold">{campaign.days_left ?? 0}</p>
-            <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">DAYS LEFT</p>
+            <p className={`font-display-lg text-2xl md:text-3xl font-bold ${daysLeft === 0 ? "text-error" : "text-on-surface"}`}>
+              {daysLeft}
+            </p>
+            <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">
+              {daysLeft === 0 ? "ENDED" : "DAYS LEFT"}
+            </p>
           </div>
         </div>
         {/* Progress bar */}
@@ -209,13 +231,17 @@ export default function CampaignDetailPage() {
             <h3 className="font-headline-sm text-on-surface font-bold mb-1">Ready to back this film?</h3>
             <p className="text-sm text-on-surface-variant">Your support helps bring this story to life.</p>
           </div>
-          <Link
-            href={`/campaigns/${id}/fund`}
-            className="bg-primary text-[#0F1115] font-button-text text-button-text px-8 py-3 rounded-lg font-bold hover:brightness-110 transition-all flex items-center gap-2"
-          >
-            <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
-            Back This Campaign
-          </Link>
+          {!isClosed ? (
+            <Link
+              href={`/campaigns/${id}/fund`}
+              className="bg-primary text-[#0F1115] font-button-text text-button-text px-8 py-3 rounded-lg font-bold hover:brightness-110 transition-all flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
+              Back This Campaign
+            </Link>
+          ) : (
+            <span className="text-on-surface-variant text-sm italic">This campaign is no longer accepting donations.</span>
+          )}
         </div>
       </div>
     </div>

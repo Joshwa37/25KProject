@@ -226,37 +226,33 @@ export default function CreatorAnalyticsPage() {
             </div>
           ) : (
             <div className="flex-1 flex flex-col justify-end">
-              {/* Y-axis label */}
-              <div className="flex items-end gap-1 h-32 mb-2">
+              {/* Bar chart */}
+              <div className="relative flex items-end gap-0.5" style={{ height: "120px" }}>
                 {chartDays.map((day, i) => {
                   const heightPct = maxBarValue > 0 ? (day.total / maxBarValue) * 100 : 0;
-                  const showLabel =
-                    chartDays.length <= 14 ||
-                    i === 0 ||
-                    i === Math.floor(chartDays.length / 2) ||
-                    i === chartDays.length - 1;
+                  const barH = day.total > 0 ? Math.max(Math.round(heightPct), 6) : 2;
                   return (
-                    <div key={i} className="flex-1 flex flex-col items-center justify-end group relative">
-                      {/* Tooltip on hover */}
+                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group relative">
+                      {/* Hover tooltip */}
                       {day.total > 0 && (
-                        <div className="absolute bottom-full mb-1 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
+                        <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
                           {formatINR(day.total)}
                         </div>
                       )}
                       <div
                         className={`w-full rounded-t transition-all duration-500 ${
                           day.total > 0
-                            ? "bg-gradient-to-t from-primary/60 to-primary"
+                            ? "bg-gradient-to-t from-primary/50 to-primary"
                             : "bg-white/5"
                         }`}
-                        style={{ height: `${Math.max(heightPct, day.total > 0 ? 4 : 1)}%` }}
+                        style={{ height: `${barH}%` }}
                       />
                     </div>
                   );
                 })}
               </div>
               {/* X-axis labels */}
-              <div className="flex justify-between text-[9px] text-on-surface-variant/50 font-label-caps px-0.5">
+              <div className="flex justify-between text-[9px] text-on-surface-variant/50 font-label-caps mt-2">
                 {chartDays.length <= 14 ? (
                   chartDays.map((d, i) => (
                     <span key={i} className="flex-1 text-center truncate">{d.label}</span>
