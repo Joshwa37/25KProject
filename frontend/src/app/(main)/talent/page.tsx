@@ -21,7 +21,25 @@ export default function TalentDiscoveryPage() {
   const [maxExp, setMaxExp] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
 
-  const commonSkills = ["Method Acting", "Stunt Driving", "Dialect Mastery", "Classical", "Improvisation"];
+  const commonSkills = [
+    "Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre",
+    "Screen Acting", "Stunt Driving", "Dialect Mastery", "Voice Acting",
+    "Motion Capture", "Stage Combat", "Dance", "Singing", "Acrobatics",
+    "Horse Riding", "Underwater Acting", "Comedy", "Dramaturgy",
+  ];
+  const [skillSearch, setSkillSearch] = useState("");
+  const [showSkillDropdown, setShowSkillDropdown] = useState(false);
+  const filteredSkillOptions = commonSkills.filter(
+    (s) => s.toLowerCase().includes(skillSearch.toLowerCase()) && !selectedSkills.includes(s)
+  );
+  const addCustomSkillFilter = () => {
+    const trimmed = skillSearch.trim();
+    if (trimmed && !selectedSkills.includes(trimmed)) {
+      setSelectedSkills((prev) => [...prev, trimmed]);
+    }
+    setSkillSearch("");
+    setShowSkillDropdown(false);
+  };
   const [langSearch, setLangSearch] = useState("");
   const [showLangDropdown, setShowLangDropdown] = useState(false);
   const filteredLangOptions = ALL_LANGUAGES.filter(
@@ -152,12 +170,12 @@ export default function TalentDiscoveryPage() {
       if (!matchAll) return false;
     }
 
-    // 7. Specialized Skills Filter (Matches if actor has ALL chosen skills)
+    // 7. Specialized Skills Filter (Matches if actor has ANY of the chosen skills)
     if (selectedSkills.length > 0) {
-      const matchAll = selectedSkills.every((skill) =>
+      const matchAny = selectedSkills.some((skill) =>
         t.skills.some((s: string) => s.toLowerCase() === skill.toLowerCase())
       );
-      if (!matchAll) return false;
+      if (!matchAny) return false;
     }
 
     // 8. Experience (Min/Max)
@@ -388,25 +406,72 @@ export default function TalentDiscoveryPage() {
               </div>
             </div>
 
-            {/* Specialized Skills checkboxes */}
+            {/* Specialized Skills — searchable multi-select dropdown */}
             <div className="flex flex-col gap-2">
               <label className="font-label-caps text-label-caps text-on-surface-variant">
                 Specialized Skills
               </label>
-              <div className="space-y-2 max-h-40 overflow-y-auto p-1 border border-white/5 rounded">
-                {commonSkills.map((skill) => (
-                  <label key={skill} className="flex items-center gap-3 cursor-pointer group select-none text-xs">
-                    <input
-                      type="checkbox"
-                      checked={selectedSkills.includes(skill)}
-                      onChange={() => toggleSkillFilter(skill)}
-                      className="form-checkbox rounded bg-surface border-white/10 text-primary focus:ring-primary h-4 w-4"
-                    />
-                    <span className="text-on-surface group-hover:text-primary transition-colors text-on-surface-variant">
+
+              {/* Selected skill pills */}
+              {selectedSkills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-1">
+                  {selectedSkills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-primary/15 border border-primary/40 text-primary"
+                    >
                       {skill}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSkills((prev) => prev.filter((s) => s !== skill))}
+                        className="hover:text-error transition-colors leading-none ml-0.5"
+                      >
+                        ✕
+                      </button>
                     </span>
-                  </label>
-                ))}
+                  ))}
+                </div>
+              )}
+
+              {/* Searchable dropdown input */}
+              <div className="relative">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={skillSearch}
+                    onChange={(e) => { setSkillSearch(e.target.value); setShowSkillDropdown(true); }}
+                    onFocus={() => setShowSkillDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowSkillDropdown(false), 150)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkillFilter(); } }}
+                    placeholder="Search or add skill..."
+                    className="flex-1 bg-surface border border-white/10 rounded py-2 px-3 text-xs text-on-surface focus:border-primary focus:outline-none placeholder:text-on-surface-variant/50"
+                  />
+                  {skillSearch.trim() && !commonSkills.includes(skillSearch.trim()) && !selectedSkills.includes(skillSearch.trim()) && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => { e.preventDefault(); addCustomSkillFilter(); }}
+                      className="px-3 py-1.5 bg-primary text-[#0F1115] text-[10px] font-bold rounded cursor-pointer shrink-0"
+                    >
+                      Add
+                    </button>
+                  )}
+                </div>
+
+                {/* Dropdown list */}
+                {showSkillDropdown && filteredSkillOptions.length > 0 && (
+                  <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+                    {filteredSkillOptions.map((skill) => (
+                      <button
+                        key={skill}
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setSelectedSkills((prev) => [...prev, skill]); setSkillSearch(""); setShowSkillDropdown(false); }}
+                        className="w-full text-left px-3 py-2 text-xs text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors"
+                      >
+                        {skill}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
