@@ -185,3 +185,100 @@ CREATE TABLE IF NOT EXISTS public.payment_webhooks (
 
 ALTER TABLE public.payment_webhooks ENABLE ROW LEVEL SECURITY;
 -- No public policies — backend service role only
+
+
+-- 7. Payment Transactions Table
+-- Source of truth for every Razorpay payment attempt.
+-- Created when an order is initiated and updated at each stage.
+-- gateway_order_id is the idempotency key (unique per order).
+CREATE TABLE IF NOT EXISTS public.payment_transactions (
+  id                      UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+
+  -- Relations
+  campaign_id             UUID REFERENCES public.campaigns(id) ON DELETE SET NULL,
+  donor_id                UUID REFERENCES public.profiles(id) ON DELETE SET NULL,  -- NULL for guests
+  creator_id              UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+
+  -- Donor info (captured at time of payment)
+  donor_name              TEXT NOT NULL DEFAULT 'Anonymous',
+  donor_email             TEXT,
+  donor_country           TEXT,
+  donor_state             TEXT,
+  donor_city              TEXT,
+  anonymous               BOOLEAN DEFAULT false,
+  supporter_message       TEXT,
+
+  -- Financials
+  amount                  NUMERIC(12,2) NOT NULL,         -- Full donation amount
+  platform_fee            NUMERIC(12,2) DEFAULT 0,        -- 1% platform cut
+  amount_to_creator       NUMERIC(12,2) DEFAULT 0,        -- amount - fee
+  currency                TEXT NOT NULL DEFAULT 'INR',
+
+  -- Razorpay identifiers
+  payment_gateway         TEXT NOT NULL DEFAULT 'razorpay',
+  gateway_order_id        TEXT UNIQUE,                    -- Idempotency key (Razorpay order_id)
+  gateway_payment_id      TEXT,                           -- Filled after payment captured
+  gateway_signature       TEXT,                           -- HMAC signature from Razorpay
+  receipt                 TEXT,                           -- Our internal receipt reference
+
+  -- Payment method (upi, card, netbanking, wallet)
+  payment_method          TEXT,
+
+  -- Status lifecycle: pending → authorized → captured → completed | failed | refunded | cancelled
+  status                  TEXT NOT NULL DEFAULT 'pending',
+
+  -- Verification
+  verification_status     TEXT DEFAULT 'unverified',      -- unverified | verified | failed
+  webhook_verified        BOOLEAN DEFAULT false,           -- true after webhook confirms payment
+
+  -- Raw gateway response for debugging / audit
+  gateway_response        JSONB DEFAULT '{}'::jsonb,
+
+  created_at              TIMESTAMPTZ DEFAULT now(),
+  updated_at              TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.payment_transactions ENABLE ROW LEVEL SECURITY;
+-- Donors can read their own transactions; backend service role writes everything
+CREATE POLICY "Donors can read own transactions"
+  ON public.payment_transactions FOR SELECT
+  USING (auth.uid() = donor_id);
+CREATE POLICY "Creators can read transactions for their campaigns"
+  ON public.payment_transactions FOR SELECT
+  USING (auth.uid() = creator_id);
+-- No public insert/update policies — backend uses service_role key to bypass RLS
+
+
+-- 8. Actor Payout Details Table
+-- Stores bank account / UPI information for creators.
+-- Collected once during first campaign creation; reused for all future campaigns.
+-- Never store inside the campaign record — always reference this table for payouts.
+CREATE TABLE IF NOT EXISTS public.actor_payout_details (
+  id                      UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  profile_id              UUID REFERENCES public.profiles(id) ON DELETE CASCADE UNIQUE NOT NULL,
+
+  -- Bank account details
+  account_holder_name     TEXT NOT NULL,
+  account_number          TEXT NOT NULL,
+  ifsc_code               TEXT NOT NULL,
+  bank_name               TEXT NOT NULL,
+
+  -- UPI (optional — used for faster settlement later)
+  upi_id                  TEXT,
+
+  -- Verification status (admin can mark verified before enabling real payouts)
+  is_verified             BOOLEAN DEFAULT false,
+
+  created_at              TIMESTAMPTZ DEFAULT now(),
+  updated_at              TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.actor_payout_details ENABLE ROW LEVEL SECURITY;
+-- Actor can manage only their own payout details
+CREATE POLICY "Actor can read own payout details"
+  ON public.actor_payout_details FOR SELECT USING (auth.uid() = profile_id);
+CREATE POLICY "Actor can insert own payout details"
+  ON public.actor_payout_details FOR INSERT WITH CHECK (auth.uid() = profile_id);
+CREATE POLICY "Actor can update own payout details"
+  ON public.actor_payout_details FOR UPDATE USING (auth.uid() = profile_id);
+-- Admin / backend uses service_role to read all payout details for settlement

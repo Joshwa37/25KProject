@@ -61,11 +61,8 @@ export default function CampaignFundPage() {
     s.toLowerCase().includes(stateSearch.toLowerCase())
   );
 
-  // Step 3 — Card
-  const [cardName, setCardName] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvc, setCardCvc] = useState("");
+  // Step 3 — Razorpay
+  const [razorpayError, setRazorpayError] = useState("");
 
   // Load campaign + auth session
   useEffect(() => {
@@ -111,45 +108,107 @@ export default function CampaignFundPage() {
       maximumFractionDigits: 2,
     }).format(val);
 
-  const handlePaymentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // ── Open Razorpay Checkout ───────────────────────────────────────────────
+  // 1. Backend creates a Razorpay order → 2. Razorpay modal opens → 
+  // 3. On payment success → backend verifies signature → 4. advance to step 4
+  const openRazorpayCheckout = async () => {
     setSubmitting(true);
+    setRazorpayError("");
 
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (session?.access_token) {
-        headers["Authorization"] = `Bearer ${session.access_token}`;
-      }
+      if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
 
-      const res = await fetch(`${BACKEND_URL}/api/payments/record`, {
+      // ── Step 1: Create Razorpay order on backend ──
+      const orderRes = await fetch(`${BACKEND_URL}/api/payments/razorpay/create-order`, {
         method: "POST",
         headers,
         body: JSON.stringify({
           campaignId: id,
+          amount: donationAmount,
           donorName,
           donorEmail,
           donorCountry,
           donorState,
           donorCity,
-          amount: donationAmount,
           anonymous,
           supporterMessage,
-          paymentGateway: "simulated",
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Payment recording failed.");
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.success) {
+        throw new Error(orderData.error || "Failed to create payment order.");
       }
 
-      setPaymentId(data.paymentId || "");
-      setStep(4);
+      // ── Step 2: Open Razorpay Checkout modal ──
+      const rzpKeyId = orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+      const options = {
+        key:         rzpKeyId,
+        amount:      orderData.amount,      // paise
+        currency:    orderData.currency,
+        name:        "Arishu",
+        description: `Backing: ${campaign?.title}`,
+        order_id:    orderData.orderId,
+        receipt:     orderData.receipt,
+        prefill: {
+          name:  anonymous ? "" : donorName,
+          email: donorEmail || "",
+        },
+        theme: { color: "#f2ca50" },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+            setRazorpayError("Payment cancelled. You can try again.");
+          },
+        },
+        handler: async (response: any) => {
+          // ── Step 3: Verify signature on backend ──
+          try {
+            const verifyRes = await fetch(`${BACKEND_URL}/api/payments/razorpay/verify`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                razorpay_order_id:   response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature:  response.razorpay_signature,
+              }),
+            });
+
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || "Payment verification failed.");
+            }
+
+            // ── Step 4: Signature verified — advance to success ──
+            setPaymentId(response.razorpay_payment_id);
+            setStep(4);
+          } catch (verifyErr: any) {
+            setRazorpayError(verifyErr.message || "Payment could not be verified.");
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      };
+
+      // Load Razorpay checkout.js dynamically
+      if (typeof (window as any).Razorpay === "undefined") {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.onload  = () => resolve();
+          script.onerror = () => reject(new Error("Failed to load Razorpay checkout script."));
+          document.head.appendChild(script);
+        });
+      }
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
+
     } catch (err: any) {
-      console.error("Payment error:", err.message);
-      // Still advance to success for simulated flow — just log the error
-      setStep(4);
-    } finally {
+      console.error("Razorpay error:", err.message);
+      setRazorpayError(err.message || "Payment failed. Please try again.");
       setSubmitting(false);
     }
   };
@@ -542,134 +601,103 @@ export default function CampaignFundPage() {
             </div>
 
             <button
-              onClick={() => {
-                if (donationAmount < 1) return;
-                if (!anonymous && !donorName.trim()) return;
-                setStep(3);
-              }}
-              disabled={donationAmount < 1 || (!anonymous && !donorName.trim())}
+              onClick={openRazorpayCheckout}
+              disabled={donationAmount < 1 || (!anonymous && !donorName.trim()) || submitting}
               className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Continue to Payment
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              {submitting ? (
+                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+              ) : (
+                <span className="material-symbols-outlined text-sm">lock</span>
+              )}
+              Pay {donationAmount >= 1 ? formatINR(donationAmount) : ""} with Razorpay
             </button>
+
+            {razorpayError && (
+              <p className="mt-3 text-center text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3">
+                {razorpayError}
+              </p>
+            )}
           </div>
         )}
 
         {/* ══════════════════════════════════════════
-            STEP 3 — PAYMENT (Card Details)
+            STEP 3 — PAYMENT (Razorpay Checkout)
         ══════════════════════════════════════════ */}
         {step === 3 && (
           <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-5 pb-4 border-b border-white/10">
-              <h2 className="text-base font-bold text-on-surface">Payment Details</h2>
+              <h2 className="text-base font-bold text-on-surface">Ready to Pay</h2>
               <div className="text-right">
                 <p className="text-xs text-on-surface-variant">Donating</p>
                 <p className="text-primary font-bold">{formatINR(donationAmount)}</p>
               </div>
             </div>
 
-            <form className="space-y-4" onSubmit={handlePaymentSubmit}>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
-                  Name on Card
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={cardName}
-                  onChange={(e) => setCardName(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-3 px-4 text-sm text-on-surface outline-none transition-all"
-                />
+            {/* Summary */}
+            <div className="bg-primary/5 border border-primary/10 rounded-xl px-4 py-4 mb-5 space-y-2 text-sm">
+              <div className="flex justify-between text-on-surface-variant">
+                <span>Backing</span>
+                <span className="font-medium text-on-surface truncate max-w-[200px]">{campaign.title}</span>
               </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
-                  Card Number
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    placeholder="0000 0000 0000 0000"
-                    maxLength={19}
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-3 pl-4 pr-10 text-sm text-on-surface outline-none transition-all"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant text-[20px]">
-                    credit_card
+              <div className="flex justify-between text-on-surface-variant">
+                <span>Donor</span>
+                <span className="font-medium text-on-surface">{anonymous ? "Anonymous" : donorName}</span>
+              </div>
+              <div className="flex justify-between text-on-surface-variant">
+                <span>Platform fee (1%)</span>
+                <span className="text-error/70">− {formatINR(platformFee)}</span>
+              </div>
+              <div className="flex justify-between font-bold border-t border-white/5 pt-2 mt-1">
+                <span>Goes to creator</span>
+                <span className="text-primary">{formatINR(amountToCreator)}</span>
+              </div>
+              <div className="flex justify-between font-bold">
+                <span>You pay</span>
+                <span className="text-on-surface">{formatINR(donationAmount)}</span>
+              </div>
+            </div>
+
+            {/* Payment methods badge */}
+            <div className="flex items-center gap-2 mb-5">
+              <span className="text-[10px] uppercase tracking-widest text-on-surface-variant/60">Accepted</span>
+              <div className="flex flex-wrap gap-1.5">
+                {["UPI", "Cards", "Net Banking", "Wallets"].map((m) => (
+                  <span key={m} className="text-[10px] font-bold bg-surface-container border border-white/10 px-2 py-0.5 rounded text-on-surface-variant">
+                    {m}
                   </span>
-                </div>
+                ))}
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
-                    Expiry
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={cardExpiry}
-                    onChange={(e) => setCardExpiry(e.target.value)}
-                    placeholder="MM/YY"
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-3 px-4 text-sm text-on-surface outline-none transition-all"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
-                    CVV
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={cardCvc}
-                    onChange={(e) => setCardCvc(e.target.value)}
-                    placeholder="123"
-                    maxLength={4}
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-3 px-4 text-sm text-on-surface outline-none transition-all"
-                  />
-                </div>
-              </div>
+            </div>
 
-              {/* Summary */}
-              <div className="bg-primary/5 border border-primary/10 rounded-lg px-4 py-3 text-sm space-y-1.5">
-                <div className="flex justify-between text-on-surface-variant">
-                  <span>Backing</span>
-                  <span className="font-medium text-on-surface truncate max-w-[180px]">{campaign.title}</span>
-                </div>
-                <div className="flex justify-between text-on-surface-variant">
-                  <span>Platform fee (1%)</span>
-                  <span className="text-error/70">− {formatINR(platformFee)}</span>
-                </div>
-                <div className="flex justify-between font-bold border-t border-white/5 pt-1.5 mt-1.5">
-                  <span>You pay</span>
-                  <span className="text-primary">{formatINR(donationAmount)}</span>
-                </div>
-              </div>
+            {razorpayError && (
+              <p className="mb-4 text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3 text-center">
+                {razorpayError}
+              </p>
+            )}
 
-              <div className="flex justify-between items-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="text-on-surface-variant hover:text-on-surface text-sm flex items-center gap-1 transition-colors"
-                >
-                  <span className="material-symbols-outlined text-sm">arrow_back</span> Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60"
-                >
-                  {submitting ? (
-                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
-                  ) : (
-                    <span className="material-symbols-outlined text-sm">lock</span>
-                  )}
-                  Confirm & Pay {formatINR(donationAmount)}
-                </button>
-              </div>
-            </form>
+            <div className="flex justify-between items-center pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="text-on-surface-variant hover:text-on-surface text-sm flex items-center gap-1 transition-colors"
+              >
+                <span className="material-symbols-outlined text-sm">arrow_back</span> Back
+              </button>
+              <button
+                type="button"
+                onClick={openRazorpayCheckout}
+                disabled={submitting}
+                className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60"
+              >
+                {submitting ? (
+                  <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                ) : (
+                  <span className="material-symbols-outlined text-sm">lock</span>
+                )}
+                Pay {formatINR(donationAmount)}
+              </button>
+            </div>
           </div>
         )}
 

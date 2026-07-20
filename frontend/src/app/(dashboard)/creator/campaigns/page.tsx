@@ -57,6 +57,19 @@ export default function CreatorCampaignsPage() {
   const [extendSaving, setExtendSaving] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
 
+  // ── Payout Details Gate ─────────────────────────────────────────────────
+  // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
+  const [showPayoutModal, setShowPayoutModal] = useState(false);
+  const [payoutForm, setPayoutForm] = useState({
+    account_holder_name: "",
+    account_number: "",
+    ifsc_code: "",
+    bank_name: "",
+    upi_id: "",
+  });
+  const [payoutSaving, setPayoutSaving] = useState(false);
+  const [payoutError, setPayoutError] = useState("");
+
   // Compute live days remaining from deadline (or stored days_left)
   const getDaysLeft = (c: any) => {
     if (c.deadline) {
@@ -122,12 +135,77 @@ export default function CreatorCampaignsPage() {
     }));
   };
 
-  const openCreate = () => {
-    setForm({ ...EMPTY_FORM });
-    setEditingId(null);
-    setError("");
-    setSuccess("");
-    setShowForm(true);
+  const openCreate = async () => {
+    if (!user) return;
+    // ── Payout gate: check if actor already has bank details ──
+    const { data: payoutDetails } = await supabase
+      .from("actor_payout_details")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (!payoutDetails) {
+      // No payout details yet — show the modal before creating campaign
+      setPayoutForm({ account_holder_name: "", account_number: "", ifsc_code: "", bank_name: "", upi_id: "" });
+      setPayoutError("");
+      setShowPayoutModal(true);
+    } else {
+      // Already has payout details — skip modal, open campaign form
+      setForm({ ...EMPTY_FORM });
+      setEditingId(null);
+      setError("");
+      setSuccess("");
+      setShowForm(true);
+    }
+  };
+
+  // Called when actor submits payout details in the modal
+  const handlePayoutSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setPayoutSaving(true);
+    setPayoutError("");
+
+    // Validate IFSC format: 4 alpha + 0 + 6 alphanumeric
+    const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+    if (!ifscRegex.test(payoutForm.ifsc_code.trim().toUpperCase())) {
+      setPayoutError("IFSC code is invalid. Format: ABCD0123456");
+      setPayoutSaving(false);
+      return;
+    }
+    // Validate account number is numeric
+    if (!/^[0-9]{6,20}$/.test(payoutForm.account_number.trim())) {
+      setPayoutError("Account number must be 6–20 digits.");
+      setPayoutSaving(false);
+      return;
+    }
+
+    try {
+      const { error: insertErr } = await supabase
+        .from("actor_payout_details")
+        .insert({
+          profile_id:           user.id,
+          account_holder_name:  payoutForm.account_holder_name.trim(),
+          account_number:       payoutForm.account_number.trim(),
+          ifsc_code:            payoutForm.ifsc_code.trim().toUpperCase(),
+          bank_name:            payoutForm.bank_name.trim(),
+          upi_id:               payoutForm.upi_id.trim() || null,
+        });
+
+      if (insertErr) throw insertErr;
+
+      // Saved! Close modal and open campaign form
+      setShowPayoutModal(false);
+      setForm({ ...EMPTY_FORM });
+      setEditingId(null);
+      setError("");
+      setSuccess("");
+      setShowForm(true);
+    } catch (err: any) {
+      setPayoutError(err.message || "Failed to save payout details.");
+    } finally {
+      setPayoutSaving(false);
+    }
   };
 
   const openEdit = (c: any) => {
@@ -598,6 +676,131 @@ export default function CreatorCampaignsPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════
+          PAYOUT DETAILS MODAL
+          Shown before the first campaign is created.
+          After save, actor_payout_details is populated once.
+      ══════════════════════════════════════════════════════════════ */}
+      {showPayoutModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+          <div className="glass-panel w-full max-w-md rounded-2xl p-8 shadow-2xl border border-white/10 relative">
+            {/* Header */}
+            <div className="flex items-start gap-3 mb-6">
+              <span className="material-symbols-outlined text-primary text-3xl mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance</span>
+              <div>
+                <h2 className="font-bold text-on-surface text-lg">Payout Details Required</h2>
+                <p className="text-sm text-on-surface-variant mt-1">
+                  Before publishing your first campaign, please add your bank account details. These are stored securely and reused for all your future campaigns.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handlePayoutSave} className="space-y-4">
+              {/* Account Holder Name */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Account Holder Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={payoutForm.account_holder_name}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_holder_name: e.target.value }))}
+                  placeholder="Full name as on bank account"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
+                />
+              </div>
+
+              {/* Account Number */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Account Number *</label>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  value={payoutForm.account_number}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_number: e.target.value.replace(/\D/g, "") }))}
+                  placeholder="Enter account number"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-widest"
+                />
+              </div>
+
+              {/* IFSC + Bank Name row */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">IFSC Code *</label>
+                  <input
+                    type="text"
+                    required
+                    value={payoutForm.ifsc_code}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))}
+                    placeholder="SBIN0001234"
+                    maxLength={11}
+                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-wider uppercase"
+                  />
+                  <p className="text-[9px] text-on-surface-variant/50 mt-1">Format: ABCD0123456</p>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={payoutForm.bank_name}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
+                    placeholder="e.g. SBI, HDFC"
+                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* UPI ID */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">
+                  UPI ID <span className="normal-case text-on-surface-variant/50">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={payoutForm.upi_id}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, upi_id: e.target.value }))}
+                  placeholder="yourname@bank"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
+                />
+              </div>
+
+              {/* Security note */}
+              <p className="text-[10px] text-on-surface-variant/50 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[12px]">lock</span>
+                Your banking details are stored securely and used only for payout settlement.
+              </p>
+
+              {payoutError && (
+                <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3">{payoutError}</p>
+              )}
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPayoutModal(false)}
+                  className="flex-1 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:bg-surface-container text-sm transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={payoutSaving}
+                  className="flex-1 py-2.5 bg-primary text-[#0F1115] font-bold rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {payoutSaving ? (
+                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                  ) : (
+                    <span className="material-symbols-outlined text-sm">save</span>
+                  )}
+                  Save & Continue
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

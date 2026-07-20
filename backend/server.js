@@ -4,6 +4,7 @@ const cors = require("cors");
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const twilio = require("twilio");
+const Razorpay = require("razorpay");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -36,6 +37,19 @@ if (twilioAccountSid && twilioAuthToken) {
   twilioClient = twilio(twilioAccountSid, twilioAuthToken);
 } else {
   console.warn("WARNING: Twilio credentials are missing. Running in development/mock mode.");
+}
+
+// Initialize Razorpay Client
+const razorpayKeyId     = process.env.RAZORPAY_KEY_ID;
+const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
+const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+
+let razorpay;
+if (razorpayKeyId && razorpayKeySecret && !razorpayKeyId.includes("REPLACE")) {
+  razorpay = new Razorpay({ key_id: razorpayKeyId, key_secret: razorpayKeySecret });
+  console.log("Razorpay initialized in", razorpayKeyId.startsWith("rzp_test") ? "TEST" : "LIVE", "mode.");
+} else {
+  console.warn("WARNING: Razorpay credentials missing or placeholder. Payment endpoints disabled.");
 }
 
 // Helper: Generate a deterministic password based on phone number and server secret
@@ -702,6 +716,387 @@ app.post("/api/payments/record", async (req, res) => {
     return res.status(500).json({ error: "An unexpected error occurred." });
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RAZORPAY PAYMENT ENDPOINTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Endpoint 1: Create Razorpay Order ────────────────────────────────────────
+// Called by frontend when donor clicks "Pay Now". Creates an order in Razorpay
+// and records a pending transaction in our DB as the source of truth.
+app.post("/api/payments/razorpay/create-order", async (req, res) => {
+  if (!razorpay) {
+    return res.status(503).json({ error: "Payment gateway not configured. Add Razorpay credentials." });
+  }
+
+  try {
+    const {
+      campaignId,
+      amount,           // in INR (rupees)
+      donorName,
+      donorEmail,
+      donorCountry,
+      donorState,
+      donorCity,
+      anonymous = false,
+      supporterMessage = "",
+      currency = "INR",
+    } = req.body;
+
+    // ── Validation ──
+    if (!campaignId) return res.status(400).json({ error: "campaignId is required." });
+    if (!amount || isNaN(Number(amount)) || Number(amount) < 1) {
+      return res.status(400).json({ error: "amount must be at least ₹1." });
+    }
+    if (!donorName || !donorName.trim()) {
+      return res.status(400).json({ error: "donorName is required." });
+    }
+
+    const numericAmount = Math.round(Number(amount) * 100) / 100;
+
+    // ── Validate campaign exists and is accepting donations ──
+    const { data: campaign, error: campaignErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, creator_id, status, deadline")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campaignErr || !campaign) {
+      return res.status(404).json({ error: "Campaign not found." });
+    }
+    if (campaign.status === "Closed") {
+      return res.status(400).json({ error: "This campaign is closed and no longer accepting donations." });
+    }
+    if (campaign.deadline && new Date(campaign.deadline) < new Date()) {
+      return res.status(400).json({ error: "This campaign has ended." });
+    }
+
+    // ── Get donor_id from JWT (optional — guest donations allowed) ──
+    let donorId = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+      if (user) donorId = user.id;
+    }
+
+    // ── Calculate financials ──
+    const PLATFORM_FEE_PERCENT = 0.01;
+    const platformFee     = Math.round(numericAmount * PLATFORM_FEE_PERCENT * 100) / 100;
+    const amountToCreator = Math.round((numericAmount - platformFee) * 100) / 100;
+
+    // ── Generate receipt reference ──
+    const receipt = `ARISHU-${campaignId.slice(0, 8).toUpperCase()}-${Date.now()}`;
+
+    // ── Create Razorpay order (amount in paise = INR × 100) ──
+    const razorpayOrder = await razorpay.orders.create({
+      amount:   Math.round(numericAmount * 100), // paise
+      currency: currency.toUpperCase(),
+      receipt,
+      notes: {
+        campaign_id:  campaignId,
+        donor_name:   anonymous ? "Anonymous" : donorName.trim(),
+        platform:     "Arishu",
+      },
+    });
+
+    // ── Insert pending transaction as source of truth ──
+    const { data: txn, error: insertErr } = await supabaseAdmin
+      .from("payment_transactions")
+      .insert({
+        campaign_id:      campaignId,
+        creator_id:       campaign.creator_id,
+        donor_id:         donorId,
+        donor_name:       anonymous ? "Anonymous" : donorName.trim(),
+        donor_email:      donorEmail?.trim() || null,
+        donor_country:    donorCountry?.trim() || null,
+        donor_state:      donorState?.trim() || null,
+        donor_city:       donorCity?.trim() || null,
+        anonymous,
+        supporter_message: supporterMessage?.trim() || null,
+        amount:           numericAmount,
+        platform_fee:     platformFee,
+        amount_to_creator: amountToCreator,
+        currency:         currency.toUpperCase(),
+        payment_gateway:  "razorpay",
+        gateway_order_id: razorpayOrder.id,
+        receipt,
+        status:           "pending",
+        verification_status: "unverified",
+        webhook_verified: false,
+      })
+      .select("id")
+      .single();
+
+    if (insertErr) {
+      console.error("Failed to insert pending transaction:", insertErr);
+      return res.status(500).json({ error: "Failed to create payment record." });
+    }
+
+    console.log(`Razorpay order created: ${razorpayOrder.id} | txn: ${txn.id} | ₹${numericAmount}`);
+
+    return res.status(200).json({
+      success:       true,
+      orderId:       razorpayOrder.id,
+      amount:        razorpayOrder.amount,   // in paise
+      currency:      razorpayOrder.currency,
+      keyId:         razorpayKeyId,
+      receipt,
+      transactionId: txn.id,
+      amountToCreator,
+      platformFee,
+    });
+
+  } catch (err) {
+    console.error("Error in create-order:", err);
+    return res.status(500).json({ error: "Failed to create Razorpay order: " + err.message });
+  }
+});
+
+
+// ── Endpoint 2: Verify Razorpay Signature ────────────────────────────────────
+// Called by frontend immediately after Razorpay Checkout returns success.
+// Verifies the HMAC-SHA256 signature to ensure the payment is genuine.
+// Does NOT update campaign stats — that happens only via webhook.
+app.post("/api/payments/razorpay/verify", async (req, res) => {
+  if (!razorpay) {
+    return res.status(503).json({ error: "Payment gateway not configured." });
+  }
+
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ error: "Missing Razorpay payment identifiers." });
+    }
+
+    // ── Verify HMAC-SHA256 signature ──
+    // Razorpay signs: "{order_id}|{payment_id}" with the Key Secret
+    const expectedSignature = crypto
+      .createHmac("sha256", razorpayKeySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest("hex");
+
+    const isValid = expectedSignature === razorpay_signature;
+
+    // ── Update payment_transactions record ──
+    const { error: updateErr } = await supabaseAdmin
+      .from("payment_transactions")
+      .update({
+        gateway_payment_id:  razorpay_payment_id,
+        gateway_signature:   razorpay_signature,
+        verification_status: isValid ? "verified" : "failed",
+        status:              isValid ? "authorized" : "failed",
+        updated_at:          new Date().toISOString(),
+      })
+      .eq("gateway_order_id", razorpay_order_id);
+
+    if (updateErr) {
+      console.error("Failed to update transaction on verify:", updateErr);
+    }
+
+    if (!isValid) {
+      console.warn(`Signature verification FAILED for order: ${razorpay_order_id}`);
+      return res.status(400).json({ success: false, error: "Payment signature verification failed." });
+    }
+
+    console.log(`Payment verified: order=${razorpay_order_id} | payment=${razorpay_payment_id}`);
+    return res.status(200).json({ success: true, paymentId: razorpay_payment_id });
+
+  } catch (err) {
+    console.error("Error in verify:", err);
+    return res.status(500).json({ error: "Verification failed: " + err.message });
+  }
+});
+
+
+// ── Endpoint 3: Razorpay Webhook ─────────────────────────────────────────────
+// Razorpay calls this after each payment event. This is the SINGLE SOURCE OF
+// TRUTH for updating campaign stats. Raw body is needed for signature verification.
+// MUST return 200 immediately to avoid Razorpay retries.
+app.post(
+  "/api/payments/razorpay/webhook",
+  express.raw({ type: "application/json" }),  // Preserve raw body for HMAC
+  async (req, res) => {
+    // ── Always return 200 first to stop Razorpay retries ──
+    res.status(200).json({ received: true });
+
+    try {
+      const webhookSignature = req.headers["x-razorpay-signature"];
+      const rawBody = req.body;
+
+      // ── Verify webhook signature (if secret is configured) ──
+      if (razorpayWebhookSecret && webhookSecret_isSet()) {
+        const expectedSig = crypto
+          .createHmac("sha256", razorpayWebhookSecret)
+          .update(rawBody)
+          .digest("hex");
+
+        if (expectedSig !== webhookSignature) {
+          console.warn("Webhook signature mismatch — ignoring event.");
+          return;
+        }
+      }
+
+      const payload = JSON.parse(rawBody.toString());
+      const event   = payload.event;
+      const paymentEntity = payload.payload?.payment?.entity;
+      const orderId = paymentEntity?.order_id;
+
+      if (!orderId) {
+        console.warn("Webhook received without order_id:", event);
+        return;
+      }
+
+      // ── Log raw webhook for audit trail ──
+      await supabaseAdmin.from("payment_webhooks").insert({
+        gateway:    "razorpay",
+        event_type: event,
+        payload:    payload,
+        processed:  false,
+      });
+
+      // ── Idempotency: fetch existing transaction ──
+      const { data: txn } = await supabaseAdmin
+        .from("payment_transactions")
+        .select("id, campaign_id, creator_id, donor_id, donor_name, donor_email, " +
+                "donor_country, donor_state, donor_city, anonymous, supporter_message, " +
+                "amount, platform_fee, amount_to_creator, currency, webhook_verified, status")
+        .eq("gateway_order_id", orderId)
+        .maybeSingle();
+
+      if (!txn) {
+        console.warn(`Webhook for unknown order: ${orderId} — no matching transaction.`);
+        return;
+      }
+
+      // ── Handle each event type ──
+      if (event === "payment.authorized") {
+        // Payment authorized but not yet captured (auto-capture enabled = this may not fire)
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({
+            status:            "authorized",
+            gateway_payment_id: paymentEntity.id,
+            payment_method:    paymentEntity.method,
+            gateway_response:  paymentEntity,
+            updated_at:        new Date().toISOString(),
+          })
+          .eq("id", txn.id);
+
+        console.log(`payment.authorized: order=${orderId} | ₹${txn.amount}`);
+
+      } else if (event === "payment.captured") {
+        // ── Payment captured = money received ──
+        // Only update campaign stats NOW — never before this point
+
+        if (txn.webhook_verified) {
+          // Idempotency guard: already processed this webhook
+          console.log(`Duplicate webhook ignored: payment.captured for order=${orderId}`);
+          return;
+        }
+
+        // 1. Mark transaction as captured + webhook verified
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({
+            status:            "captured",
+            webhook_verified:  true,
+            gateway_payment_id: paymentEntity.id,
+            payment_method:    paymentEntity.method,
+            gateway_response:  paymentEntity,
+            updated_at:        new Date().toISOString(),
+          })
+          .eq("id", txn.id);
+
+        // 2. Sync to payments table (used by analytics dashboard)
+        await supabaseAdmin.from("payments").insert({
+          campaign_id:            txn.campaign_id,
+          creator_id:             txn.creator_id,
+          donor_id:               txn.donor_id,
+          donor_name:             txn.donor_name,
+          donor_email:            txn.donor_email,
+          donor_country:          txn.donor_country,
+          donor_state:            txn.donor_state,
+          donor_city:             txn.donor_city,
+          amount:                 txn.amount,
+          platform_fee:           txn.platform_fee,
+          amount_to_creator:      txn.amount_to_creator,
+          currency:               txn.currency,
+          payment_gateway:        "razorpay",
+          gateway_payment_id:     paymentEntity.id,
+          gateway_order_id:       orderId,
+          status:                 "success",
+          anonymous:              txn.anonymous,
+          supporter_message:      txn.supporter_message,
+        });
+
+        // 3. Update campaign raised_amount and backers_count
+        const { data: campaign } = await supabaseAdmin
+          .from("campaigns")
+          .select("raised_amount, backers_count")
+          .eq("id", txn.campaign_id)
+          .maybeSingle();
+
+        if (campaign) {
+          await supabaseAdmin
+            .from("campaigns")
+            .update({
+              raised_amount: (Number(campaign.raised_amount) || 0) + txn.amount,
+              backers_count: (Number(campaign.backers_count) || 0) + 1,
+            })
+            .eq("id", txn.campaign_id);
+        }
+
+        // 4. Mark webhook as processed
+        await supabaseAdmin
+          .from("payment_webhooks")
+          .update({ processed: true })
+          .eq("event_type", event)
+          .eq("payload->>'payload'->>'payment'->>'entity'->>'order_id'", orderId);
+
+        console.log(`✅ payment.captured: order=${orderId} | ₹${txn.amount} | campaign updated`);
+
+      } else if (event === "payment.failed") {
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({
+            status:           "failed",
+            gateway_response: paymentEntity,
+            updated_at:       new Date().toISOString(),
+          })
+          .eq("id", txn.id);
+
+        console.log(`❌ payment.failed: order=${orderId}`);
+
+      } else if (event === "refund.processed") {
+        const refundEntity = payload.payload?.refund?.entity;
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({
+            status:           "refunded",
+            gateway_response: refundEntity || paymentEntity,
+            updated_at:       new Date().toISOString(),
+          })
+          .eq("id", txn.id);
+
+        console.log(`↩️  refund.processed: order=${orderId} | refund=${refundEntity?.id}`);
+      } else {
+        console.log(`Unhandled webhook event: ${event}`);
+      }
+
+    } catch (err) {
+      console.error("Error processing webhook:", err);
+      // Don't re-throw — we already sent 200 to Razorpay
+    }
+  }
+);
+
+// Helper: check if webhook secret is a real value (not a placeholder)
+function webhookSecret_isSet() {
+  return razorpayWebhookSecret && !razorpayWebhookSecret.includes("REPLACE");
+}
+
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
