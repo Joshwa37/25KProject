@@ -718,6 +718,45 @@ app.post("/api/payments/record", async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// DIAGNOSTIC HEALTH CHECK (safe to remove after debugging)
+// Visit: GET https://25-k-project.vercel.app/api/health
+// ─────────────────────────────────────────────────────────────────────────────
+app.get("/api/health", async (req, res) => {
+  const envCheck = {
+    SUPABASE_URL:              !!process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+    RAZORPAY_KEY_ID:           !!process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes("REPLACE"),
+    RAZORPAY_KEY_SECRET:       !!process.env.RAZORPAY_KEY_SECRET && !process.env.RAZORPAY_KEY_SECRET.includes("REPLACE"),
+    RAZORPAY_WEBHOOK_SECRET:   !!process.env.RAZORPAY_WEBHOOK_SECRET && !process.env.RAZORPAY_WEBHOOK_SECRET.includes("REPLACE"),
+    supabaseUrl_prefix:        process.env.SUPABASE_URL?.slice(0, 30) || "NOT SET",
+  };
+
+  // Try fetching 3 campaigns to verify Supabase connectivity
+  let dbCheck = { ok: false, count: 0, error: null, sample_ids: [] };
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("campaigns")
+      .select("id")
+      .limit(3);
+    if (error) {
+      dbCheck = { ok: false, count: 0, error: error.message, sample_ids: [] };
+    } else {
+      dbCheck = { ok: true, count: data?.length || 0, error: null, sample_ids: data?.map(c => c.id) || [] };
+    }
+  } catch (e) {
+    dbCheck = { ok: false, count: 0, error: e.message, sample_ids: [] };
+  }
+
+  return res.status(200).json({
+    status: "backend running",
+    razorpay_initialized: !!razorpay,
+    env: envCheck,
+    database: dbCheck,
+  });
+});
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RAZORPAY PAYMENT ENDPOINTS
 // ─────────────────────────────────────────────────────────────────────────────
 
