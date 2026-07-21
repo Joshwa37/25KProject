@@ -757,12 +757,19 @@ app.post("/api/payments/razorpay/create-order", async (req, res) => {
     // ── Validate campaign exists and is accepting donations ──
     const { data: campaign, error: campaignErr } = await supabaseAdmin
       .from("campaigns")
-      .select("id, creator_id, status, deadline")
+      .select("id, creator_id, status, deadline, title")
       .eq("id", campaignId)
       .maybeSingle();
 
-    if (campaignErr || !campaign) {
-      return res.status(404).json({ error: "Campaign not found." });
+    if (campaignErr) {
+      console.error("Campaign query error:", campaignErr);
+      return res.status(500).json({
+        error: "Database error while looking up campaign. Check Supabase env vars on the server.",
+        detail: campaignErr.message,
+      });
+    }
+    if (!campaign) {
+      return res.status(404).json({ error: "Campaign not found. Check the campaign ID." });
     }
     if (campaign.status === "Closed") {
       return res.status(400).json({ error: "This campaign is closed and no longer accepting donations." });
