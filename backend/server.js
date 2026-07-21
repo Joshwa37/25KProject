@@ -794,9 +794,10 @@ app.post("/api/payments/razorpay/create-order", async (req, res) => {
     const numericAmount = Math.round(Number(amount) * 100) / 100;
 
     // ── Validate campaign exists and is accepting donations ──
+    // Using select("*") to avoid column-not-found errors from PostgREST
     const { data: campaign, error: campaignErr } = await supabaseAdmin
       .from("campaigns")
-      .select("id, creator_id, status, deadline, title")
+      .select("*")
       .eq("id", campaignId)
       .maybeSingle();
 
