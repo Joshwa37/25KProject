@@ -118,6 +118,94 @@ export default function PortfolioPage() {
     }
   };
 
+  const populateStateFromData = (prof: any, actorProf: any) => {
+    if (prof) {
+      setFullName(prof.full_name || "");
+      setBio(prof.bio || "");
+    } else {
+      setFullName("");
+      setBio("");
+    }
+
+    if (actorProf) {
+      setActorDob(actorProf.dob || "");
+      setActorAge(actorProf.age || 25);
+
+      const genders = ["male", "female", "trans", "others"];
+      if (genders.includes(actorProf.gender)) {
+        setGenderSelected(actorProf.gender);
+        setCustomGender("");
+      } else if (actorProf.gender) {
+        setGenderSelected("specify");
+        setCustomGender(actorProf.gender);
+      } else {
+        setGenderSelected("male");
+        setCustomGender("");
+      }
+
+      setActorLocation(actorProf.location || "");
+      setActorEmail(actorProf.email || "");
+      setActorExperience(actorProf.experience_years?.toString() || "0");
+      setActorType(actorProf.actor_type || "Film");
+      setSelectedSkills(actorProf.skills || []);
+      setSelectedLanguages(actorProf.languages || []);
+      setAvailabilityStatus(actorProf.availability_status || "available");
+      setActorHeight(actorProf.height || "");
+      setActorWeight(actorProf.weight || "");
+
+      const tones = ["fair", "medium", "olive", "brown", "dark"];
+      if (tones.includes(actorProf.skin_tone)) {
+        setSkinToneSelected(actorProf.skin_tone);
+        setCustomSkinTone("");
+      } else if (actorProf.skin_tone) {
+        setSkinToneSelected("specify");
+        setCustomSkinTone(actorProf.skin_tone);
+      } else {
+        setSkinToneSelected("medium");
+        setCustomSkinTone("");
+      }
+
+      setActorPhotoUrl(actorProf.photo_url || "");
+      setTitleCardUrl(actorProf.social_links?.title_card_url || "");
+      setActorPhotos(actorProf.photos || []);
+      setShowreelUrl(actorProf.showreel_url || "");
+      setPreviousWorkLinks(actorProf.previous_work_links || []);
+      setInstagramLink(actorProf.social_links?.instagram || "");
+      setTwitterLink(actorProf.social_links?.twitter || "");
+      setImdbLink(actorProf.social_links?.imdb || "");
+      setActorAwards(actorProf.awards || []);
+      setDeploymentUrl(actorProf.social_links?.deployment_url || "");
+      setDeploymentName(actorProf.social_links?.deployment_name || "");
+    } else {
+      setActorDob("");
+      setActorAge(25);
+      setGenderSelected("male");
+      setCustomGender("");
+      setActorLocation("");
+      setActorEmail("");
+      setActorExperience("0");
+      setActorType("Film");
+      setSelectedSkills([]);
+      setSelectedLanguages([]);
+      setAvailabilityStatus("available");
+      setActorHeight("");
+      setActorWeight("");
+      setSkinToneSelected("medium");
+      setCustomSkinTone("");
+      setActorPhotoUrl("");
+      setTitleCardUrl("");
+      setActorPhotos([]);
+      setShowreelUrl("");
+      setPreviousWorkLinks([]);
+      setInstagramLink("");
+      setTwitterLink("");
+      setImdbLink("");
+      setActorAwards([]);
+      setDeploymentUrl("");
+      setDeploymentName("");
+    }
+  };
+
   const fetchProfileData = async (userId: string) => {
     try {
       const { data, error: profileError } = await supabase
@@ -129,65 +217,21 @@ export default function PortfolioPage() {
       if (profileError) throw profileError;
       setProfile(data);
 
+      let actorData = null;
       if (data) {
-        setFullName(data.full_name || "");
-        setBio(data.bio || "");
-
         // Fetch actor details
-        const { data: actorData, error: actorError } = await supabase
+        const { data: aData, error: actorError } = await supabase
           .from("actor_profiles")
           .select("*")
           .eq("user_id", userId)
           .maybeSingle();
 
         if (actorError) throw actorError;
-        setActorProfile(actorData);
-
-        if (actorData) {
-          setActorDob(actorData.dob || "");
-          setActorAge(actorData.age || 25);
-          
-          const genders = ["male", "female", "trans", "others"];
-          if (genders.includes(actorData.gender)) {
-            setGenderSelected(actorData.gender);
-            setCustomGender("");
-          } else if (actorData.gender) {
-            setGenderSelected("specify");
-            setCustomGender(actorData.gender);
-          }
-
-          setActorLocation(actorData.location || "");
-          setActorEmail(actorData.email || "");
-          setActorExperience(actorData.experience_years?.toString() || "0");
-          setActorType(actorData.actor_type || "Film");
-          setSelectedSkills(actorData.skills || []);
-          setSelectedLanguages(actorData.languages || []);
-          setAvailabilityStatus(actorData.availability_status || "available");
-          setActorHeight(actorData.height || "");
-          setActorWeight(actorData.weight || "");
-
-          const tones = ["fair", "medium", "olive", "brown", "dark"];
-          if (tones.includes(actorData.skin_tone)) {
-            setSkinToneSelected(actorData.skin_tone);
-            setCustomSkinTone("");
-          } else if (actorData.skin_tone) {
-            setSkinToneSelected("specify");
-            setCustomSkinTone(actorData.skin_tone);
-          }
-
-          setActorPhotoUrl(actorData.photo_url || "");
-          setTitleCardUrl(actorData.social_links?.title_card_url || "");
-          setActorPhotos(actorData.photos || []);
-          setShowreelUrl(actorData.showreel_url || "");
-          setPreviousWorkLinks(actorData.previous_work_links || []);
-          setInstagramLink(actorData.social_links?.instagram || "");
-          setTwitterLink(actorData.social_links?.twitter || "");
-          setImdbLink(actorData.social_links?.imdb || "");
-          setActorAwards(actorData.awards || []);
-          setDeploymentUrl(actorData.social_links?.deployment_url || "");
-          setDeploymentName(actorData.social_links?.deployment_name || "");
-        }
+        actorData = aData;
+        setActorProfile(aData);
       }
+
+      populateStateFromData(data, actorData);
     } catch (err: any) {
       console.error("Error fetching portfolio details:", err.message);
     } finally {
@@ -225,8 +269,6 @@ export default function PortfolioPage() {
 
     try {
       const fileExt = file.name.split(".").pop();
-      // profile / title-card use a fixed filename so upsert overwrites the same object.
-      // portfolio uses a timestamp so each photo is a separate object.
       const fileName = customFileName
         ? `${user.id}/${folder}/${customFileName}.${fileExt}`
         : `${user.id}/${folder}/${Date.now()}.${fileExt}`;
@@ -241,8 +283,6 @@ export default function PortfolioPage() {
         .from(bucket)
         .getPublicUrl(fileName);
 
-      // Append cache-bust timestamp so the browser fetches the fresh image
-      // (CDN may serve the old one for up to an hour otherwise)
       const cacheBustedUrl = `${publicUrl}?t=${Date.now()}`;
       return cacheBustedUrl;
     } catch (err: any) {
@@ -255,7 +295,7 @@ export default function PortfolioPage() {
   const deleteStorageFileByUrl = async (fileUrl: string) => {
     if (!fileUrl) return;
     try {
-      const bucket = "actor-photos"; // All images live in the actor-photos bucket
+      const bucket = "actor-photos";
       const marker = `/public/${bucket}/`;
       const idx = fileUrl.indexOf(marker);
       if (idx !== -1) {
@@ -297,6 +337,15 @@ export default function PortfolioPage() {
     setCustomSkill("");
   };
 
+  // ── Cancel Modal & Reset Unsaved Edits ──────────────────────────────────
+  const handleCancelModal = () => {
+    setActiveModal(null);
+    setError("");
+    setSuccess("");
+    // Revert form states back to saved DB profile data so unsaved changes are discarded
+    populateStateFromData(profile, actorProfile);
+  };
+
   const handleDeleteGalleryPhoto = async (idxToDelete: number) => {
     setError("");
     setSuccess("");
@@ -304,26 +353,10 @@ export default function PortfolioPage() {
     const updatedPhotos = actorPhotos.filter((_, i) => i !== idxToDelete);
     setActorPhotos(updatedPhotos);
 
-    try {
-      const { error: dbErr } = await supabase
-        .from("actor_profiles")
-        .upsert({
-          user_id: user.id,
-          name: fullName || profile?.full_name || "Actor Profile",
-          photos: updatedPhotos
-        }, { onConflict: "user_id" });
-
-      if (dbErr) throw dbErr;
-      
-      // Delete the file from Supabase storage bucket
-      if (urlToDelete) {
-        await deleteStorageFileByUrl(urlToDelete);
-      }
-
-      setSuccess("Gallery photo removed successfully!");
-    } catch (err: any) {
-      setError(err.message || "Failed to delete photo from database.");
+    if (urlToDelete) {
+      await deleteStorageFileByUrl(urlToDelete);
     }
+    setSuccess("Photo removed from gallery selection. Click 'Save Changes' to apply.");
   };
 
   const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -334,30 +367,14 @@ export default function PortfolioPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Reset the input value so the same file can be re-selected if needed
     e.target.value = "";
-
     setError("");
     setSuccess("");
 
-    // Upload with upsert:true — overwrites {userId}/profile/avatar.ext in bucket
     const url = await handleFileUpload(file, "profile", "avatar");
     if (url) {
       setActorPhotoUrl(url);
-      try {
-        const { error: dbErr } = await supabase
-          .from("actor_profiles")
-          .upsert({
-            user_id: user.id,
-            name: fullName || profile?.full_name || "Actor Profile",
-            photo_url: url,
-          }, { onConflict: "user_id" });
-        if (dbErr) throw dbErr;
-        setSuccess("Profile photo updated!");
-        await fetchProfileData(user.id);
-      } catch (err: any) {
-        setError(err.message || "Failed to update profile photo.");
-      }
+      setSuccess("Profile photo uploaded! Click 'Save Changes' to save your profile.");
     }
   };
 
@@ -388,21 +405,7 @@ export default function PortfolioPage() {
       }
       const updatedPhotos = [...actorPhotos, ...urls];
       setActorPhotos(updatedPhotos);
-
-      try {
-        const { error: dbErr } = await supabase
-          .from("actor_profiles")
-          .upsert({
-            user_id: user.id,
-            name: fullName || profile?.full_name || "Actor Profile",
-            photos: updatedPhotos
-          }, { onConflict: "user_id" });
-        if (dbErr) throw dbErr;
-        setSuccess("Portfolio photos updated successfully!");
-        await fetchProfileData(user.id);
-      } catch (err: any) {
-        setError(err.message || "Failed to update portfolio gallery.");
-      }
+      setSuccess("Gallery photo(s) uploaded! Click 'Save Changes' to save.");
     }
   };
 
@@ -415,31 +418,15 @@ export default function PortfolioPage() {
     if (file) {
       setError("");
       setSuccess("");
-      // Clear old cover folder first (overwrite mode — only 1 file ever stored here)
       await clearStorageFolder(`${user.id}/title-card`);
       const url = await handleFileUpload(file, "title-card", "cover");
       if (url) {
         setTitleCardUrl(url);
-        try {
-          const { error: dbErr } = await supabase
-            .from("actor_profiles")
-            .upsert({
-              user_id: user.id,
-              name: fullName || profile?.full_name || "Actor Profile",
-              social_links: {
-                ...actorProfile?.social_links,
-                title_card_url: url
-              }
-            }, { onConflict: "user_id" });
-          if (dbErr) throw dbErr;
-          setSuccess("Cover banner updated successfully!");
-          await fetchProfileData(user.id);
-        } catch (err: any) {
-          setError(err.message || "Failed to update cover banner.");
-        }
+        setSuccess("Cover banner uploaded! Click 'Save Changes' to save.");
       }
     }
   };
+
 
   const handleDeleteProfile = async () => {
     setDeletingProfile(true);
@@ -737,7 +724,7 @@ export default function PortfolioPage() {
               />
               <div className="space-y-2 flex-grow pt-8 md:pt-12 relative">
                 <button
-                  onClick={() => setActiveModal("header")}
+                  onClick={() => handleOpenGatedModal("header")}
                   className="absolute -top-4 md:-top-8 right-0 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">edit</span>
@@ -779,12 +766,13 @@ export default function PortfolioPage() {
           {/* BLOCK 2: Professional Details */}
           <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
             <button
-              onClick={() => setActiveModal("skills")}
+              onClick={() => handleOpenGatedModal("skills")}
               className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">edit</span>
               Edit Experience & Skills
             </button>
+
 
             <h4 className="font-headline-sm text-headline-sm text-on-surface mb-6 border-b border-white/5 pb-2 font-bold">
               Professional Parameters
@@ -1010,7 +998,7 @@ export default function PortfolioPage() {
           {/* BLOCK 5: Physical Stats */}
           <section className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative">
             <button
-              onClick={() => setActiveModal("physical")}
+              onClick={() => handleOpenGatedModal("physical")}
               className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">edit</span>
@@ -1040,7 +1028,7 @@ export default function PortfolioPage() {
           {/* BLOCK 6: Social links & Awards */}
           <section className="bg-[#1C1F26]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative">
             <button
-              onClick={() => setActiveModal("socials")}
+              onClick={() => handleOpenGatedModal("socials")}
               className="absolute top-4 right-4 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 bg-surface-container-high border border-white/5 px-3 py-1.5 rounded-lg text-xs font-button-text cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">edit</span>
@@ -1121,12 +1109,13 @@ export default function PortfolioPage() {
                 </h3>
               </div>
               <button
-                onClick={() => setActiveModal(null)}
+                onClick={handleCancelModal}
                 className="text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[24px]">close</span>
               </button>
             </div>
+
 
             {error && (
               <div className="mb-6 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
@@ -1835,12 +1824,13 @@ export default function PortfolioPage() {
               <div className="flex justify-end gap-3 border-t border-white/5 pt-4 mt-6">
                 <button
                   type="button"
-                  onClick={() => setActiveModal(null)}
+                  onClick={handleCancelModal}
                   className="px-6 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer text-sm font-button-text"
                   disabled={saving}
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   className="px-6 py-2.5 bg-primary text-[#0F1115] rounded-lg font-bold hover:bg-primary-container transition-all cursor-pointer text-sm font-button-text"

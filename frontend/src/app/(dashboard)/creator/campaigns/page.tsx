@@ -390,7 +390,15 @@ export default function CreatorCampaignsPage() {
               <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
                 {editingId ? "Edit Campaign" : "Create New Campaign"}
               </h2>
-              <button onClick={() => setShowForm(false)} className="text-on-surface-variant hover:text-primary transition-colors">
+              <button
+                onClick={() => {
+                  setShowForm(false);
+                  setForm({ ...EMPTY_FORM });
+                  setEditingId(null);
+                  setError("");
+                }}
+                className="text-on-surface-variant hover:text-primary transition-colors"
+              >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -523,7 +531,13 @@ export default function CreatorCampaignsPage() {
                   {saving ? "Saving..." : editingId ? "Update Campaign" : "Publish Campaign"}
                 </button>
                 <button
-                  type="button" onClick={() => setShowForm(false)}
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setForm({ ...EMPTY_FORM });
+                    setEditingId(null);
+                    setError("");
+                  }}
                   className="px-5 py-3 rounded-lg border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all"
                 >
                   Cancel
