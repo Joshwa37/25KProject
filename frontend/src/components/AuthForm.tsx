@@ -386,28 +386,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       {isLoading ? "Sending..." : "Send WhatsApp OTP"}
                     </button>
                   </form>
-
-                  <div className="mt-8 flex items-center justify-between">
-                    <span className="w-1/5 border-b border-white/10"></span>
-                    <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">Or continue with</span>
-                    <span className="w-1/5 border-b border-white/10"></span>
-                  </div>
-                  <div className="mt-6 space-y-3">
-                    <button className="w-full flex items-center justify-center gap-3 py-2.5 border border-white/10 rounded-lg text-on-surface font-button-text hover:bg-white/5 transition-colors duration-200">
-                      <img
-                        className="w-5 h-5 opacity-80"
-                        alt="Google icon"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBEX5BCDSXjub4LJgxokhPAqXBxHO5yl0HCbaGf-NW5CUwLV5SZhggfAFaYN11ZF1OgeRY2lcaVFNkdI0Yi2OFrNaBZSatz_agQB0PQAeXCLApqe6rr1s2w7P4s0bBHGHRueHs5LRYjU6rLZjKsBt8k4nKbSc5gqUS5lI553BOXmE1Xch_Hw5g-Wu6WAT3u7CCzW1ksxPuQ5FzmzNZsLrbCuSQt-Jug4-8JBzcYxtphCIkITniZuh9ylzU_pM0R4Rnn3C0Pnqb86Wk"
-                      />
-                      Google
-                    </button>
-                    <button className="w-full flex items-center justify-center gap-3 py-2.5 border border-white/10 rounded-lg text-on-surface font-button-text hover:bg-white/5 transition-colors duration-200">
-                      <span className="material-symbols-outlined text-lg">apps</span>
-                      Apple
-                    </button>
-                  </div>
                 </div>
               )}
+
 
               {/* Register View */}
               {activeTab === "register" && (
