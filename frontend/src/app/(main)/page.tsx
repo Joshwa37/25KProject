@@ -92,15 +92,33 @@ export default function HomePage() {
   const [featuredCampaigns, setFeaturedCampaigns] = useState<any[]>([]);
   const [campaignsLoading, setCampaignsLoading] = useState(true);
 
+  // Compute live days remaining from deadline (or created_at + days_left)
+  const getDaysLeft = (c: any) => {
+    if (c.deadline) {
+      const diff = new Date(c.deadline).getTime() - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    if (c.created_at) {
+      const created = new Date(c.created_at).getTime();
+      const daysAllowed = c.days_left || 30;
+      const deadlineTime = created + daysAllowed * 24 * 60 * 60 * 1000;
+      const diff = deadlineTime - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    return c.days_left ?? 0;
+  };
+
   useEffect(() => {
     const fetchFeatured = async () => {
       try {
         const { data } = await supabase
           .from("campaigns")
-          .select("id, title, description, cover_image_url, status, raised_amount, goal_amount, backers_count, days_left")
-          .order("created_at", { ascending: false })
-          .limit(3);
-        setFeaturedCampaigns(data || []);
+          .select("id, title, description, cover_image_url, status, raised_amount, goal_amount, backers_count, days_left, deadline, created_at")
+          .order("created_at", { ascending: false });
+
+        // Filter out closed or expired campaigns
+        const activeOnly = (data || []).filter((c) => c.status !== "Closed" && getDaysLeft(c) > 0);
+        setFeaturedCampaigns(activeOnly.slice(0, 3));
       } catch {
         setFeaturedCampaigns([]);
       } finally {
@@ -109,6 +127,7 @@ export default function HomePage() {
     };
     fetchFeatured();
   }, []);
+
 
   const formatAmount = (amount: number) => {
     if (!amount) return "₹0";
@@ -426,7 +445,8 @@ export default function HomePage() {
                         <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
                           <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
                             <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.days_left ?? 0}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{getDaysLeft(camp)}</span>
+
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
                           </div>
                           <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
