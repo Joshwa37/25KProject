@@ -275,20 +275,38 @@ export default function CreatorCampaignsPage() {
     if (!confirm("Delete this campaign? This cannot be undone.")) return;
     setDeletingId(id);
     try {
+      const targetCampaign = campaigns.find((c) => c.id === id);
+
+      // Clean up cover image from storage bucket if present
+      if (targetCampaign?.cover_image_url) {
+        try {
+          const marker = "/public/actor-photos/";
+          const idx = targetCampaign.cover_image_url.indexOf(marker);
+          if (idx !== -1) {
+            const filePath = decodeURIComponent(targetCampaign.cover_image_url.substring(idx + marker.length));
+            await supabase.storage.from("actor-photos").remove([filePath]);
+          }
+        } catch (storageErr) {
+          console.warn("Could not remove campaign cover file:", storageErr);
+        }
+      }
+
       const { error: err } = await supabase
         .from("campaigns")
         .delete()
         .eq("id", id)
         .eq("creator_id", user.id);
+
       if (err) throw err;
       setCampaigns((c) => c.filter((x) => x.id !== id));
-      setSuccess("Campaign deleted.");
+      setSuccess("Campaign deleted successfully from database.");
     } catch (err: any) {
-      setError("Failed to delete: " + err.message);
+      setError("Failed to delete campaign: " + err.message);
     } finally {
       setDeletingId(null);
     }
   };
+
 
   const openExtend = (c: any) => {
     setExtendingCampaign(c);

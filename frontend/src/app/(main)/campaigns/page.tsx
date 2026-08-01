@@ -30,11 +30,30 @@ export default function CampaignsPage() {
     fetchCampaigns();
   }, []);
 
+  // Compute live days remaining from deadline (or created_at + days_left)
+  const getDaysLeft = (c: any) => {
+    if (c.deadline) {
+      const diff = new Date(c.deadline).getTime() - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    if (c.created_at) {
+      const created = new Date(c.created_at).getTime();
+      const daysAllowed = c.days_left || 30;
+      const deadlineTime = created + daysAllowed * 24 * 60 * 60 * 1000;
+      const diff = deadlineTime - Date.now();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+    return c.days_left ?? 0;
+  };
+
   const categories = ["All", "Feature Films", "Documentary", "Short Films", "Web Series", "VFX & Animation"];
 
+  // Filter out closed or expired campaigns (days_left === 0 or status === 'Closed')
+  const activeCampaignsOnly = campaigns.filter((c) => c.status !== "Closed" && getDaysLeft(c) > 0);
+
   const filtered = activeFilter === "All"
-    ? campaigns
-    : campaigns.filter((c) =>
+    ? activeCampaignsOnly
+    : activeCampaignsOnly.filter((c) =>
         (c.genre || []).some((g: string) => g.toLowerCase().includes(activeFilter.toLowerCase()))
       );
 
@@ -47,6 +66,7 @@ export default function CampaignsPage() {
     if (!goal) return 0;
     return Math.min(Math.round((raised / goal) * 100), 100);
   };
+
 
   return (
     <div className="flex-grow pb-24">
@@ -141,8 +161,9 @@ export default function CampaignsPage() {
                       <div className="absolute top-3 left-3 z-10 bg-background/80 border border-primary/30 text-primary rounded-full px-3 py-1 flex items-center gap-1 shadow-md backdrop-blur-sm">
                         <span className="material-symbols-outlined text-xs">schedule</span>
                         <span className="font-label-caps text-[9px] font-bold tracking-wider">
-                          {camp.days_left ?? 0} Days Left
+                          {getDaysLeft(camp)} Days Left
                         </span>
+
                       </div>
                       <div className="absolute top-3 right-3 z-10 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors shadow-md">
                         <span className="material-symbols-outlined text-[16px]">bookmark</span>

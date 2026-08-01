@@ -282,3 +282,24 @@ CREATE POLICY "Actor can insert own payout details"
 CREATE POLICY "Actor can update own payout details"
   ON public.actor_payout_details FOR UPDATE USING (auth.uid() = profile_id);
 -- Admin / backend uses service_role to read all payout details for settlement
+
+
+-- 9. Payment Webhooks Audit Table
+-- Stores raw webhooks for audit and idempotency check.
+CREATE TABLE IF NOT EXISTS public.payment_webhooks (
+  id           UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  gateway      TEXT NOT NULL DEFAULT 'razorpay',
+  event_type   TEXT NOT NULL,
+  payload      JSONB NOT NULL,
+  processed    BOOLEAN DEFAULT false,
+  created_at   TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.payment_webhooks ENABLE ROW LEVEL SECURITY;
+-- Service role handles inserts and queries.
+
+-- Performance Indexes
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_order ON public.payment_transactions (gateway_order_id);
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_campaign ON public.payment_transactions (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_actor_payout_details_profile ON public.actor_payout_details (profile_id);
+

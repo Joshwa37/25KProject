@@ -17,15 +17,30 @@ export default function CheckoutPage() {
   const [cardName, setCardName] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvc, setCardCvc] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) {
         router.push("/login?redirectTo=/membership");
         return;
       }
       setUser(session.user);
+
+      // Check if user is already subscribed
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_subscribed")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (profile?.is_subscribed) {
+        // Already subscribed — redirect to portfolio
+        const params = new URLSearchParams(window.location.search);
+        const returnTo = params.get("returnTo") || "/creator/portfolio";
+        router.push(returnTo);
+      }
     });
 
     if (typeof window !== "undefined") {
@@ -41,41 +56,91 @@ export default function CheckoutPage() {
       const returnParam = params.get("returnTo");
       if (returnParam) setReturnUrl(returnParam);
     }
+  }, [router]);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
-      setUser(s?.user ?? null);
+  const loadRazorpayScript = () => {
+    return new Promise<boolean>((resolve) => {
+      if (typeof (window as any).Razorpay !== "undefined") {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
     });
-    return () => subscription.unsubscribe();
-  }, []);
+  };
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    try {
-      // Mark user as subscribed
-      const { error } = await supabase
-        .from("profiles")
-        .update({ is_subscribed: true })
-        .eq("id", user.id);
-      if (error) throw error;
+    setSubmitting(true);
+    setError("");
 
-      // Pre-initialize storage folders (fire-and-forget)
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-        fetch(`${backendUrl}/api/storage/init-user`, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${session.access_token}`,
-            "Content-Type": "application/json",
-          },
-        }).catch((err) => console.warn("Storage init warning:", err));
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        throw new Error("Failed to load Razorpay Checkout SDK. Please check your internet connection.");
       }
-    } catch (err) {
-      console.error("Subscription error:", err);
+
+      const rzpKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+
+      const options = {
+        key: rzpKeyId,
+        amount: amount * 100, // in paise
+        currency: "INR",
+        name: "Arishu",
+        description: `Membership Subscription: ${tierName}`,
+        prefill: {
+          name: cardName || user.email?.split("@")[0] || "",
+          email: user.email || "",
+        },
+        theme: { color: "#f2ca50" },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+          },
+        },
+        handler: async function (response: any) {
+          try {
+            // Mark user as subscribed in Supabase profiles
+            const { error: updateErr } = await supabase
+              .from("profiles")
+              .update({ is_subscribed: true })
+              .eq("id", user.id);
+            if (updateErr) throw updateErr;
+
+            // Pre-initialize storage folders
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.access_token) {
+              const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+              fetch(`${backendUrl}/api/storage/init-user`, {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${session.access_token}`,
+                  "Content-Type": "application/json",
+                },
+              }).catch((err) => console.warn("Storage init warning:", err));
+            }
+
+            setStep(3);
+          } catch (err: any) {
+            setError(err.message || "Failed to update subscription status.");
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
+    } catch (err: any) {
+      setError(err.message || "Payment initiation failed.");
+      setSubmitting(false);
     }
-    setStep(3);
   };
+
 
   const formatAmount = (val: number) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(val);
@@ -153,67 +218,58 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* STEP 2: Card Details */}
+        {/* STEP 2: Razorpay Payment Confirmation */}
         {step === 2 && (
           <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface text-base font-bold">Payment Details</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface text-base font-bold">Checkout Summary</h2>
               <span className="text-primary font-bold">{formatAmount(amount)}</span>
             </div>
 
-            <form className="space-y-4" onSubmit={handlePaymentSubmit}>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">Name on Card</label>
-                <input
-                  value={cardName} onChange={(e) => setCardName(e.target.value)}
-                  className="input-glass w-full rounded-lg py-3 px-4 text-sm text-on-surface focus:ring-0 border border-white/10 focus:border-primary outline-none bg-surface transition-all"
-                  placeholder="Full name" required type="text"
-                />
+            {error && (
+              <div className="mb-6 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
+                <span className="material-symbols-outlined text-base">error</span>
+                <span>{error}</span>
               </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">Card Number</label>
-                <div className="relative">
-                  <input
-                    value={cardNumber} onChange={(e) => setCardNumber(e.target.value)}
-                    className="input-glass w-full rounded-lg py-3 pl-4 pr-10 text-sm text-on-surface focus:ring-0 border border-white/10 focus:border-primary outline-none bg-surface transition-all"
-                    placeholder="0000 0000 0000 0000" required type="text" maxLength={19}
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant text-[20px]">credit_card</span>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">Expiry</label>
-                  <input
-                    value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)}
-                    className="input-glass w-full rounded-lg py-3 px-4 text-sm text-on-surface focus:ring-0 border border-white/10 focus:border-primary outline-none bg-surface transition-all"
-                    placeholder="MM/YY" required type="text"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">CVV</label>
-                  <input
-                    value={cardCvc} onChange={(e) => setCardCvc(e.target.value)}
-                    className="input-glass w-full rounded-lg py-3 px-4 text-sm text-on-surface focus:ring-0 border border-white/10 focus:border-primary outline-none bg-surface transition-all"
-                    placeholder="123" required type="text" maxLength={4}
-                  />
+            )}
+
+            <div className="space-y-4 mb-6">
+              <div className="bg-surface border border-white/10 rounded-lg p-4">
+                <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-2">Supported Payment Methods</p>
+                <div className="flex flex-wrap gap-2 text-xs text-on-surface-variant">
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">UPI (Google Pay, PhonePe, Paytm)</span>
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Credit / Debit Cards</span>
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Net Banking</span>
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Wallets</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center pt-4">
-                <button type="button" onClick={() => setStep(1)}
-                  className="text-on-surface-variant hover:text-on-surface text-sm flex items-center gap-1 transition-colors">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant">Name on Receipt (optional)</label>
+                <input
+                  value={cardName} onChange={(e) => setCardName(e.target.value)}
+                  className="w-full rounded-lg py-3 px-4 text-sm text-on-surface border border-white/10 focus:border-primary outline-none bg-surface transition-all"
+                  placeholder="Your full name" type="text"
+                />
+              </div>
+            </div>
+
+            <form onSubmit={handlePaymentSubmit} className="space-y-4">
+              <div className="flex justify-between items-center pt-2">
+                <button type="button" onClick={() => setStep(1)} disabled={submitting}
+                  className="text-on-surface-variant hover:text-on-surface text-sm flex items-center gap-1 transition-colors disabled:opacity-50">
                   <span className="material-symbols-outlined text-sm">arrow_back</span> Back
                 </button>
-                <button type="submit"
-                  className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2">
-                  <span className="material-symbols-outlined text-sm">lock</span>
-                  Pay {formatAmount(amount)}
+                <button type="submit" disabled={submitting}
+                  className="bg-primary text-[#0F1115] font-bold px-8 py-3.5 rounded-lg hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                  <span className="material-symbols-outlined text-sm">{submitting ? "hourglass_empty" : "lock"}</span>
+                  {submitting ? "Opening Razorpay..." : `Pay ${formatAmount(amount)} with Razorpay`}
                 </button>
               </div>
             </form>
           </div>
         )}
+
 
         {/* STEP 3: Success */}
         {step === 3 && (

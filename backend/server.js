@@ -458,6 +458,18 @@ app.post("/api/auth/delete-account", async (req, res) => {
       }
     }
 
+    // 4b. Delete actor_payout_details for this user profile
+    const { error: payoutDeleteErr } = await supabaseAdmin
+      .from("actor_payout_details")
+      .delete()
+      .eq("profile_id", userId);
+    if (payoutDeleteErr) {
+      console.error("actor_payout_details delete error:", payoutDeleteErr.message);
+    } else {
+      console.log(`Deleted actor_payout_details for user: ${userId}`);
+    }
+
+
     // 5. Delete ALL images from the actor-photos bucket for this user
     //    Structure: actor-photos/{userId}/profile/*, title-card/*, portfolio/*
     //    Strategy: list the root {userId}/ folder → discover all subfolders → remove all files
@@ -995,13 +1007,18 @@ app.post(
         return;
       }
 
-      // ── Log raw webhook for audit trail ──
-      await supabaseAdmin.from("payment_webhooks").insert({
-        gateway:    "razorpay",
-        event_type: event,
-        payload:    payload,
-        processed:  false,
-      });
+      // ── Log raw webhook for audit trail (safely isolated) ──
+      try {
+        await supabaseAdmin.from("payment_webhooks").insert({
+          gateway:    "razorpay",
+          event_type: event,
+          payload:    payload,
+          processed:  false,
+        });
+      } catch (logErr) {
+        console.warn("Non-fatal: failed to log raw webhook to payment_webhooks table:", logErr.message);
+      }
+
 
       // ── Idempotency: fetch existing transaction ──
       const { data: txn } = await supabaseAdmin

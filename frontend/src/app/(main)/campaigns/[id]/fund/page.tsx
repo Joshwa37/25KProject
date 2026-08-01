@@ -115,8 +115,15 @@ export default function CampaignFundPage() {
     setSubmitting(true);
     setRazorpayError("");
 
+    if (!donationAmount || isNaN(donationAmount) || donationAmount < 1) {
+      setRazorpayError("Minimum donation amount is ₹1. Please enter a valid amount.");
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
+
       if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
 
       // ── Step 1: Create Razorpay order on backend ──

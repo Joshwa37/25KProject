@@ -134,14 +134,8 @@ export default function CreatorAnalyticsPage() {
             Audience & Payout Analytics
           </h1>
         </div>
-        <Link
-          href="/membership"
-          className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-          Manage Membership
-        </Link>
       </header>
+
 
       {/* ── KPI Row ────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
