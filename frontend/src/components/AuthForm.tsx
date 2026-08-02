@@ -11,15 +11,61 @@ interface AuthFormProps {
   defaultTab?: TabId;
 }
 
+const COUNTRY_CODES = [
+  { code: "+91", country: "India", flag: "🇮🇳" },
+  { code: "+1", country: "United States / Canada", flag: "🇺🇸" },
+  { code: "+44", country: "United Kingdom", flag: "🇬🇧" },
+  { code: "+971", country: "United Arab Emirates", flag: "🇦🇪" },
+  { code: "+65", country: "Singapore", flag: "🇸🇬" },
+  { code: "+61", country: "Australia", flag: "🇦🇺" },
+  { code: "+49", country: "Germany", flag: "🇩🇪" },
+  { code: "+33", country: "France", flag: "🇫🇷" },
+  { code: "+81", country: "Japan", flag: "🇯🇵" },
+  { code: "+966", country: "Saudi Arabia", flag: "🇸🇦" },
+  { code: "+974", country: "Qatar", flag: "🇶🇦" },
+  { code: "+968", country: "Oman", flag: "🇴🇲" },
+  { code: "+965", country: "Kuwait", flag: "🇰🇼" },
+  { code: "+973", country: "Bahrain", flag: "🇧🇭" },
+  { code: "+94", country: "Sri Lanka", flag: "🇱🇰" },
+  { code: "+880", country: "Bangladesh", flag: "🇧🇩" },
+  { code: "+977", country: "Nepal", flag: "🇳🇵" },
+  { code: "+92", country: "Pakistan", flag: "🇵🇰" },
+  { code: "+60", country: "Malaysia", flag: "🇲🇾" },
+  { code: "+62", country: "Indonesia", flag: "🇮🇩" },
+  { code: "+66", country: "Thailand", flag: "🇹🇭" },
+  { code: "+84", country: "Vietnam", flag: "🇻🇳" },
+  { code: "+63", country: "Philippines", flag: "🇵🇭" },
+  { code: "+86", country: "China", flag: "🇨🇳" },
+  { code: "+852", country: "Hong Kong", flag: "🇭🇰" },
+  { code: "+82", country: "South Korea", flag: "🇰🇷" },
+  { code: "+27", country: "South Africa", flag: "🇿🇦" },
+  { code: "+234", country: "Nigeria", flag: "🇳🇬" },
+  { code: "+254", country: "Kenya", flag: "🇰🇪" },
+  { code: "+20", country: "Egypt", flag: "🇪🇬" },
+  { code: "+55", country: "Brazil", flag: "🇧🇷" },
+  { code: "+52", country: "Mexico", flag: "🇲🇽" },
+  { code: "+39", country: "Italy", flag: "🇮🇹" },
+  { code: "+34", country: "Spain", flag: "🇪🇸" },
+  { code: "+31", country: "Netherlands", flag: "🇳🇱" },
+  { code: "+41", country: "Switzerland", flag: "🇨🇭" },
+  { code: "+46", country: "Sweden", flag: "🇸🇪" },
+  { code: "+47", country: "Norway", flag: "🇳🇴" },
+  { code: "+45", country: "Denmark", flag: "🇩🇰" },
+  { code: "+353", country: "Ireland", flag: "🇮🇪" },
+  { code: "+64", country: "New Zealand", flag: "🇳🇿" }
+];
+
 export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>(defaultTab);
 
   // Input states
+  const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [selectedRole, setSelectedRole] = useState("actor");
+
 
   // OTP Verification states
   const [otpStep, setOtpStep] = useState(false);
@@ -96,6 +142,14 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     router.push("/dashboard");
   };
 
+  const getFormattedPhone = () => {
+    let raw = phone.trim().replace(/[\s\-\(\)]/g, "");
+    if (!raw) return "";
+    if (raw.startsWith("+")) return raw;
+    if (raw.startsWith("0")) raw = raw.substring(1);
+    return `${countryCode}${raw}`;
+  };
+
   // Sign In submit handler (Strictly WhatsApp OTP)
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,9 +157,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     setIsLoading(true);
 
     try {
-      const cleanPhone = phone.trim().replace(/\s+/g, "");
-      if (!cleanPhone.startsWith("+")) {
-        throw new Error("Phone number must include country code (e.g. +91...)");
+      const cleanPhone = getFormattedPhone();
+      if (!cleanPhone || cleanPhone.length < 7) {
+        throw new Error("Please enter a valid phone number.");
       }
 
       const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
@@ -136,9 +190,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     setIsLoading(true);
 
     try {
-      const cleanPhone = phone.trim().replace(/\s+/g, "");
-      if (!cleanPhone.startsWith("+")) {
-        throw new Error("Phone number must include country code (e.g. +91...)");
+      const cleanPhone = getFormattedPhone();
+      if (!cleanPhone || cleanPhone.length < 7) {
+        throw new Error("Please enter a valid phone number.");
       }
 
       // Check if registration fields are valid locally
@@ -154,6 +208,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
           email: registerEmail.trim().toLowerCase() 
         }),
       });
+
 
       const resData = await response.json();
       if (!response.ok) {
@@ -362,21 +417,42 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                   <form className="space-y-5" onSubmit={handleSignIn}>
                     <div className="space-y-1.5">
                       <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
-                          call
-                        </span>
-                        <input
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          placeholder="+919876543210"
-                          type="tel"
-                          required
-                          disabled={isLoading}
-                        />
+                      <div className="flex gap-2">
+                        <div className="relative shrink-0 w-28">
+                          <select
+                            value={countryCode}
+                            onChange={(e) => setCountryCode(e.target.value)}
+                            className="w-full h-full bg-surface border border-white/10 rounded-lg pl-2.5 pr-6 py-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none appearance-none cursor-pointer text-xs font-bold"
+                            disabled={isLoading}
+                          >
+                            {COUNTRY_CODES.map((c) => (
+                              <option key={`${c.code}-${c.country}`} value={c.code} className="bg-[#15171c] text-on-surface py-1">
+                                {c.flag} {c.code} ({c.country})
+                              </option>
+                            ))}
+                          </select>
+                          <span className="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-on-surface-variant/60 pointer-events-none text-sm">
+                            arrow_drop_down
+                          </span>
+                        </div>
+
+                        <div className="relative flex-1">
+                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                            call
+                          </span>
+                          <input
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                            placeholder="9876543210"
+                            type="tel"
+                            required
+                            disabled={isLoading}
+                          />
+                        </div>
                       </div>
                     </div>
+
 
                     <button
                       className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-2 disabled:opacity-50"
@@ -429,16 +505,42 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       </div>
                       <div className="space-y-1.5">
                         <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
-                        <input
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          placeholder="+919876543210"
-                          type="tel"
-                          required
-                          disabled={isLoading}
-                        />
+                        <div className="flex gap-2">
+                          <div className="relative shrink-0 w-28">
+                            <select
+                              value={countryCode}
+                              onChange={(e) => setCountryCode(e.target.value)}
+                              className="w-full h-full bg-surface border border-white/10 rounded-lg pl-2.5 pr-6 py-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none appearance-none cursor-pointer text-xs font-bold"
+                              disabled={isLoading}
+                            >
+                              {COUNTRY_CODES.map((c) => (
+                                <option key={`${c.code}-${c.country}`} value={c.code} className="bg-[#15171c] text-on-surface py-1">
+                                  {c.flag} {c.code} ({c.country})
+                                </option>
+                              ))}
+                            </select>
+                            <span className="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-on-surface-variant/60 pointer-events-none text-sm">
+                              arrow_drop_down
+                            </span>
+                          </div>
+
+                          <div className="relative flex-1">
+                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                              call
+                            </span>
+                            <input
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                              placeholder="9876543210"
+                              type="tel"
+                              required
+                              disabled={isLoading}
+                            />
+                          </div>
+                        </div>
                       </div>
+
                     </div>
 
                     <button
