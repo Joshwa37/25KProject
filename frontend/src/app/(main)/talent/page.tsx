@@ -94,8 +94,10 @@ export default function TalentDiscoveryPage() {
             age: actor.age || null,
             skills: actor.skills || [],
             languages: actor.languages || [],
+            external_portfolio_url: actor.social_links?.use_external_portfolio && actor.social_links?.deployment_url ? actor.social_links.deployment_url : null,
           }));
           setDbTalents(parsed);
+
         }
       } catch (err: any) {
         console.error("Failed to query actors:", err.message);
@@ -632,9 +634,12 @@ export default function TalentDiscoveryPage() {
             {filteredTalents.map((talent) => (
               <Link
                 key={talent.id}
-                href={`/talent/${talent.id}`}
+                href={talent.external_portfolio_url || `/talent/${talent.id}`}
+                target={talent.external_portfolio_url ? "_blank" : undefined}
+                rel={talent.external_portfolio_url ? "noopener noreferrer" : undefined}
                 className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
               >
+
                 <div
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
                   style={{ backgroundImage: `url('${talent.image}')` }}

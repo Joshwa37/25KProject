@@ -71,8 +71,10 @@ export default function PortfolioPage() {
   // Deployment Preview
   const [deploymentUrl, setDeploymentUrl] = useState("");
   const [deploymentName, setDeploymentName] = useState("");
+  const [useExternalPortfolio, setUseExternalPortfolio] = useState(false);
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
 
   const isSubscribed = profile?.is_subscribed || false;
 
@@ -176,6 +178,7 @@ export default function PortfolioPage() {
       setActorAwards(actorProf.awards || []);
       setDeploymentUrl(actorProf.social_links?.deployment_url || "");
       setDeploymentName(actorProf.social_links?.deployment_name || "");
+      setUseExternalPortfolio(actorProf.social_links?.use_external_portfolio === true);
     } else {
       setActorDob("");
       setActorAge(25);
@@ -203,8 +206,10 @@ export default function PortfolioPage() {
       setActorAwards([]);
       setDeploymentUrl("");
       setDeploymentName("");
+      setUseExternalPortfolio(false);
     }
   };
+
 
   const fetchProfileData = async (userId: string) => {
     try {
@@ -579,9 +584,11 @@ export default function PortfolioPage() {
             ...actorProfile?.social_links,
             deployment_url: deploymentUrl.trim(),
             deployment_name: deploymentName.trim(),
+            use_external_portfolio: useExternalPortfolio,
           }
         };
       }
+
 
       // Upsert only the modified fields into actor_profiles
       const { error: actorUpsertError } = await supabase
@@ -599,6 +606,28 @@ export default function PortfolioPage() {
       setSaving(false);
     }
   };
+
+  const handleToggleExternalPortfolioDirectly = async (val: boolean) => {
+    if (!user) return;
+    setUseExternalPortfolio(val);
+    try {
+      const updatedSocials = {
+        ...actorProfile?.social_links,
+        use_external_portfolio: val,
+      };
+      const { error: err } = await supabase
+        .from("actor_profiles")
+        .update({ social_links: updatedSocials })
+        .eq("user_id", user.id);
+
+      if (err) throw err;
+      setActorProfile((prev: any) => ({ ...prev, social_links: updatedSocials }));
+      setSuccess(val ? "Set external portfolio as main public profile!" : "Switched back to standard profile.");
+    } catch (err: any) {
+      console.error("Toggle error:", err.message);
+    }
+  };
+
 
   const handleOpenGatedModal = (modal: ModalType) => {
     if (!isSubscribed) {
@@ -651,15 +680,22 @@ export default function PortfolioPage() {
         <div className="flex gap-4">
           {actorProfile ? (
             <Link
-              href={`/talent/${actorProfile.user_id}`}
+              href={
+                useExternalPortfolio && deploymentUrl
+                  ? deploymentUrl
+                  : `/talent/${actorProfile.user_id}`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
             >
-              <span className="material-symbols-outlined text-[18px]">visibility</span>
+              <span className="material-symbols-outlined text-[18px]">
+                {useExternalPortfolio && deploymentUrl ? "open_in_new" : "visibility"}
+              </span>
               Preview Profile
             </Link>
           ) : (
+
             <span
               title="Create your profile first to preview it"
               className="bg-transparent border border-white/5 text-on-surface-variant/40 font-button-text text-button-text py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 cursor-not-allowed"
@@ -945,42 +981,78 @@ export default function PortfolioPage() {
             </h4>
 
             {deploymentUrl ? (
-              <a
-                href={deploymentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block bg-[#0c0e12] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
-              >
-                <div className="flex flex-col md:flex-row items-stretch">
-                  {/* Left Side: Thumbnail Preview or Link Icon */}
-                  <div className="w-full md:w-48 bg-[#181a1f] border-b md:border-b-0 md:border-r border-white/5 relative aspect-video md:aspect-auto flex items-center justify-center shrink-0 overflow-hidden">
-                    <iframe
-                      src={deploymentUrl}
-                      className="w-full h-full border-0 pointer-events-none scale-75 origin-center opacity-60 group-hover:opacity-85 transition-opacity min-h-[120px]"
-                      title="Web preview"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
-                  </div>
+              <>
+                <a
+                  href={deploymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block bg-[#0c0e12] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
+                >
+                  <div className="flex flex-col md:flex-row items-stretch">
+                    {/* Left Side: Thumbnail Preview or Link Icon */}
+                    <div className="w-full md:w-48 bg-[#181a1f] border-b md:border-b-0 md:border-r border-white/5 relative aspect-video md:aspect-auto flex items-center justify-center shrink-0 overflow-hidden">
+                      <iframe
+                        src={deploymentUrl}
+                        className="w-full h-full border-0 pointer-events-none scale-75 origin-center opacity-60 group-hover:opacity-85 transition-opacity min-h-[120px]"
+                        title="Web preview"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+                    </div>
 
-                  {/* Right Side: Metadata Description */}
-                  <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
+                    {/* Right Side: Metadata Description */}
+                    <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
+                      <div>
+                        <h5 className="font-semibold text-on-surface group-hover:text-primary transition-colors text-sm mb-1 line-clamp-1">
+                          {deploymentName || "My Project Live Site"}
+                        </h5>
+                        <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                          Explore the interactive casting portfolio and creative works. Click to open the live deployed site in a new browser window.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-xs text-primary font-mono truncate">
+                        <span className="material-symbols-outlined text-xs">link</span>
+                        {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
+                      </div>
+                    </div>
+                  </div>
+                </a>
+
+                {/* Quick Toggle: Set External Portfolio as Main Public Profile */}
+                <div className="mt-4 p-4 rounded-xl bg-[#0c0e12] border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className={`material-symbols-outlined text-xl ${useExternalPortfolio ? "text-primary" : "text-on-surface-variant/50"}`}>
+                      {useExternalPortfolio ? "domain_verification" : "language"}
+                    </span>
                     <div>
-                      <h5 className="font-semibold text-on-surface group-hover:text-primary transition-colors text-sm mb-1 line-clamp-1">
-                        {deploymentName || "My Project Live Site"}
-                      </h5>
-                      <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
-                        Explore the interactive casting portfolio and creative works. Click to open the live deployed site in a new browser window.
+                      <p className="text-xs font-bold text-on-surface flex items-center gap-2">
+                        Set Portfolio Link as Main Public Profile
+                        {useExternalPortfolio && (
+                          <span className="bg-primary/20 text-primary border border-primary/30 text-[9px] px-2 py-0.5 rounded-full font-label-caps uppercase tracking-wider">
+                            ACTIVE ✓
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
+                        {useExternalPortfolio
+                          ? "Visitors to your profile and Preview Profile button will redirect directly to your portfolio site."
+                          : "Enable to redirect visitors from your public profile link directly to your custom portfolio."}
                       </p>
                     </div>
-
-                    <div className="flex items-center gap-1.5 text-xs text-primary font-mono truncate">
-                      <span className="material-symbols-outlined text-xs">link</span>
-                      {deploymentUrl.replace(/(^\w+:|^)\/\//, "")}
-                    </div>
                   </div>
+
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={useExternalPortfolio}
+                      onChange={(e) => handleToggleExternalPortfolioDirectly(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  </label>
                 </div>
-              </a>
+              </>
             ) : (
               <div className="bg-[#0c0e12]/40 border border-white/5 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center">
                 <span className="material-symbols-outlined text-3xl text-on-surface-variant/40 mb-2">add_link</span>
@@ -989,6 +1061,7 @@ export default function PortfolioPage() {
               </div>
             )}
           </section>
+
 
         </div>
 
@@ -1800,7 +1873,7 @@ export default function PortfolioPage() {
                       type="text"
                       value={deploymentName}
                       onChange={(e) => setDeploymentName(e.target.value)}
-                      placeholder="e.g. Arishu Creators Hub"
+                      placeholder="e.g. My Custom Portfolio Website"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
@@ -1812,13 +1885,33 @@ export default function PortfolioPage() {
                       type="url"
                       value={deploymentUrl}
                       onChange={(e) => setDeploymentUrl(e.target.value)}
-                      placeholder="https://25-k-project-19gl-git-master-actorfunding.vercel.app"
+                      placeholder="https://mycustomportfolio.com"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
                   </div>
+
+                  <div className="pt-2 border-t border-white/10">
+                    <label className="flex items-start gap-3 cursor-pointer group bg-surface p-4 rounded-xl border border-white/10 hover:border-primary/40 transition-all">
+                      <input
+                        type="checkbox"
+                        checked={useExternalPortfolio}
+                        onChange={(e) => setUseExternalPortfolio(e.target.checked)}
+                        className="mt-1 w-4 h-4 rounded border-white/20 text-primary focus:ring-primary bg-[#15171c]"
+                      />
+                      <div>
+                        <span className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors block">
+                          Set as Main Public Profile (Redirect Visitors)
+                        </span>
+                        <span className="text-xs text-on-surface-variant/80 block mt-0.5 leading-relaxed">
+                          When checked, clicking <strong>"Preview Profile"</strong> and anyone visiting your public profile link will be redirected directly to your portfolio website.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
                 </div>
               )}
+
 
               {/* Modal Footer Actions */}
               <div className="flex justify-end gap-3 border-t border-white/5 pt-4 mt-6">

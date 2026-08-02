@@ -49,6 +49,13 @@ export default function TalentProfilePage() {
 
       setProfile(profileData);
       setActorProfile(actorData);
+
+      // Auto-redirect if creator set external portfolio as main public profile
+      const useExt = actorData?.social_links?.use_external_portfolio === true;
+      const extUrl = actorData?.social_links?.deployment_url;
+      if (useExt && extUrl) {
+        window.location.href = extUrl;
+      }
     } catch (err: any) {
       console.error("Error loading profile:", err.message);
       setError("Failed to load creator profile.");
@@ -71,6 +78,31 @@ export default function TalentProfilePage() {
       </div>
     );
   }
+
+  // Redirecting Screen if external portfolio is active
+  if (actorProfile?.social_links?.use_external_portfolio && actorProfile?.social_links?.deployment_url) {
+    const extUrl = actorProfile.social_links.deployment_url;
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center w-full relative z-10 py-40 text-center px-4">
+        <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-primary mb-6 animate-pulse">
+          <span className="material-symbols-outlined text-3xl">open_in_new</span>
+        </div>
+        <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
+          Opening Creator's Custom Portfolio...
+        </h2>
+        <p className="text-sm text-on-surface-variant max-w-md mx-auto mb-6 leading-relaxed">
+          {actorProfile.name || "This creator"} has set their external website as their primary public profile. You are being redirected...
+        </p>
+        <a
+          href={extUrl}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-[#0F1115] font-bold hover:brightness-110 transition-all shadow-lg"
+        >
+          Click Here if Not Redirected Automatically →
+        </a>
+      </div>
+    );
+  }
+
 
   if (error || !profile) {
     return (
