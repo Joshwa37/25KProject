@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+
 
 const PROJECT_TYPES = [
   "Short Film",
@@ -100,8 +102,14 @@ const EMPTY_FORM = {
 
 export default function CreatorCampaignsPage() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -512,9 +520,10 @@ export default function CreatorCampaignsPage() {
       )}
 
       {/* Campaign Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl my-auto relative">
+      {showForm && mounted && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl my-auto relative text-left">
+
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
                 {editingId ? "Edit Campaign" : "Create New Campaign"}
@@ -526,7 +535,7 @@ export default function CreatorCampaignsPage() {
                   setEditingId(null);
                   setError("");
                 }}
-                className="text-on-surface-variant hover:text-primary transition-colors"
+                className="text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -689,8 +698,6 @@ export default function CreatorCampaignsPage() {
                 </div>
               </div>
 
-
-
               {/* Genre */}
               <div className="space-y-2">
                 <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Genre (select multiple)</label>
@@ -728,7 +735,7 @@ export default function CreatorCampaignsPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit" disabled={saving}
-                  className="flex-1 bg-primary text-[#0F1115] font-bold py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
+                  className="flex-1 bg-primary text-[#0F1115] font-bold py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? "Saving..." : editingId ? "Update Campaign" : "Publish Campaign"}
                 </button>
@@ -740,23 +747,24 @@ export default function CreatorCampaignsPage() {
                     setEditingId(null);
                     setError("");
                   }}
-                  className="px-5 py-3 rounded-lg border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all"
+                  className="px-5 py-3 rounded-lg border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Extend Deadline Modal */}
-      {showExtend && extendingCampaign && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-surface-container border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+      {showExtend && extendingCampaign && mounted && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl my-auto relative text-left">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-headline-sm text-on-surface font-bold">Extend Deadline</h2>
-              <button onClick={() => setShowExtend(false)} className="text-on-surface-variant hover:text-primary">
+              <button onClick={() => setShowExtend(false)} className="text-on-surface-variant hover:text-primary cursor-pointer">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -776,20 +784,22 @@ export default function CreatorCampaignsPage() {
               <button
                 onClick={handleExtend}
                 disabled={extendSaving}
-                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50"
+                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {extendSaving ? "Saving..." : `Extend by ${extendDays} day${extendDays !== "1" ? "s" : ""}`}
               </button>
               <button
                 onClick={() => setShowExtend(false)}
-                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all"
+                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all cursor-pointer"
               >
                 Cancel
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+
 
       {/* Campaign List */}
       {campaigns.length === 0 ? (
@@ -900,9 +910,9 @@ export default function CreatorCampaignsPage() {
           Shown before the first campaign is created.
           After save, actor_payout_details is populated once.
       ══════════════════════════════════════════════════════════════ */}
-      {showPayoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-          <div className="glass-panel w-full max-w-md rounded-2xl p-8 shadow-2xl border border-white/10 relative">
+      {showPayoutModal && mounted && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-2xl my-auto relative text-left">
             {/* Header */}
             <div className="flex items-start gap-3 mb-6">
               <span className="material-symbols-outlined text-primary text-3xl mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance</span>
@@ -942,70 +952,63 @@ export default function CreatorCampaignsPage() {
                 />
               </div>
 
-              {/* IFSC + Bank Name row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">IFSC Code *</label>
-                  <input
-                    type="text"
-                    required
-                    value={payoutForm.ifsc_code}
-                    onChange={(e) => setPayoutForm((f) => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))}
-                    placeholder="SBIN0001234"
-                    maxLength={11}
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-wider uppercase"
-                  />
-                  <p className="text-[9px] text-on-surface-variant/50 mt-1">Format: ABCD0123456</p>
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={payoutForm.bank_name}
-                    onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
-                    placeholder="e.g. SBI, HDFC"
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* UPI ID */}
+              {/* IFSC Code */}
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">
-                  UPI ID <span className="normal-case text-on-surface-variant/50">(optional)</span>
-                </label>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank IFSC Code *</label>
                 <input
                   type="text"
-                  value={payoutForm.upi_id}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, upi_id: e.target.value }))}
-                  placeholder="yourname@bank"
+                  required
+                  maxLength={11}
+                  value={payoutForm.ifsc_code}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))}
+                  placeholder="e.g. SBIN0001234"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono uppercase tracking-widest"
+                />
+              </div>
+
+              {/* Bank Name */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={payoutForm.bank_name}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
+                  placeholder="e.g. State Bank of India, HDFC Bank"
                   className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
                 />
               </div>
 
-              {/* Security note */}
-              <p className="text-[10px] text-on-surface-variant/50 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[12px]">lock</span>
-                Your banking details are stored securely and used only for payout settlement.
-              </p>
+              {/* UPI ID (Optional) */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">UPI ID (Optional)</label>
+                <input
+                  type="text"
+                  value={payoutForm.upi_id}
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, upi_id: e.target.value }))}
+                  placeholder="name@upi / phone@paytm"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono"
+                />
+              </div>
 
               {payoutError && (
-                <p className="text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3">{payoutError}</p>
+                <div className="p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
+                  <span className="material-symbols-outlined text-sm">error</span>{payoutError}
+                </div>
               )}
 
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowPayoutModal(false)}
-                  className="flex-1 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:bg-surface-container text-sm transition-all"
+                  className="flex-1 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:bg-surface-container text-sm transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={payoutSaving}
-                  className="flex-1 py-2.5 bg-primary text-[#0F1115] font-bold rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="flex-1 py-2.5 bg-primary text-[#0F1115] font-bold rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   {payoutSaving ? (
                     <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
@@ -1017,7 +1020,8 @@ export default function CreatorCampaignsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
