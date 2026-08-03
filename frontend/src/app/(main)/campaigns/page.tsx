@@ -227,9 +227,10 @@ export default function CampaignsPage() {
                           </div>
                           <div className="flex flex-col items-center gap-1.5 px-1 border-r border-white/10">
                             <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.days_left ?? 0}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{getDaysLeft(camp)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Days Left</span>
                           </div>
+
                           <div className="flex flex-col items-center gap-1.5 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
                             <span className="font-bold text-on-surface text-xs mt-0.5">{formatAmount(camp.goal_amount)}</span>

@@ -33,8 +33,10 @@ const EMPTY_FORM = {
   status: "Pre-Production",
   location: "",
   goal_amount: "",
+  days_left: "30",
   cover_image_url: "",
 };
+
 
 export default function CreatorCampaignsPage() {
   const router = useRouter();
@@ -218,6 +220,7 @@ export default function CreatorCampaignsPage() {
       status: c.status || "Pre-Production",
       location: c.location || "",
       goal_amount: c.goal_amount?.toString() || "",
+      days_left: (getDaysLeft(c) || c.days_left || 30).toString(),
       cover_image_url: c.cover_image_url || "",
     });
     setEditingId(c.id);
@@ -233,7 +236,11 @@ export default function CreatorCampaignsPage() {
     setError("");
     setSuccess("");
     try {
-      const payload = {
+      const durationDays = Math.max(1, parseInt(form.days_left) || 30);
+      const now = new Date();
+      const deadlineDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+
+      const payload: any = {
         creator_id: user.id,
         title: form.title.trim(),
         description: form.description.trim(),
@@ -243,6 +250,7 @@ export default function CreatorCampaignsPage() {
         status: form.status,
         location: form.location.trim(),
         goal_amount: parseFloat(form.goal_amount) || 0,
+        days_left: durationDays,
         cover_image_url: form.cover_image_url || null,
       };
 
@@ -255,6 +263,7 @@ export default function CreatorCampaignsPage() {
         if (err) throw err;
         setSuccess("Campaign updated successfully!");
       } else {
+        payload.deadline = deadlineDate.toISOString();
         const { error: err } = await supabase
           .from("campaigns")
           .insert(payload);
@@ -496,16 +505,28 @@ export default function CreatorCampaignsPage() {
                 </div>
               </div>
 
-              {/* Location */}
-              <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Location</label>
-                <input
-                  type="text" value={form.location}
-                  onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g. Chennai, Tamil Nadu"
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
-                />
+              {/* Campaign Duration (Days) + Location */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Campaign Duration (Days) *</label>
+                  <input
+                    type="number" min="1" max="365" required value={form.days_left}
+                    onChange={(e) => setForm((f) => ({ ...f, days_left: e.target.value }))}
+                    placeholder="e.g. 30 (days to run campaign)"
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Location</label>
+                  <input
+                    type="text" value={form.location}
+                    onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+                    placeholder="e.g. Chennai, Tamil Nadu"
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                  />
+                </div>
               </div>
+
 
               {/* Genre */}
               <div className="space-y-2">
