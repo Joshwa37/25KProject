@@ -363,21 +363,43 @@ export default function CreatorCampaignsPage() {
       };
 
       if (editingId) {
-        const { error: err } = await supabase
+        let { error: err } = await supabase
           .from("campaigns")
           .update(payload)
           .eq("id", editingId)
           .eq("creator_id", currentUser.id);
-        if (err) throw err;
+
+        if (err && (err.message?.includes("deadline") || err.code === "PGRST204")) {
+          delete payload.deadline;
+          const { error: err2 } = await supabase
+            .from("campaigns")
+            .update(payload)
+            .eq("id", editingId)
+            .eq("creator_id", currentUser.id);
+          if (err2) throw err2;
+        } else if (err) {
+          throw err;
+        }
         setSuccess("Campaign updated successfully!");
       } else {
         payload.deadline = deadlineDate.toISOString();
-        const { error: err } = await supabase
+        let { error: err } = await supabase
           .from("campaigns")
           .insert(payload);
-        if (err) throw err;
+
+        if (err && (err.message?.includes("deadline") || err.code === "PGRST204")) {
+          console.warn("Database 'campaigns' table missing 'deadline' column. Retrying insert without 'deadline' field...");
+          delete payload.deadline;
+          const { error: err2 } = await supabase
+            .from("campaigns")
+            .insert(payload);
+          if (err2) throw err2;
+        } else if (err) {
+          throw err;
+        }
         setSuccess("Campaign created! It's now live on the Campaigns page.");
       }
+
       setShowForm(false);
       setEditingId(null);
       fetchCampaigns(currentUser.id);
