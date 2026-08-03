@@ -24,6 +24,61 @@ const GENRE_OPTIONS = [
 
 const STATUS_OPTIONS = ["Pre-Production", "Development", "Funding Live", "Completed", "Closed"];
 
+const COUNTRIES_LIST = [
+  "India",
+  "United States",
+  "United Kingdom",
+  "United Arab Emirates",
+  "Canada",
+  "Australia",
+  "Singapore",
+  "Germany",
+  "France",
+  "Japan",
+  "Saudi Arabia",
+  "Qatar",
+  "Oman",
+  "Kuwait",
+  "Bahrain",
+  "Sri Lanka",
+  "Bangladesh",
+  "Nepal",
+  "Malaysia",
+  "Indonesia",
+  "Thailand",
+  "Philippines",
+  "South Africa",
+  "Nigeria",
+  "Kenya",
+  "Egypt",
+  "Brazil",
+  "Mexico",
+  "Spain",
+  "Italy",
+  "Others"
+];
+
+const INDIAN_STATES_LIST = [
+  "Tamil Nadu",
+  "Maharashtra",
+  "Karnataka",
+  "Kerala",
+  "Telangana",
+  "Andhra Pradesh",
+  "Delhi NCR",
+  "West Bengal",
+  "Gujarat",
+  "Punjab",
+  "Uttar Pradesh",
+  "Rajasthan",
+  "Madhya Pradesh",
+  "Bihar",
+  "Odisha",
+  "Goa",
+  "Assam",
+  "Others"
+];
+
 const EMPTY_FORM = {
   title: "",
   description: "",
@@ -31,11 +86,16 @@ const EMPTY_FORM = {
   project_type: "Short Film",
   genre: [] as string[],
   status: "Pre-Production",
-  location: "",
+  country: "India",
+  state: "Tamil Nadu",
+  customCountry: "",
+  customState: "",
+  city: "",
   goal_amount: "",
   days_left: "30",
   cover_image_url: "",
 };
+
 
 
 export default function CreatorCampaignsPage() {
@@ -211,6 +271,24 @@ export default function CreatorCampaignsPage() {
   };
 
   const openEdit = (c: any) => {
+    const rawLoc = c.location || "";
+    const parts = rawLoc.split(",").map((s: string) => s.trim());
+    let countryVal = "India";
+    let stateVal = "Tamil Nadu";
+    let cityVal = rawLoc;
+
+    if (parts.length >= 3) {
+      cityVal = parts[0];
+      stateVal = parts[1];
+      countryVal = parts[2];
+    } else if (parts.length === 2) {
+      cityVal = parts[0];
+      countryVal = parts[1];
+    }
+
+    const isCustomCountry = !COUNTRIES_LIST.includes(countryVal);
+    const isCustomState = countryVal === "India" && !INDIAN_STATES_LIST.includes(stateVal);
+
     setForm({
       title: c.title || "",
       description: c.description || "",
@@ -218,7 +296,11 @@ export default function CreatorCampaignsPage() {
       project_type: c.project_type || "Short Film",
       genre: c.genre || [],
       status: c.status || "Pre-Production",
-      location: c.location || "",
+      country: isCustomCountry ? "Others" : countryVal,
+      state: isCustomState ? "Others" : stateVal,
+      customCountry: isCustomCountry ? countryVal : "",
+      customState: isCustomState ? stateVal : "",
+      city: cityVal,
       goal_amount: c.goal_amount?.toString() || "",
       days_left: (getDaysLeft(c) || c.days_left || 30).toString(),
       cover_image_url: c.cover_image_url || "",
@@ -231,26 +313,44 @@ export default function CreatorCampaignsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
-    setSaving(true);
     setError("");
     setSuccess("");
+    setSaving(true);
+
     try {
-      const durationDays = Math.max(1, parseInt(form.days_left) || 30);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
+      const currentUser = session.user;
+
+      const numGoal = parseFloat(form.goal_amount);
+      const safeGoal = isNaN(numGoal) || numGoal < 0 ? 0 : numGoal;
+
+      const numDays = parseInt(form.days_left);
+      const safeDays = isNaN(numDays) || numDays < 1 ? 30 : numDays;
+
       const now = new Date();
-      const deadlineDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+      const deadlineDate = new Date(now.getTime() + safeDays * 24 * 60 * 60 * 1000);
+
+      const selectedCountry = form.country === "Others" ? form.customCountry.trim() : form.country;
+      const selectedState = form.country === "India" ? (form.state === "Others" ? form.customState.trim() : form.state) : (form.state.trim());
+      const selectedCity = form.city.trim();
+
+      const locationParts = [selectedCity, selectedState, selectedCountry].filter(Boolean);
+      const fullLocation = locationParts.join(", ") || selectedCountry || "India";
 
       const payload: any = {
-        creator_id: user.id,
+        creator_id: currentUser.id,
         title: form.title.trim(),
-        description: form.description.trim(),
-        long_description: form.long_description.trim(),
-        project_type: form.project_type,
-        genre: form.genre,
-        status: form.status,
-        location: form.location.trim(),
-        goal_amount: parseFloat(form.goal_amount) || 0,
-        days_left: durationDays,
+        description: form.description.trim() || null,
+        long_description: form.long_description.trim() || null,
+        project_type: form.project_type || "Short Film",
+        genre: form.genre || [],
+        status: form.status || "Pre-Production",
+        location: fullLocation,
+        goal_amount: safeGoal,
+        days_left: safeDays,
         cover_image_url: form.cover_image_url || null,
       };
 
@@ -259,7 +359,7 @@ export default function CreatorCampaignsPage() {
           .from("campaigns")
           .update(payload)
           .eq("id", editingId)
-          .eq("creator_id", user.id);
+          .eq("creator_id", currentUser.id);
         if (err) throw err;
         setSuccess("Campaign updated successfully!");
       } else {
@@ -272,13 +372,15 @@ export default function CreatorCampaignsPage() {
       }
       setShowForm(false);
       setEditingId(null);
-      fetchCampaigns(user.id);
+      fetchCampaigns(currentUser.id);
     } catch (err: any) {
-      setError(err.message || "Failed to save campaign.");
+      console.error("Campaign save error:", err);
+      setError(err.message || "Failed to save campaign. Please check inputs.");
     } finally {
       setSaving(false);
     }
   };
+
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this campaign? This cannot be undone.")) return;
@@ -411,8 +513,8 @@ export default function CreatorCampaignsPage() {
 
       {/* Campaign Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-surface-container border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl my-auto relative">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
                 {editingId ? "Edit Campaign" : "Create New Campaign"}
@@ -451,7 +553,7 @@ export default function CreatorCampaignsPage() {
                   className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
                 >
                   {PROJECT_TYPES.map((t) => (
-                    <option key={t} value={t} className="bg-surface-container">{t}</option>
+                    <option key={t} value={t} className="bg-[#15171c]">{t}</option>
                   ))}
                 </select>
               </div>
@@ -480,8 +582,8 @@ export default function CreatorCampaignsPage() {
                 />
               </div>
 
-              {/* Goal Amount + Status */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Goal Amount + Status + Duration */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal (₹) *</label>
                   <input
@@ -499,33 +601,94 @@ export default function CreatorCampaignsPage() {
                     className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
                   >
                     {STATUS_OPTIONS.map((s) => (
-                      <option key={s} value={s} className="bg-surface-container">{s}</option>
+                      <option key={s} value={s} className="bg-[#15171c]">{s}</option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              {/* Campaign Duration (Days) + Location */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Campaign Duration (Days) *</label>
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Duration (Days) *</label>
                   <input
                     type="number" min="1" max="365" required value={form.days_left}
                     onChange={(e) => setForm((f) => ({ ...f, days_left: e.target.value }))}
-                    placeholder="e.g. 30 (days to run campaign)"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Location</label>
-                  <input
-                    type="text" value={form.location}
-                    onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                    placeholder="e.g. Chennai, Tamil Nadu"
+                    placeholder="e.g. 30"
                     className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
                   />
                 </div>
               </div>
+
+              {/* Country + State + City Location Controls */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Country */}
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Country *</label>
+                  <select
+                    value={form.country}
+                    onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                  >
+                    {COUNTRIES_LIST.map((c) => (
+                      <option key={c} value={c} className="bg-[#15171c]">{c}</option>
+                    ))}
+                  </select>
+                  {form.country === "Others" && (
+                    <input
+                      type="text"
+                      value={form.customCountry}
+                      onChange={(e) => setForm((f) => ({ ...f, customCountry: e.target.value }))}
+                      placeholder="Specify country..."
+                      className="w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                    />
+                  )}
+                </div>
+
+                {/* State */}
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">State / Region</label>
+                  {form.country === "India" ? (
+                    <>
+                      <select
+                        value={form.state}
+                        onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                      >
+                        {INDIAN_STATES_LIST.map((s) => (
+                          <option key={s} value={s} className="bg-[#15171c]">{s}</option>
+                        ))}
+                      </select>
+                      {form.state === "Others" && (
+                        <input
+                          type="text"
+                          value={form.customState}
+                          onChange={(e) => setForm((f) => ({ ...f, customState: e.target.value }))}
+                          placeholder="Specify state..."
+                          className="w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <input
+                      type="text"
+                      value={form.state}
+                      onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+                      placeholder="e.g. California, Ontario"
+                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                    />
+                  )}
+                </div>
+
+                {/* City / District */}
+                <div className="space-y-1.5">
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">City / Town</label>
+                  <input
+                    type="text"
+                    value={form.city}
+                    onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                    placeholder="e.g. Chennai, Los Angeles"
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                  />
+                </div>
+              </div>
+
 
 
               {/* Genre */}
