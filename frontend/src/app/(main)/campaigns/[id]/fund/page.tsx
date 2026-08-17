@@ -61,10 +61,10 @@ export default function CampaignFundPage() {
     s.toLowerCase().includes(stateSearch.toLowerCase())
   );
 
-  // Step 3 — Razorpay
-  const [razorpayError, setRazorpayError] = useState("");
+  // Step 3 — Stripe
+  const [stripeError, setStripeError] = useState("");
 
-  // Load campaign + auth session
+  // Load campaign + auth session + verify return from Stripe
   useEffect(() => {
     if (!id) return;
     const init = async () => {
@@ -96,6 +96,37 @@ export default function CampaignFundPage() {
         }
       }
 
+      // Check if returning from Stripe Checkout
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const sessionId = params.get("session_id");
+        const status = params.get("status");
+
+        if (sessionId && status === "success") {
+          setSubmitting(true);
+          try {
+            const verifyRes = await fetch(`${BACKEND_URL}/api/payments/stripe/verify-session?sessionId=${sessionId}`);
+            const verifyData = await verifyRes.json();
+            if (verifyData.success) {
+              if (verifyData.paymentId) setPaymentId(verifyData.paymentId);
+              if (verifyData.amount) setDonationInput(String(verifyData.amount));
+              setStep(4);
+            } else {
+              setStripeError(verifyData.error || "Payment verification failed.");
+              setStep(3);
+            }
+          } catch (vErr: any) {
+            setStripeError(vErr.message || "Failed to verify Stripe payment.");
+            setStep(3);
+          } finally {
+            setSubmitting(false);
+          }
+        } else if (status === "cancelled") {
+          setStripeError("Payment was cancelled. You can try again.");
+          setStep(3);
+        }
+      }
+
       setLoading(false);
     };
     init();
@@ -108,26 +139,23 @@ export default function CampaignFundPage() {
       maximumFractionDigits: 2,
     }).format(val);
 
-  // ── Open Razorpay Checkout ───────────────────────────────────────────────
-  // 1. Backend creates a Razorpay order → 2. Razorpay modal opens → 
-  // 3. On payment success → backend verifies signature → 4. advance to step 4
-  const openRazorpayCheckout = async () => {
+  // ── Open Stripe Checkout ──────────────────────────────────────────────────
+  const openStripeCheckout = async () => {
     setSubmitting(true);
-    setRazorpayError("");
+    setStripeError("");
 
     if (!donationAmount || isNaN(donationAmount) || donationAmount < 1) {
-      setRazorpayError("Minimum donation amount is ₹1. Please enter a valid amount.");
+      setStripeError("Minimum donation amount is ₹1. Please enter a valid amount.");
       setSubmitting(false);
       return;
     }
 
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
-
       if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
 
-      // ── Step 1: Create Razorpay order on backend ──
-      const orderRes = await fetch(`${BACKEND_URL}/api/payments/razorpay/create-order`, {
+      // ── Step 1: Create Stripe Checkout session on backend ──
+      const orderRes = await fetch(`${BACKEND_URL}/api/payments/stripe/create-checkout-session`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -140,82 +168,22 @@ export default function CampaignFundPage() {
           donorCity,
           anonymous,
           supporterMessage,
+          currency: "INR",
+          origin: window.location.origin,
         }),
       });
 
       const orderData = await orderRes.json();
-      if (!orderRes.ok || !orderData.success) {
-        throw new Error(orderData.error || "Failed to create payment order.");
+      if (!orderRes.ok || !orderData.success || !orderData.url) {
+        throw new Error(orderData.error || "Failed to create Stripe payment session.");
       }
 
-      // ── Step 2: Open Razorpay Checkout modal ──
-      const rzpKeyId = orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-
-      const options = {
-        key:         rzpKeyId,
-        amount:      orderData.amount,      // paise
-        currency:    orderData.currency,
-        name:        "Arishu",
-        description: `Backing: ${campaign?.title}`,
-        order_id:    orderData.orderId,
-        receipt:     orderData.receipt,
-        prefill: {
-          name:  anonymous ? "" : donorName,
-          email: donorEmail || "",
-        },
-        theme: { color: "#f2ca50" },
-        modal: {
-          ondismiss: () => {
-            setSubmitting(false);
-            setRazorpayError("Payment cancelled. You can try again.");
-          },
-        },
-        handler: async (response: any) => {
-          // ── Step 3: Verify signature on backend ──
-          try {
-            const verifyRes = await fetch(`${BACKEND_URL}/api/payments/razorpay/verify`, {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                razorpay_order_id:   response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature:  response.razorpay_signature,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-            if (!verifyRes.ok || !verifyData.success) {
-              throw new Error(verifyData.error || "Payment verification failed.");
-            }
-
-            // ── Step 4: Signature verified — advance to success ──
-            setPaymentId(response.razorpay_payment_id);
-            setStep(4);
-          } catch (verifyErr: any) {
-            setRazorpayError(verifyErr.message || "Payment could not be verified.");
-          } finally {
-            setSubmitting(false);
-          }
-        },
-      };
-
-      // Load Razorpay checkout.js dynamically
-      if (typeof (window as any).Razorpay === "undefined") {
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "https://checkout.razorpay.com/v1/checkout.js";
-          script.onload  = () => resolve();
-          script.onerror = () => reject(new Error("Failed to load Razorpay checkout script."));
-          document.head.appendChild(script);
-        });
-      }
-
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
+      // ── Step 2: Redirect to Stripe Checkout ──
+      window.location.href = orderData.url;
 
     } catch (err: any) {
-      console.error("Razorpay error:", err.message);
-      setRazorpayError(err.message || "Payment failed. Please try again.");
+      console.error("Stripe error:", err.message);
+      setStripeError(err.message || "Payment initiation failed. Please try again.");
       setSubmitting(false);
     }
   };
@@ -608,28 +576,28 @@ export default function CampaignFundPage() {
             </div>
 
             <button
-              onClick={openRazorpayCheckout}
+              onClick={openStripeCheckout}
               disabled={donationAmount < 1 || (!anonymous && !donorName.trim()) || submitting}
-              className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? (
                 <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
               ) : (
                 <span className="material-symbols-outlined text-sm">lock</span>
               )}
-              Pay {donationAmount >= 1 ? formatINR(donationAmount) : ""} with Razorpay
+              Pay {donationAmount >= 1 ? formatINR(donationAmount) : ""} with Stripe
             </button>
 
-            {razorpayError && (
+            {stripeError && (
               <p className="mt-3 text-center text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3">
-                {razorpayError}
+                {stripeError}
               </p>
             )}
           </div>
         )}
 
         {/* ══════════════════════════════════════════
-            STEP 3 — PAYMENT (Razorpay Checkout)
+            STEP 3 — PAYMENT (Stripe Checkout)
         ══════════════════════════════════════════ */}
         {step === 3 && (
           <div className="animate-fade-in">
@@ -669,7 +637,7 @@ export default function CampaignFundPage() {
             <div className="flex items-center gap-2 mb-5">
               <span className="text-[10px] uppercase tracking-widest text-on-surface-variant/60">Accepted</span>
               <div className="flex flex-wrap gap-1.5">
-                {["UPI", "Cards", "Net Banking", "Wallets"].map((m) => (
+                {["Cards", "Visa", "Mastercard", "Amex", "Apple Pay", "Google Pay"].map((m) => (
                   <span key={m} className="text-[10px] font-bold bg-surface-container border border-white/10 px-2 py-0.5 rounded text-on-surface-variant">
                     {m}
                   </span>
@@ -677,9 +645,9 @@ export default function CampaignFundPage() {
               </div>
             </div>
 
-            {razorpayError && (
+            {stripeError && (
               <p className="mb-4 text-sm text-error bg-error/10 border border-error/20 rounded-lg py-2 px-3 text-center">
-                {razorpayError}
+                {stripeError}
               </p>
             )}
 
@@ -693,16 +661,16 @@ export default function CampaignFundPage() {
               </button>
               <button
                 type="button"
-                onClick={openRazorpayCheckout}
+                onClick={openStripeCheckout}
                 disabled={submitting}
-                className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60"
+                className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? (
                   <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                 ) : (
                   <span className="material-symbols-outlined text-sm">lock</span>
                 )}
-                Pay {formatINR(donationAmount)}
+                Pay {formatINR(donationAmount)} with Stripe
               </button>
             </div>
           </div>

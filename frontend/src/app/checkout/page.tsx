@@ -28,6 +28,47 @@ export default function CheckoutPage() {
       }
       setUser(session.user);
 
+      // Check if returning from Stripe Checkout
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get("session_id");
+      const status = params.get("status");
+
+      if (sessionId && status === "success") {
+        setSubmitting(true);
+        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+        try {
+          const res = await fetch(`${backendUrl}/api/payments/stripe/verify-session?sessionId=${sessionId}`);
+          const verifyData = await res.json();
+          if (verifyData.success) {
+            // Pre-initialize storage folders
+            if (session?.access_token) {
+              fetch(`${backendUrl}/api/storage/init-user`, {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${session.access_token}`,
+                  "Content-Type": "application/json",
+                },
+              }).catch((err) => console.warn("Storage init warning:", err));
+            }
+            setStep(3);
+          } else {
+            setError(verifyData.error || "Subscription verification failed.");
+            setStep(2);
+          }
+        } catch (vErr: any) {
+          setError(vErr.message || "Failed to verify subscription.");
+          setStep(2);
+        } finally {
+          setSubmitting(false);
+        }
+        return;
+      }
+
+      if (status === "cancelled") {
+        setError("Payment was cancelled. You can try again.");
+        setStep(2);
+      }
+
       // Check if user is already subscribed
       const { data: profile } = await supabase
         .from("profiles")
@@ -35,9 +76,8 @@ export default function CheckoutPage() {
         .eq("id", session.user.id)
         .maybeSingle();
 
-      if (profile?.is_subscribed) {
+      if (profile?.is_subscribed && !sessionId) {
         // Already subscribed — redirect to portfolio
-        const params = new URLSearchParams(window.location.search);
         const returnTo = params.get("returnTo") || "/creator/portfolio";
         router.push(returnTo);
       }
@@ -46,7 +86,7 @@ export default function CheckoutPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tierParam = params.get("tier");
-      if (tierParam === "premium_yearly") {
+      if (tierParam === "premium_yearly" || tierParam === "Premium Yearly") {
         setAmount(600);
         setTierName("Premium Yearly");
       } else {
@@ -58,20 +98,6 @@ export default function CheckoutPage() {
     }
   }, [router]);
 
-  const loadRazorpayScript = () => {
-    return new Promise<boolean>((resolve) => {
-      if (typeof (window as any).Razorpay !== "undefined") {
-        resolve(true);
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -79,62 +105,28 @@ export default function CheckoutPage() {
     setError("");
 
     try {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        throw new Error("Failed to load Razorpay Checkout SDK. Please check your internet connection.");
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+      const res = await fetch(`${backendUrl}/api/payments/stripe/create-membership-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: tierName,
+          amount: amount,
+          userId: user.id,
+          userEmail: user.email,
+          name: cardName,
+          returnTo: returnUrl,
+          origin: window.location.origin,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.url) {
+        throw new Error(data.error || "Failed to create Stripe payment session.");
       }
 
-      const rzpKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-
-      const options = {
-        key: rzpKeyId,
-        amount: amount * 100, // in paise
-        currency: "INR",
-        name: "Arishu",
-        description: `Membership Subscription: ${tierName}`,
-        prefill: {
-          name: cardName || user.email?.split("@")[0] || "",
-          email: user.email || "",
-        },
-        theme: { color: "#f2ca50" },
-        modal: {
-          ondismiss: () => {
-            setSubmitting(false);
-          },
-        },
-        handler: async function (response: any) {
-          try {
-            // Mark user as subscribed in Supabase profiles
-            const { error: updateErr } = await supabase
-              .from("profiles")
-              .update({ is_subscribed: true })
-              .eq("id", user.id);
-            if (updateErr) throw updateErr;
-
-            // Pre-initialize storage folders
-            const { data: { session } } = await supabase.auth.getSession();
-            if (session?.access_token) {
-              const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-              fetch(`${backendUrl}/api/storage/init-user`, {
-                method: "POST",
-                headers: {
-                  "Authorization": `Bearer ${session.access_token}`,
-                  "Content-Type": "application/json",
-                },
-              }).catch((err) => console.warn("Storage init warning:", err));
-            }
-
-            setStep(3);
-          } catch (err: any) {
-            setError(err.message || "Failed to update subscription status.");
-          } finally {
-            setSubmitting(false);
-          }
-        },
-      };
-
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
+      // Redirect to Stripe Checkout
+      window.location.href = data.url;
     } catch (err: any) {
       setError(err.message || "Payment initiation failed.");
       setSubmitting(false);
@@ -210,7 +202,7 @@ export default function CheckoutPage() {
 
             <button
               onClick={() => setStep(2)}
-              className="w-full bg-primary text-[#0F1115] font-bold py-3.5 rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2"
+              className="w-full bg-primary text-[#0F1115] font-bold py-3.5 rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               Continue to Payment
               <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -218,7 +210,7 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* STEP 2: Razorpay Payment Confirmation */}
+        {/* STEP 2: Stripe Payment Confirmation */}
         {step === 2 && (
           <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
@@ -237,10 +229,9 @@ export default function CheckoutPage() {
               <div className="bg-surface border border-white/10 rounded-lg p-4">
                 <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-2">Supported Payment Methods</p>
                 <div className="flex flex-wrap gap-2 text-xs text-on-surface-variant">
-                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">UPI (Google Pay, PhonePe, Paytm)</span>
                   <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Credit / Debit Cards</span>
-                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Net Banking</span>
-                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Wallets</span>
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Visa / Mastercard / Amex</span>
+                  <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded">Apple Pay / Google Pay</span>
                 </div>
               </div>
 
@@ -263,7 +254,7 @@ export default function CheckoutPage() {
                 <button type="submit" disabled={submitting}
                   className="bg-primary text-[#0F1115] font-bold px-8 py-3.5 rounded-lg hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50">
                   <span className="material-symbols-outlined text-sm">{submitting ? "hourglass_empty" : "lock"}</span>
-                  {submitting ? "Opening Razorpay..." : `Pay ${formatAmount(amount)} with Razorpay`}
+                  {submitting ? "Opening Stripe..." : `Pay ${formatAmount(amount)} with Stripe`}
                 </button>
               </div>
             </form>
