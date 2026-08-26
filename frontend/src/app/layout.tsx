@@ -2,22 +2,29 @@ import type { Metadata } from "next";
 import { Montserrat, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
+// The three text faces go through next/font: it self-hosts the files from our
+// own origin, inlines the @font-face CSS, and reserves metrics to avoid layout
+// shift. Loading them from a raw <link> instead cost all of that and added a
+// blocking round-trip to a third-party origin on every page.
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
   weight: ["400", "600", "700"],
+  display: "swap",
 });
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "600"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   weight: ["500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -36,6 +43,10 @@ export default function RootLayout({
       className={`dark ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        {/* Material Symbols stays on a <link>: next/font/google does not serve
+            variable icon fonts, and display=block prevents the ligature names
+            ("volunteer_activism") flashing as literal text before the font
+            arrives. The preconnects exist only for this request. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

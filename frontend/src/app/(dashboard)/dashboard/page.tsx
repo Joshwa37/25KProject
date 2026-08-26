@@ -1,266 +1,327 @@
+"use client";
+
 import Link from "next/link";
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import { getDaysLeft } from "@/lib/campaign";
+
+type Payment = {
+  id: string;
+  campaign_id: string | null;
+  amount: number;
+  platform_fee: number | null;
+  currency: string;
+  status: string;
+  anonymous: boolean;
+  supporter_message: string | null;
+  created_at: string;
+};
+
+type Campaign = {
+  id: string;
+  title: string;
+  cover_image_url: string | null;
+  status: string;
+  goal_amount: number;
+  raised_amount: number;
+  backers_count: number;
+  deadline: string | null;
+  days_left: number | null;
+  created_at: string;
+};
+
+const formatINR = (v: number | null | undefined) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(v || 0);
+
+const formatDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
 
 export default function UserDashboardPage() {
-  const transactions = [
-    {
-      name: "Elias Vance",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuGXXL1lcOt8dmfSVSKrjWV65zosC_DZw84-HdO5-BWLEx2HrLiktMPCv0m75F1euvaAyDC6RxGs9P-zJWYR-P64VfuTVpR6PAa6T3aMMRQcyyxzfeqR64SiJEKbJvyh1HP-cmnqjoFE2-wMrIWTOU2S8iL26yhPict3D5c3_ySiyWmYCAO_3fGYzfgClbJKHOEB0zwbXHAM0m3R969dGO295WLkD-S8BbJ6N2pN0QtZgQ-LcN4-JlT5APBPzATJKEGKIlyRcX3pm0",
-      amount: "$0",
-      tier: "Executive Producer",
-      date: "Oct 30, 2026",
-    },
-    {
-      name: "Sarah Jenkins",
-      avatar: null,
-      amount: "$0",
-      tier: "Highest. Premiere",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Marcus Thorne",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAuNIR-CBQlRFAXF2a46mF4LkJearHqJ7aZ4PW3P6BUdx_tqESyFYHjPB1KdCAfhsdP13yLoG7VH_JRvXg1cXyRdS7qS9C6K2Wtz3_US76WsewUoC9_o74HCp7JU5QE2OUgM_MtqmHEfWPZXEaZyT0szupEJ--E3ELUeoMXdUI6W97kqfMWAsz5IuZ5KBm8Tx3jCRHIvfGwWZ5inPOhYWCVsNdvNox8kxfwtilE1rPFSClvn5gs_1O6d8DLp5J3wQMDOPGVv4vJCh36",
-      amount: "$0",
-      tier: "Set Visit",
-      date: "Oct 29, 2026",
-    },
-    {
-      name: "Anonymous",
-      avatar: null,
-      amount: "$0",
-      tier: "Angel. Investor",
-      date: "Oct 28, 2026",
-    },
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [campaigns, setCampaigns] = useState<Record<string, Campaign>>({});
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return; // the dashboard layout handles redirecting
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        if (active && profile?.full_name) setFullName(profile.full_name);
+
+        // Only this user's own contributions. RLS scopes this to donor_id anyway.
+        const { data: paymentRows, error: payErr } = await supabase
+          .from("payments")
+          .select("id, campaign_id, amount, platform_fee, currency, status, anonymous, supporter_message, created_at")
+          .eq("donor_id", session.user.id)
+          .order("created_at", { ascending: false });
+        if (payErr) throw payErr;
+
+        const rows = (paymentRows || []) as Payment[];
+        if (active) setPayments(rows);
+
+        // Fetch the campaigns behind those contributions.
+        const ids = [...new Set(rows.map((p) => p.campaign_id).filter(Boolean))] as string[];
+        if (ids.length > 0) {
+          const { data: campaignRows } = await supabase
+            .from("campaigns")
+            .select("id, title, cover_image_url, status, goal_amount, raised_amount, backers_count, deadline, days_left, created_at")
+            .in("id", ids);
+
+          if (active) {
+            const map: Record<string, Campaign> = {};
+            (campaignRows || []).forEach((c) => { map[c.id] = c as Campaign; });
+            setCampaigns(map);
+          }
+        }
+      } catch (err: unknown) {
+        console.error("Failed to load supporter dashboard:", err);
+        if (active) setError("We couldn't load your contributions. Please refresh to try again.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    load();
+    return () => { active = false; };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4" />
+        <p className="font-body-md text-on-surface-variant">Loading your contributions…</p>
+      </div>
+    );
+  }
+
+  const succeeded = payments.filter((p) => p.status === "success");
+  const refunded = payments.filter((p) => p.status === "refunded");
+  const totalContributed = succeeded.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const supportedCampaignIds = [...new Set(succeeded.map((p) => p.campaign_id).filter(Boolean))] as string[];
+  const largest = succeeded.length ? Math.max(...succeeded.map((p) => Number(p.amount) || 0)) : 0;
+
+  const kpis = [
+    { icon: "volunteer_activism", label: "Total Contributed", value: formatINR(totalContributed), sub: `${succeeded.length} contribution${succeeded.length === 1 ? "" : "s"}` },
+    { icon: "movie", label: "Projects Supported", value: String(supportedCampaignIds.length), sub: "unique campaigns" },
+    { icon: "emoji_events", label: "Largest Contribution", value: largest > 0 ? formatINR(largest) : "—", sub: "single contribution" },
+    { icon: "receipt_long", label: "Refunds", value: String(refunded.length), sub: refunded.length ? formatINR(refunded.reduce((a, p) => a + (Number(p.amount) || 0), 0)) : "none" },
   ];
 
   return (
     <>
-      {/* Header Area */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-2">Campaign Performance</p>
-          <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">Project: Neon Horizon</h1>
+          <p className="font-label-caps text-label-caps text-primary mb-2">
+            {fullName ? `Welcome back, ${fullName}` : "Your account"}
+          </p>
+          <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">
+            Your Contributions
+          </h1>
         </div>
         <Link
-          href="/checkout"
-          className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group"
+          href="/campaigns"
+          className="bg-transparent border border-white/10 hover:border-primary text-on-surface hover:text-primary transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2"
         >
-          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-          Request Payout
+          <span className="material-symbols-outlined text-[18px]">explore</span>
+          Discover Projects
         </Link>
       </header>
 
-      {/* Bento Grid Content */}
-      <div className="grid grid-cols-12 gap-gutter">
-        {/* Total Funds Raised */}
-        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group transition-all duration-500 min-h-[220px]">
-          <div className="relative z-10 flex-1 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">monetization_on</span>
-                Total Funds Raised
-              </h3>
-              <span className="border border-primary/40 text-primary font-label-caps text-[10px] px-2 py-0.5 rounded bg-primary/5">
-                0% FUNDED
-              </span>
-            </div>
-            <div className="my-6">
-              <span className="font-display-lg text-display-lg text-on-surface tracking-tight">$0</span>
-            </div>
-            <p className="font-body-md text-body-md text-primary flex items-center gap-1">
-              <span className="material-symbols-outlined text-[18px] text-primary">trending_up</span>
-              0% vs Last Week
-            </p>
-          </div>
-          {/* Subtle golden wave SVG decoration at the bottom right */}
-          <div className="absolute bottom-0 right-0 w-48 h-20 opacity-30 pointer-events-none z-0">
-            <svg className="w-full h-full text-primary" viewBox="0 0 100 45" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M0 40 C30 38, 60 15, 100 8" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M0 35 C30 33, 60 10, 100 3" stroke="currentColor" strokeWidth="0.75" strokeDasharray="2 2" />
-            </svg>
-          </div>
+      {error && (
+        <div className="p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
+          <span className="material-symbols-outlined text-base">error</span>
+          <span>{error}</span>
         </div>
+      )}
 
-        {/* Donation Velocity (Last 30 Days) */}
-        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col relative overflow-hidden min-h-[220px]">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-primary">show_chart</span>
-              Donation Velocity (Last 30 Days)
-            </h3>
-            <div className="flex gap-2">
-              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-0.5">
-                1W
-              </button>
-              <button className="font-label-caps text-[10px] text-primary border border-primary/50 bg-primary/5 px-2 py-0.5 rounded">
-                1M
-              </button>
-              <button className="font-label-caps text-[10px] text-on-surface-variant hover:text-primary transition-colors px-2 py-0.5">
-                ALL
-              </button>
-            </div>
+      {/* Empty state */}
+      {payments.length === 0 && !error ? (
+        <div className="bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-12 flex flex-col items-center text-center">
+          <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-primary mb-5">
+            <span className="material-symbols-outlined text-3xl">volunteer_activism</span>
           </div>
-          
-          {/* Line Chart Grid & SVG Line */}
-          <div className="flex-1 flex flex-col justify-end mt-4">
-            <div className="relative w-full h-24 flex items-end">
-              {/* Y Axis Labels (absolute positioned on the left) */}
-              <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between text-on-surface-variant text-[10px] font-label-caps text-left pointer-events-none z-10">
-                <span>$1K</span>
-                <span>$500</span>
-                <span>$0</span>
-              </div>
-              
-              {/* Chart Grid Lines & Gold Trend Line */}
-              <div className="flex-grow h-full ml-10 relative">
-                {/* Horizontal Grid lines */}
-                <div className="absolute inset-x-0 top-0 border-t border-white/[0.05] border-dashed"></div>
-                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-white/[0.05] border-dashed"></div>
-                <div className="absolute inset-x-0 bottom-0 border-t border-white/[0.05] border-dashed"></div>
-                
-                {/* Gold Flat Trend Line & Markers */}
-                <div className="absolute inset-x-0 bottom-0 h-[2px] flex items-center justify-between px-2">
-                  <div className="w-full h-full bg-primary relative">
-                    {/* Oct 1 Node */}
-                    <div className="absolute left-[5%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
-                    {/* Oct 15 Node */}
-                    <div className="absolute left-[50%] -translate-x-1/2 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
-                    {/* Oct 30 Node */}
-                    <div className="absolute right-[5%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[#1C1F26] shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
-                  </div>
+          <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
+            You haven&apos;t backed a project yet
+          </h2>
+          <p className="text-sm text-on-surface-variant max-w-sm mb-6 leading-relaxed">
+            When you contribute to a film campaign, your history and the projects you&apos;ve supported will
+            appear here.
+          </p>
+          <Link
+            href="/campaigns"
+            className="bg-primary text-[#0F1115] font-bold px-8 py-3 rounded-lg hover:brightness-110 transition-all"
+          >
+            Browse Campaigns →
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* KPI row */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {kpis.map((k) => (
+              <div key={k.label} className="bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-6 flex flex-col gap-3 relative overflow-hidden group hover:border-primary/20 transition-all duration-300">
+                <div className="flex items-center justify-between">
+                  <span className="material-symbols-outlined text-[18px] text-primary">{k.icon}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors" />
                 </div>
+                <div>
+                  <p className="font-label-caps text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">{k.label}</p>
+                  <p className="text-2xl font-bold text-on-surface tracking-tight">{k.value}</p>
+                  <p className="text-[11px] text-on-surface-variant/60 mt-0.5">{k.sub}</p>
+                </div>
+                <div className="absolute -bottom-4 -right-4 w-16 h-16 bg-primary/5 rounded-full blur-xl pointer-events-none" />
               </div>
-            </div>
-            
-            {/* X Axis Labels */}
-            <div className="flex justify-between mt-3 pl-12 pr-4 font-label-caps text-[10px] text-on-surface-variant">
-              <span>Oct 1</span>
-              <span>Oct 15</span>
-              <span>Oct 30</span>
-            </div>
+            ))}
           </div>
-        </div>
 
-        {/* Backer Demographics */}
-        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col justify-between min-h-[380px]">
+          {/* Supported projects */}
           <div>
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2 mb-6">
-              <span className="material-symbols-outlined text-[18px] text-primary">public</span>
-              Backer Demographics
-            </h3>
-            
-            <div className="flex flex-col gap-6 mt-4">
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">North America</span>
-                  <span className="font-label-caps text-primary">0%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
-                </div>
-              </div>
-              
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Europe (UK/EU)</span>
-                  <span className="font-label-caps text-primary">0%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
-                </div>
-              </div>
-              
-              <div className="border-b border-white/[0.04] pb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Asia Pacific</span>
-                  <span className="font-label-caps text-primary">0%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
-                </div>
-              </div>
-              
-              <div className="pb-2">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-body-md text-on-surface text-sm">Other Regions</span>
-                  <span className="font-label-caps text-primary">0%</span>
-                </div>
-                <div className="w-full bg-white/[0.05] rounded-full h-[1px]">
-                  <div className="bg-primary h-full rounded-full" style={{ width: "0%" }}></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <button className="mt-8 w-full border border-primary/45 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2">
-            View Full Analytics
-            <span className="material-symbols-outlined text-[16px] text-primary">arrow_outward</span>
-          </button>
-        </div>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">Projects You&apos;ve Supported</h2>
+            {supportedCampaignIds.length === 0 ? (
+              <p className="text-sm text-on-surface-variant/60 bg-[#1C1F26]/40 border border-white/5 rounded-xl p-6">
+                None of your contributions have been confirmed yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {supportedCampaignIds.map((cid) => {
+                  const c = campaigns[cid];
+                  const myTotal = succeeded
+                    .filter((p) => p.campaign_id === cid)
+                    .reduce((a, p) => a + (Number(p.amount) || 0), 0);
 
-        {/* Recent Transactions Table */}
-        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl flex flex-col justify-between overflow-hidden min-h-[380px]">
-          <div>
+                  if (!c) {
+                    return (
+                      <div key={cid} className="bg-[#1C1F26]/40 border border-white/5 rounded-xl p-6">
+                        <p className="text-on-surface-variant text-sm mb-1">Campaign no longer available</p>
+                        <p className="text-primary font-bold">{formatINR(myTotal)} contributed</p>
+                      </div>
+                    );
+                  }
+
+                  const pct = c.goal_amount > 0 ? Math.min(100, Math.round((c.raised_amount / c.goal_amount) * 100)) : 0;
+                  const daysLeft = getDaysLeft(c);
+
+                  return (
+                    <Link
+                      key={cid}
+                      href={`/campaigns/${cid}`}
+                      className="bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden flex flex-col transition-all group"
+                    >
+                      <div className="h-36 bg-surface relative overflow-hidden">
+                        {c.cover_image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.cover_image_url} alt={c.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-primary/10 to-transparent flex items-center justify-center">
+                            <span className="material-symbols-outlined text-4xl text-primary/30">movie</span>
+                          </div>
+                        )}
+                        <span className="absolute top-3 left-3 font-label-caps text-label-caps px-2 py-1 rounded border border-primary/30 bg-black/60 text-primary backdrop-blur-sm">
+                          {c.status}
+                        </span>
+                      </div>
+
+                      <div className="p-5 flex flex-col gap-3 flex-1">
+                        <h3 className="font-button-text text-on-surface font-semibold group-hover:text-primary transition-colors line-clamp-1">
+                          {c.title}
+                        </h3>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-on-surface">{formatINR(c.raised_amount)}</span>
+                            <span className="text-on-surface-variant">{pct}%</span>
+                          </div>
+                          <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                            <div className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full transition-all duration-700" style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="text-[10px] text-on-surface-variant/50 mt-1">
+                            of {formatINR(c.goal_amount)} · {c.backers_count} backers · {daysLeft} days left
+                          </p>
+                        </div>
+
+                        <div className="mt-auto pt-3 border-t border-white/5 flex justify-between items-center">
+                          <span className="text-[10px] font-label-caps uppercase tracking-widest text-on-surface-variant">You gave</span>
+                          <span className="text-primary font-bold">{formatINR(myTotal)}</span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Contribution history */}
+          <div className="bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl flex flex-col overflow-hidden">
             <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
               <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
-                Recent Transactions
+                Contribution History
               </h3>
-              <button className="font-button-text text-xs text-primary hover:underline hover:text-primary-container transition-colors">
-                View All
-              </button>
+              <span className="text-[11px] font-label-caps text-on-surface-variant">
+                {payments.length} record{payments.length === 1 ? "" : "s"}
+              </span>
             </div>
-            
+
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr className="border-b border-white/5 bg-white/[0.01]">
-                    <th className="p-4 pl-6 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
-                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
-                    <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Reward Tier</th>
-                    <th className="p-4 pr-6 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
+                    {["Project", "Amount", "Status", "Your Message", "Date"].map((h) => (
+                      <th key={h} className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium whitespace-nowrap">{h}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="font-body-md text-sm">
-                  {transactions.map((tx, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
-                    >
-                      <td className="p-4 pl-6 flex items-center gap-3">
-                        {tx.avatar ? (
-                          <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shrink-0">
-                            <img className="w-full h-full object-cover" alt={tx.name} src={tx.avatar} />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded-lg border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface bg-white/5 text-[10px] font-bold font-label-caps">
-                            {tx.name === "Anonymous" ? "AL" : "SJ"}
-                          </div>
-                        )}
-                        <span className="text-on-surface group-hover:text-primary font-semibold transition-colors">
-                          {tx.name}
-                        </span>
-                      </td>
-                      <td className="p-4 text-on-surface font-medium">{tx.amount}</td>
+                  {payments.map((p) => (
+                    <tr key={p.id} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors">
                       <td className="p-4">
-                        <span
-                          className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
-                            tx.tier.includes("Producer") || tx.tier.includes("Angel")
-                              ? "bg-primary/10 border-primary/30 text-primary"
-                              : "bg-white/5 border-white/10 text-on-surface"
-                          }`}
-                        >
-                          {tx.tier}
+                        {p.campaign_id && campaigns[p.campaign_id] ? (
+                          <Link href={`/campaigns/${p.campaign_id}`} className="text-on-surface hover:text-primary font-semibold transition-colors">
+                            {campaigns[p.campaign_id].title}
+                          </Link>
+                        ) : (
+                          <span className="text-on-surface-variant/60">Campaign removed</span>
+                        )}
+                        {p.anonymous && (
+                          <span className="block text-[10px] text-on-surface-variant/50">given anonymously</span>
+                        )}
+                      </td>
+                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatINR(Number(p.amount))}</td>
+                      <td className="p-4">
+                        <span className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
+                          p.status === "success" ? "bg-green-500/10 border-green-500/30 text-green-400"
+                          : p.status === "refunded" ? "bg-[#e09468]/10 border-[#e09468]/30 text-[#e09468]"
+                          : "bg-error/10 border-error/30 text-error"
+                        }`}>
+                          {p.status}
                         </span>
                       </td>
-                      <td className="p-4 pr-6 text-on-surface-variant text-right text-xs">{tx.date}</td>
+                      <td className="p-4 text-on-surface-variant text-xs max-w-[200px]">
+                        {p.supporter_message
+                          ? <span className="line-clamp-1 italic">&ldquo;{p.supporter_message}&rdquo;</span>
+                          : <span className="text-on-surface-variant/30">—</span>}
+                      </td>
+                      <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(p.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </>
   );
 }

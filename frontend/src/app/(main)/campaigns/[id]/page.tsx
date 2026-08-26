@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { getDaysLeft, getProgress, formatINR } from "@/lib/campaign";
+import { errorMessage } from "@/lib/types";
+import type { Campaign } from "@/lib/types";
 
 export default function CampaignDetailPage() {
   const params = useParams();
   const id = params?.id as string;
 
-  const [campaign, setCampaign] = useState<any>(null);
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -29,8 +32,8 @@ export default function CampaignDetailPage() {
         } else {
           setCampaign(data);
         }
-      } catch (e: any) {
-        console.error("Failed to fetch campaign:", e.message);
+      } catch (e) {
+        console.error("Failed to fetch campaign:", errorMessage(e));
         setError("Failed to load campaign.");
       } finally {
         setLoading(false);
@@ -39,24 +42,9 @@ export default function CampaignDetailPage() {
     fetchCampaign();
   }, [id]);
 
-  const formatAmount = (amount: number) => {
-    if (!amount) return "₹0";
-    return `₹${amount.toLocaleString("en-IN")}`;
-  };
 
-  const getProgress = (raised: number, goal: number) => {
-    if (!goal) return 0;
-    return Math.min(Math.round((raised / goal) * 100), 100);
-  };
 
   // Compute live days remaining from deadline column (falls back to stored days_left)
-  const getDaysLeft = (c: any) => {
-    if (c.deadline) {
-      const diff = new Date(c.deadline).getTime() - Date.now();
-      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-    }
-    return c.days_left ?? 0;
-  };
 
   if (loading) {
     return (
@@ -105,7 +93,7 @@ export default function CampaignDetailPage() {
             {/* Genre tags */}
             {(campaign.genre || []).length > 0 && (
               <div className="flex flex-wrap gap-2 mb-6">
-                {campaign.genre.map((tag: string) => (
+                {(campaign.genre ?? []).map((tag: string) => (
                   <span key={tag} className="px-2.5 py-1 border border-white/5 bg-white/[0.03] text-on-surface text-[10px] font-label-caps rounded-sm">
                     {tag}
                   </span>
@@ -129,17 +117,11 @@ export default function CampaignDetailPage() {
             </div>
             {/* Action buttons */}
             <div className="flex gap-4 flex-wrap">
-              {campaign.teaser_url && (
-                <a
-                  href={campaign.teaser_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 border border-primary/55 text-primary hover:bg-primary/5 hover:border-primary px-6 py-3 rounded font-button-text text-button-text active:scale-95 transition-all"
-                >
-                  <span className="material-symbols-outlined text-[18px]">play_circle</span>
-                  Watch Teaser
-                </a>
-              )}
+              {/* A "Watch Teaser" link used to sit here, gated on campaign.teaser_url.
+                  No such column exists on public.campaigns and no form field ever
+                  set it, so the button could never render. Removed rather than
+                  left as dead code — trailer support needs a column, an upload
+                  field and a migration to actually work. */}
               {isClosed ? (
                 <span className="flex items-center gap-2 bg-surface-variant/30 border border-white/10 text-on-surface-variant px-6 py-3 rounded font-button-text text-button-text cursor-not-allowed">
                   <span className="material-symbols-outlined text-[18px]">lock</span>
@@ -179,7 +161,7 @@ export default function CampaignDetailPage() {
       <div className="bg-surface-container/30 border-b border-white/5">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatAmount(campaign.raised_amount)}</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatINR(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
           </div>
           <div className="text-center">
@@ -208,8 +190,8 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{formatAmount(campaign.raised_amount)} raised</span>
-            <span>Goal: {formatAmount(campaign.goal_amount)}</span>
+            <span>{formatINR(campaign.raised_amount)} raised</span>
+            <span>Goal: {formatINR(campaign.goal_amount)}</span>
           </div>
         </div>
       </div>

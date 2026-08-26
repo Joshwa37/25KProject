@@ -10,8 +10,38 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
-app.use(express.json());
+// CORS: restrict to known origins when ALLOWED_ORIGINS is configured (comma-separated).
+// Falls back to permissive mode when unset so local development keeps working.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length > 0) {
+  app.use(cors({
+    origin: (origin, cb) => {
+      // Allow server-to-server / same-origin requests that send no Origin header.
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      return cb(new Error("Origin not allowed by CORS policy."));
+    },
+    credentials: true,
+  }));
+  console.log("CORS restricted to:", allowedOrigins.join(", "));
+} else {
+  app.use(cors());
+  console.warn("WARNING: ALLOWED_ORIGINS is not set — CORS is open to all origins.");
+}
+
+// Stripe webhook signature verification needs the ORIGINAL raw request bytes.
+// express.json() would consume the stream first and hand the route a parsed
+// object, which makes constructEvent() throw and every event fail with a 400.
+// So the JSON parser must skip the webhook path entirely.
+const RAW_BODY_PATHS = new Set(["/api/payments/stripe/webhook"]);
+const jsonParser = express.json();
+app.use((req, res, next) => {
+  if (RAW_BODY_PATHS.has(req.path)) return next();
+  return jsonParser(req, res, next);
+});
 
 // Initialize Supabase Admin Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -40,22 +70,156 @@ if (twilioAccountSid && twilioAuthToken) {
 }
 
 // Initialize Stripe Client
+// The publishable key is deliberately absent: this backend redirects to Stripe
+// Checkout server-side and never renders a client-side Stripe element, so it has
+// no use for one. Do not re-add it "for completeness".
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const stripePublishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+// Platform currency and contribution limits are fixed server-side — never taken
+// from the client, so a tampered request cannot change what is actually charged.
+const PLATFORM_CURRENCY = (process.env.PLATFORM_CURRENCY || "INR").toUpperCase();
+const MIN_CONTRIBUTION = Number(process.env.MIN_CONTRIBUTION || 1);
+const MAX_CONTRIBUTION = Number(process.env.MAX_CONTRIBUTION || 500000);
+
+// Campaign statuses that may receive funding. Anything else is rejected.
+// Only a reviewed, live campaign may receive money. "Pre-Production" and
+// "Development" used to be accepted here, which meant a campaign nobody had
+// approved could take contributions. See migration 0005 for the full lifecycle.
+const FUNDABLE_STATUSES = new Set(["Funding Live"]);
+
+// Statuses an admin may move a campaign into, and what each one means.
+const REVIEW_STATUSES = new Set([
+  "Under Review", "Approved", "Rejected", "Funding Live", "Funded", "Closed",
+]);
+
+// Membership prices live on the server. The client may choose a tier by name but
+// never the price, so a tampered request cannot buy a membership for ₹1.
+// Membership tiers, priced server-side. `interval` makes these real recurring
+// subscriptions: Stripe bills the saved card automatically each period, which is
+// what "membership auto deducted" requires. Declaring the recurrence inline via
+// price_data means no Product or Price has to be pre-created in the Stripe
+// dashboard — the tier table here stays the single source of truth.
+const MEMBERSHIP_TIERS = {
+  "Premium Monthly": { amount: 50, interval: "month" },
+  "Premium Yearly":  { amount: 600, interval: "year" },
+};
+const DEFAULT_MEMBERSHIP_TIER = "Premium Monthly";
 
 let stripe;
 if (stripeSecretKey && !stripeSecretKey.includes("REPLACE")) {
-  stripe = new Stripe(stripeSecretKey);
+  // Pin the API version so a Stripe-side default change cannot alter response
+  // shapes without a deliberate deploy.
+  stripe = new Stripe(stripeSecretKey, { apiVersion: "2026-07-29.dahlia" });
   console.log("Stripe initialized in", stripeSecretKey.startsWith("sk_test") ? "TEST" : "LIVE", "mode.");
 } else {
   console.warn("WARNING: Stripe credentials missing or placeholder. Payment endpoints disabled.");
 }
 
-// Helper: Generate a deterministic password based on phone number and server secret
-function getDeterministicPassword(phone) {
-  const secret = process.env.SERVER_SECRET || "fallback_default_secret_dont_use_in_prod";
-  return crypto.createHmac("sha256", secret).update(phone).digest("hex");
+// ─────────────────────────────────────────────────────────────────────────────
+// OTP ABUSE CONTROLS
+//
+// A 6-digit code with a 5-minute window is trivially brute-forceable if guesses
+// are unlimited, and an unthrottled send endpoint lets anyone spam a phone
+// number and run up the Twilio bill. Both limits below are enforced against the
+// database (not process memory) so they hold on serverless, where each request
+// may land on a different instance.
+// ─────────────────────────────────────────────────────────────────────────────
+const OTP_TTL_MS            = 5 * 60 * 1000; // code lifetime
+const OTP_MIN_RESEND_MS     = 60 * 1000;     // minimum gap between sends
+const OTP_MAX_PER_15_MIN    = 3;
+const OTP_MAX_PER_24_HOURS  = 10;
+const OTP_MAX_ATTEMPTS      = 5;             // failed guesses before a code dies
+const OTP_RETENTION_MS      = 24 * 60 * 60 * 1000;
+
+// The attempts counter lives in whatsapp_otps.attempts, added by migration
+// 0003. If that migration has not been applied yet the column is missing; we
+// detect it once and fall back to leaving guesses uncounted rather than
+// breaking login. Send-rate limiting works either way.
+let otpAttemptsColumnAvailable = true;
+function isMissingColumnError(err) {
+  return !!err && (err.code === "PGRST204" || err.code === "42703" ||
+    (typeof err.message === "string" && err.message.includes("attempts")));
+}
+
+// Returns { allowed: true } or { allowed: false, status, error }
+async function enforceOtpSendRateLimit(phone) {
+  const now = Date.now();
+  const since24h = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+
+  const { data: recent, error } = await supabaseAdmin
+    .from("whatsapp_otps")
+    .select("created_at")
+    .eq("phone", phone)
+    .gte("created_at", since24h)
+    .order("created_at", { ascending: false });
+
+  // Fail open on infrastructure errors — never lock a real user out because a
+  // rate-limit lookup failed.
+  if (error) {
+    console.error("OTP rate-limit lookup failed (allowing request):", error.message);
+    return { allowed: true };
+  }
+
+  const stamps = (recent || []).map((r) => new Date(r.created_at).getTime());
+
+  if (stamps.length > 0 && now - stamps[0] < OTP_MIN_RESEND_MS) {
+    const wait = Math.ceil((OTP_MIN_RESEND_MS - (now - stamps[0])) / 1000);
+    return { allowed: false, status: 429, error: `Please wait ${wait} second${wait === 1 ? "" : "s"} before requesting another code.` };
+  }
+  if (stamps.filter((t) => now - t < 15 * 60 * 1000).length >= OTP_MAX_PER_15_MIN) {
+    return { allowed: false, status: 429, error: "Too many verification codes requested. Please try again in 15 minutes." };
+  }
+  if (stamps.length >= OTP_MAX_PER_24_HOURS) {
+    return { allowed: false, status: 429, error: "Daily verification code limit reached. Please try again tomorrow." };
+  }
+  return { allowed: true };
+}
+
+// Best-effort cleanup so the retained rows do not grow without bound.
+async function purgeExpiredOtps(phone) {
+  try {
+    await supabaseAdmin
+      .from("whatsapp_otps")
+      .delete()
+      .eq("phone", phone)
+      .lt("created_at", new Date(Date.now() - OTP_RETENTION_MS).toISOString());
+  } catch (err) {
+    console.warn("Non-fatal: OTP cleanup failed:", err.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ACCOUNT PASSWORDS
+//
+// Passwords used to be HMAC-SHA256(SERVER_SECRET, phone). Because phone numbers
+// are enumerable and semi-public, that made SERVER_SECRET a single master key to
+// every account on the platform — and it fell back to a hardcoded literal when
+// the variable was unset.
+//
+// Ownership is proved by the WhatsApp OTP, not by a password, so no password
+// ever needs to be reproducible. Each one is now random, single-use, and rotated
+// at every sign-in: the server mints a fresh secret, immediately exchanges it for
+// a session, and never stores or transmits it. Nothing an attacker could learn
+// from one account tells them anything about another.
+//
+// This needs no migration and no user action — the rotation overwrites whatever
+// an existing account's password happens to be before signing in with it.
+// ─────────────────────────────────────────────────────────────────────────────
+function generateEphemeralPassword() {
+  // 48 bytes of entropy, URL-safe, comfortably past any provider complexity rule.
+  return crypto.randomBytes(48).toString("base64url") + "aA1!";
+}
+
+/**
+ * Rotate the account's password to a fresh random value and return it, so the
+ * caller can exchange it for a session straight away.
+ */
+async function rotatePasswordForSignIn(userId) {
+  const password = generateEphemeralPassword();
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password });
+  if (error) throw new Error(`Could not prepare sign-in: ${error.message}`);
+  return password;
 }
 
 // Endpoint: Send OTP to WhatsApp
@@ -160,9 +324,18 @@ app.post("/api/auth/send-otp", async (req, res) => {
       }
     }
 
-    // Generate 6-digit OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes validity
+    // Throttle before generating or sending anything, so an attacker cannot
+    // spam this phone number or run up the Twilio bill.
+    const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
+    if (!rateCheck.allowed) {
+      console.warn(`OTP send rate limit hit for ${cleanPhone}`);
+      return res.status(rateCheck.status).json({ error: rateCheck.error });
+    }
+    await purgeExpiredOtps(cleanPhone);
+
+    // Generate 6-digit OTP using a cryptographically secure source.
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
 
     // 2. Look up user_id for this phone (NULL for new registrations — profile not created yet)
     let linkedUserId = null;
@@ -173,12 +346,15 @@ app.post("/api/auth/send-otp", async (req, res) => {
       .maybeSingle();
     if (existingProfile) linkedUserId = existingProfile.id;
 
-    // 3. Delete any existing OTP for this phone, then insert a fresh one
-    //    (avoids needing a unique constraint on phone for upsert onConflict)
+    // 3. Invalidate any previous OTP for this phone, then insert a fresh one.
+    //    Previous rows are marked consumed rather than deleted so that recent
+    //    send attempts stay countable for rate limiting (see enforceSendRateLimit).
+    //    Only one code is ever usable at a time.
     await supabaseAdmin
       .from("whatsapp_otps")
-      .delete()
-      .eq("phone", cleanPhone);
+      .update({ verified: true })
+      .eq("phone", cleanPhone)
+      .eq("verified", false);
 
     const { error: dbError } = await supabaseAdmin
       .from("whatsapp_otps")
@@ -216,11 +392,15 @@ app.post("/api/auth/send-otp", async (req, res) => {
       console.log(`[MOCK MODE] Send WhatsApp OTP: ${code} to ${cleanPhone}`);
     }
 
-    return res.json({ 
-      success: true, 
-      message: twilioClient 
-        ? "OTP sent successfully to WhatsApp." 
-        : `[MOCK MODE] OTP sent. Code: ${code} (Check server logs)` 
+    // NEVER return the OTP in the HTTP response — a backend deployed without
+    // Twilio credentials would otherwise hand out a valid code to any caller,
+    // which is a complete authentication bypass. In mock mode the code is only
+    // written to the server logs (above).
+    return res.json({
+      success: true,
+      message: twilioClient
+        ? "OTP sent successfully to WhatsApp."
+        : "[MOCK MODE] OTP generated. Check the server logs for the code."
     });
   } catch (err) {
     console.error("Unexpected error in send-otp:", err);
@@ -239,14 +419,16 @@ app.post("/api/auth/verify-otp", async (req, res) => {
   const cleanPhone = phone.trim().replace(/\s+/g, "");
 
   try {
-    // 1. Verify OTP in Supabase database
-    const { data: otpData, error: otpError } = await supabaseAdmin
+    // 1. Load the single live code for this phone — WITHOUT matching on the
+    //    submitted value, so that a wrong guess can be counted against the
+    //    attempt budget instead of being indistinguishable from "no code".
+    const { data: liveRows, error: otpError } = await supabaseAdmin
       .from("whatsapp_otps")
       .select("*")
       .eq("phone", cleanPhone)
-      .eq("code", otp)
       .eq("verified", false)
       .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
       .limit(1);
 
     if (otpError) {
@@ -254,13 +436,56 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       return res.status(500).json({ error: "Failed to verify OTP." });
     }
 
-    if (!otpData || otpData.length === 0) {
+    const liveOtp = liveRows && liveRows.length > 0 ? liveRows[0] : null;
+    if (!liveOtp) {
       return res.status(400).json({ error: "Invalid or expired verification code." });
     }
 
-    const matchedOtp = otpData[0];
+    // Enforce the guess budget before comparing, so a burned code stays burned.
+    const priorAttempts = Number(liveOtp.attempts || 0);
+    if (otpAttemptsColumnAvailable && priorAttempts >= OTP_MAX_ATTEMPTS) {
+      await supabaseAdmin
+        .from("whatsapp_otps")
+        .update({ verified: true })
+        .eq("id", liveOtp.id);
+      console.warn(`OTP attempt limit exceeded for ${cleanPhone} — code invalidated.`);
+      return res.status(429).json({
+        error: "Too many incorrect attempts. Please request a new verification code.",
+      });
+    }
 
-    // Mark OTP as verified (using phone as the unique key)
+    // Constant-time compare so the check cannot be probed by timing.
+    const submitted = String(otp).trim();
+    const expected = String(liveOtp.code);
+    const codeMatches =
+      submitted.length === expected.length &&
+      crypto.timingSafeEqual(Buffer.from(submitted), Buffer.from(expected));
+
+    if (!codeMatches) {
+      if (otpAttemptsColumnAvailable) {
+        const { error: incErr } = await supabaseAdmin
+          .from("whatsapp_otps")
+          .update({ attempts: priorAttempts + 1 })
+          .eq("id", liveOtp.id);
+        if (isMissingColumnError(incErr)) {
+          otpAttemptsColumnAvailable = false;
+          console.warn(
+            "whatsapp_otps.attempts column not found — OTP guess limiting is DISABLED. " +
+            "Apply migration 0003_otp_hardening.sql to enable it."
+          );
+        }
+      }
+      const remaining = Math.max(0, OTP_MAX_ATTEMPTS - (priorAttempts + 1));
+      return res.status(400).json({
+        error: otpAttemptsColumnAvailable && remaining > 0
+          ? `Invalid verification code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
+          : "Invalid or expired verification code.",
+      });
+    }
+
+    const matchedOtp = liveOtp;
+
+    // Consume the code — single use.
     await supabaseAdmin
       .from("whatsapp_otps")
       .update({ verified: true })
@@ -278,7 +503,8 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       return res.status(500).json({ error: "Profile verification failed." });
     }
 
-    const deterministicPassword = getDeterministicPassword(cleanPhone);
+    // A fresh random secret per sign-in; never derived, never reused, never stored.
+    const ephemeralPassword = generateEphemeralPassword();
 
     // 3. User Registration Flow
     if (isRegistering) {
@@ -307,7 +533,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
         email_confirm: true,
         phone: cleanPhone,
         phone_confirm: true,
-        password: deterministicPassword,
+        password: ephemeralPassword,
         user_metadata: { full_name: fullName }
       });
 
@@ -334,10 +560,10 @@ app.post("/api/auth/verify-otp", async (req, res) => {
         return res.status(500).json({ error: "Failed to create user profile database record." });
       }
 
-      // Sign in the user to obtain session
+      // Sign in the user to obtain session, using the password just minted.
       const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
-        password: deterministicPassword
+        password: ephemeralPassword
       });
 
       if (sessionError) {
@@ -364,10 +590,20 @@ app.post("/api/auth/verify-otp", async (req, res) => {
         return res.status(400).json({ error: "This phone number is not registered. Please register first." });
       }
 
-      // Sign in the user
+      // Rotate this account's password to a fresh random value, then exchange it
+      // for a session. Nothing about the password is derivable from the phone
+      // number, and it is replaced again on the next sign-in.
+      let loginPassword;
+      try {
+        loginPassword = await rotatePasswordForSignIn(profile.id);
+      } catch (rotateErr) {
+        console.error("Password rotation failed:", rotateErr.message);
+        return res.status(500).json({ error: "Failed to sign in. Please try again." });
+      }
+
       const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
         email: profile.email,
-        password: deterministicPassword
+        password: loginPassword
       });
 
       if (sessionError) {
@@ -470,42 +706,24 @@ app.post("/api/auth/delete-account", async (req, res) => {
     }
 
 
-    // 5. Delete ALL images from the actor-photos bucket for this user
-    //    Structure: actor-photos/{userId}/profile/*, title-card/*, portfolio/*
-    //    Strategy: list the root {userId}/ folder → discover all subfolders → remove all files
+    // 5. Delete the PORTFOLIO images from the actor-photos bucket for this user.
+    //
+    //    IMPORTANT: this endpoint deletes the creator/actor profile only — the
+    //    login account and the user's campaigns are deliberately kept. The
+    //    actor-photos bucket is shared: campaign cover images live alongside the
+    //    portfolio at {userId}/campaign-covers/. Enumerating the whole
+    //    {userId}/ root would therefore destroy the artwork of every live
+    //    campaign this user owns and leave campaigns.cover_image_url pointing at
+    //    deleted objects. So only the folders the portfolio actually owns are
+    //    removed — the same set /api/storage/init-user creates.
     const BUCKET = "actor-photos";
+    const PORTFOLIO_FOLDERS = ["profile", "title-card", "portfolio"];
 
-    const deleteAllUserFiles = async () => {
-      try {
-        // Step A: list the root to get all subfolders (profile, title-card, portfolio, etc.)
-        const { data: rootItems, error: rootErr } = await supabaseAdmin.storage
-          .from(BUCKET)
-          .list(userId);
-
-        if (rootErr) {
-          console.error("Error listing root storage folder:", rootErr.message);
-          return;
-        }
-
-        if (!rootItems || rootItems.length === 0) {
-          console.log(`No storage files found for user: ${userId}`);
-          return;
-        }
-
-        // Separate plain files (rare) from subfolders
-        const files = rootItems.filter((item) => item.metadata); // files have metadata
-        const folders = rootItems.filter((item) => !item.metadata); // folders don't
-
-        // Step B: remove any files directly in the root {userId}/ folder
-        if (files.length > 0) {
-          const filePaths = files.map((f) => `${userId}/${f.name}`);
-          await supabaseAdmin.storage.from(BUCKET).remove(filePaths);
-          console.log(`Removed ${filePaths.length} root-level file(s) for user ${userId}`);
-        }
-
-        // Step C: for each subfolder, list and remove all files
-        for (const folder of folders) {
-          const folderPath = `${userId}/${folder.name}`;
+    const deletePortfolioFiles = async () => {
+      let removedTotal = 0;
+      for (const subfolder of PORTFOLIO_FOLDERS) {
+        const folderPath = `${userId}/${subfolder}`;
+        try {
           const { data: subFiles, error: subErr } = await supabaseAdmin.storage
             .from(BUCKET)
             .list(folderPath);
@@ -515,25 +733,30 @@ app.post("/api/auth/delete-account", async (req, res) => {
             continue;
           }
 
-          if (subFiles && subFiles.length > 0) {
-            const subPaths = subFiles.map((f) => `${folderPath}/${f.name}`);
-            const { error: removeErr } = await supabaseAdmin.storage
-              .from(BUCKET)
-              .remove(subPaths);
+          if (!subFiles || subFiles.length === 0) continue;
 
-            if (removeErr) {
-              console.error(`Error removing files from ${BUCKET}/${folderPath}:`, removeErr.message);
-            } else {
-              console.log(`Removed ${subPaths.length} file(s) from ${BUCKET}/${folderPath}`);
-            }
+          const subPaths = subFiles.map((f) => `${folderPath}/${f.name}`);
+          const { error: removeErr } = await supabaseAdmin.storage
+            .from(BUCKET)
+            .remove(subPaths);
+
+          if (removeErr) {
+            console.error(`Error removing files from ${BUCKET}/${folderPath}:`, removeErr.message);
+          } else {
+            removedTotal += subPaths.length;
+            console.log(`Removed ${subPaths.length} file(s) from ${BUCKET}/${folderPath}`);
           }
+        } catch (err) {
+          console.error(`Unexpected error clearing ${BUCKET}/${folderPath}:`, err.message);
         }
-      } catch (err) {
-        console.error("Unexpected error deleting user storage:", err.message);
       }
+      console.log(
+        `Portfolio storage cleanup done for ${userId}: ${removedTotal} file(s) removed. ` +
+        `Campaign covers under ${userId}/campaign-covers/ were intentionally preserved.`
+      );
     };
 
-    await deleteAllUserFiles();
+    await deletePortfolioFiles();
 
     // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
     //    The profiles table (login account) and auth user are kept intact
@@ -616,118 +839,16 @@ app.post("/api/storage/init-user", async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────
-// Endpoint: Record a confirmed payment / donation
-// POST /api/payments/record
-// ─────────────────────────────────────────────
-app.post("/api/payments/record", async (req, res) => {
-  try {
-    const {
-      campaignId,
-      donorName,
-      donorEmail,
-      donorCountry,
-      donorState,
-      donorCity,
-      amount,
-      currency = "INR",
-      anonymous = false,
-      supporterMessage = "",
-      gatewayPaymentId = null,
-      gatewayOrderId = null,
-      gatewayTransactionId = null,
-      paymentGateway = "simulated",
-    } = req.body;
-
-    // --- Validation ---
-    if (!campaignId) return res.status(400).json({ error: "campaignId is required." });
-    if (!amount || isNaN(Number(amount)) || Number(amount) < 1) {
-      return res.status(400).json({ error: "amount must be a positive number." });
-    }
-    if (!donorName || !donorName.trim()) {
-      return res.status(400).json({ error: "donorName is required." });
-    }
-
-    const numericAmount = Math.round(Number(amount) * 100) / 100;
-
-    // --- Fetch campaign to get creator_id ---
-    const { data: campaign, error: campaignErr } = await supabaseAdmin
-      .from("campaigns")
-      .select("id, creator_id, raised_amount, backers_count")
-      .eq("id", campaignId)
-      .maybeSingle();
-
-    if (campaignErr || !campaign) {
-      return res.status(404).json({ error: "Campaign not found." });
-    }
-
-    // --- Get donor_id from JWT (optional — guest donations allowed) ---
-    let donorId = null;
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.split(" ")[1];
-      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-      if (user) donorId = user.id;
-    }
-
-    // --- Calculate financials (1% platform fee) ---
-    const PLATFORM_FEE_PERCENT = 0.01;
-    const platformFee = Math.round(numericAmount * PLATFORM_FEE_PERCENT * 100) / 100;
-    const amountToCreator = Math.round((numericAmount - platformFee) * 100) / 100;
-
-    // --- Insert payment record ---
-    const { data: payment, error: insertErr } = await supabaseAdmin
-      .from("payments")
-      .insert({
-        campaign_id:            campaignId,
-        creator_id:             campaign.creator_id,
-        donor_id:               donorId,
-        donor_name:             anonymous ? "Anonymous" : donorName.trim(),
-        donor_email:            donorEmail?.trim() || null,
-        donor_country:          donorCountry?.trim() || null,
-        donor_state:            donorState?.trim() || null,
-        donor_city:             donorCity?.trim() || null,
-        amount:                 numericAmount,
-        platform_fee:           platformFee,
-        amount_to_creator:      amountToCreator,
-        currency,
-        payment_gateway:        paymentGateway,
-        gateway_payment_id:     gatewayPaymentId,
-        gateway_order_id:       gatewayOrderId,
-        gateway_transaction_id: gatewayTransactionId,
-        status:                 "success",
-        anonymous,
-        supporter_message:      supporterMessage?.trim() || null,
-      })
-      .select("id")
-      .single();
-
-    if (insertErr) {
-      console.error("Payment insert error:", insertErr);
-      return res.status(500).json({ error: "Failed to record payment. " + insertErr.message });
-    }
-
-    // --- Update campaign raised_amount and backers_count ---
-    const newRaised  = (Number(campaign.raised_amount)  || 0) + numericAmount;
-    const newBackers = (Number(campaign.backers_count)  || 0) + 1;
-
-    const { error: updateErr } = await supabaseAdmin
-      .from("campaigns")
-      .update({ raised_amount: newRaised, backers_count: newBackers })
-      .eq("id", campaignId);
-
-    if (updateErr) {
-      // Non-fatal — payment is recorded; log and continue
-      console.error("Failed to update campaign stats:", updateErr.message);
-    }
-
-    return res.status(200).json({ success: true, paymentId: payment.id, amountToCreator, platformFee });
-
-  } catch (err) {
-    console.error("Unexpected error in /api/payments/record:", err);
-    return res.status(500).json({ error: "An unexpected error occurred." });
-  }
-});
+// ─────────────────────────────────────────────────────────────────────────────
+// REMOVED: POST /api/payments/record
+//
+// This endpoint accepted no credentials, involved no payment gateway, inserted a
+// payments row with status "success", and added a caller-supplied amount to
+// campaigns.raised_amount for any campaign id. Anyone could inflate any campaign
+// with a single request. It was legacy from the pre-gateway "simulated" era and
+// nothing in the frontend called it. Donations are now credited only by the
+// signature-verified Stripe webhook.
+// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DIAGNOSTIC HEALTH CHECK (safe to remove after debugging)
@@ -737,26 +858,19 @@ app.get("/api/health", async (req, res) => {
   const envCheck = {
     SUPABASE_URL:              !!process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-    STRIPE_PUBLISHABLE_KEY:    !!process.env.STRIPE_PUBLISHABLE_KEY && !process.env.STRIPE_PUBLISHABLE_KEY.includes("REPLACE"),
     STRIPE_SECRET_KEY:         !!process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("REPLACE"),
     STRIPE_WEBHOOK_SECRET:     !!process.env.STRIPE_WEBHOOK_SECRET && !process.env.STRIPE_WEBHOOK_SECRET.includes("REPLACE"),
-    supabaseUrl_prefix:        process.env.SUPABASE_URL?.slice(0, 30) || "NOT SET",
   };
 
-  // Try fetching 3 campaigns to verify Supabase connectivity
-  let dbCheck = { ok: false, count: 0, error: null, sample_ids: [] };
+  // Verify Supabase connectivity without disclosing any row identifiers.
+  let dbCheck = { ok: false, error: null };
   try {
-    const { data, error } = await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("campaigns")
-      .select("id")
-      .limit(3);
-    if (error) {
-      dbCheck = { ok: false, count: 0, error: error.message, sample_ids: [] };
-    } else {
-      dbCheck = { ok: true, count: data?.length || 0, error: null, sample_ids: data?.map(c => c.id) || [] };
-    }
-  } catch (e) {
-    dbCheck = { ok: false, count: 0, error: e.message, sample_ids: [] };
+      .select("id", { head: true, count: "exact" });
+    dbCheck = error ? { ok: false, error: "query failed" } : { ok: true, error: null };
+  } catch {
+    dbCheck = { ok: false, error: "query failed" };
   }
 
   return res.status(200).json({
@@ -773,10 +887,14 @@ app.get("/api/health", async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Endpoint 1: Create Stripe Checkout Session for Campaign Backing ───────────
-app.post(["/api/payments/stripe/create-checkout-session", "/api/payments/razorpay/create-order"], async (req, res) => {
+app.post("/api/payments/stripe/create-checkout-session", async (req, res) => {
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured. Add Stripe credentials." });
   }
+
+  // Opportunistic housekeeping — settles transactions stranded by an abandoned
+  // checkout or a missed webhook. Throttled and non-blocking.
+  maybeReapInBackground();
 
   try {
     const {
@@ -789,20 +907,35 @@ app.post(["/api/payments/stripe/create-checkout-session", "/api/payments/razorpa
       donorCity,
       anonymous = false,
       supporterMessage = "",
-      currency = "INR",
       origin: clientOrigin,
     } = req.body;
+    // NOTE: currency is deliberately NOT read from the request body. It is fixed
+    // server-side to PLATFORM_CURRENCY so a tampered client cannot change the
+    // unit in which the charge is denominated.
 
     // ── Validation ──
     if (!campaignId) return res.status(400).json({ error: "campaignId is required." });
-    if (!amount || isNaN(Number(amount)) || Number(amount) < 1) {
-      return res.status(400).json({ error: "amount must be at least ₹1." });
-    }
     if (!donorName || !donorName.trim()) {
       return res.status(400).json({ error: "donorName is required." });
     }
 
-    const numericAmount = Math.round(Number(amount) * 100) / 100;
+    const parsedAmount = Number(amount);
+    if (!amount || !Number.isFinite(parsedAmount)) {
+      return res.status(400).json({ error: "A valid contribution amount is required." });
+    }
+    if (parsedAmount < MIN_CONTRIBUTION) {
+      return res.status(400).json({ error: `The minimum contribution is ₹${MIN_CONTRIBUTION}.` });
+    }
+    if (parsedAmount > MAX_CONTRIBUTION) {
+      return res.status(400).json({
+        error: `The maximum contribution per transaction is ₹${MAX_CONTRIBUTION.toLocaleString("en-IN")}.`,
+      });
+    }
+
+    // Work in paise (integer) from here on, so no float rounding can drift.
+    const amountInPaise = Math.round(parsedAmount * 100);
+    const numericAmount = amountInPaise / 100;
+    const currency = PLATFORM_CURRENCY;
 
     // ── Validate campaign exists and is accepting donations ──
     const { data: campaign, error: campaignErr } = await supabaseAdmin
@@ -813,19 +946,36 @@ app.post(["/api/payments/stripe/create-checkout-session", "/api/payments/razorpa
 
     if (campaignErr) {
       console.error("Campaign query error:", campaignErr);
-      return res.status(500).json({
-        error: "Database error while looking up campaign.",
-        detail: campaignErr.message,
-      });
+      return res.status(500).json({ error: "Could not look up that campaign. Please try again." });
     }
     if (!campaign) {
       return res.status(404).json({ error: "Campaign not found. Check the campaign ID." });
     }
-    if (campaign.status === "Closed") {
-      return res.status(400).json({ error: "This campaign is closed and no longer accepting donations." });
+    // Allowlist rather than a single "Closed" check — a Completed campaign should
+    // not keep taking money either.
+    if (!FUNDABLE_STATUSES.has(campaign.status)) {
+      return res.status(400).json({
+        error: `This campaign is not currently accepting contributions (status: ${campaign.status}).`,
+      });
     }
     if (campaign.deadline && new Date(campaign.deadline) < new Date()) {
       return res.status(400).json({ error: "This campaign has ended." });
+    }
+
+    // Do not accept more than the campaign still needs.
+    const goal = Number(campaign.goal_amount) || 0;
+    const raised = Number(campaign.raised_amount) || 0;
+    if (goal > 0) {
+      const remaining = Math.max(0, Math.round((goal - raised) * 100) / 100);
+      if (remaining <= 0) {
+        return res.status(400).json({ error: "This campaign has already reached its funding goal." });
+      }
+      if (numericAmount > remaining) {
+        return res.status(400).json({
+          error: `This campaign only needs ₹${remaining.toLocaleString("en-IN")} more. Please lower your amount.`,
+          remaining,
+        });
+      }
     }
 
     // ── Get donor_id from JWT (optional — guest donations allowed) ──
@@ -837,10 +987,11 @@ app.post(["/api/payments/stripe/create-checkout-session", "/api/payments/razorpa
       if (user) donorId = user.id;
     }
 
-    // ── Calculate financials ──
-    const PLATFORM_FEE_PERCENT = 0.01;
-    const platformFee     = Math.round(numericAmount * PLATFORM_FEE_PERCENT * 100) / 100;
-    const amountToCreator = Math.round((numericAmount - platformFee) * 100) / 100;
+    // ── Calculate financials in integer paise, then convert once ──
+    // 1% platform fee. Doing this on integers avoids float drift on money.
+    const platformFeePaise = Math.round(amountInPaise / 100);
+    const platformFee      = platformFeePaise / 100;
+    const amountToCreator  = (amountInPaise - platformFeePaise) / 100;
 
     // ── Generate receipt reference ──
     const receipt = `ARISHU-${campaignId.slice(0, 8).toUpperCase()}-${Date.now()}`;
@@ -886,12 +1037,12 @@ app.post(["/api/payments/stripe/create-checkout-session", "/api/payments/razorpa
       line_items: [
         {
           price_data: {
-            currency: (currency || "inr").toLowerCase(),
+            currency: currency.toLowerCase(),
             product_data: {
               name: `Support Campaign: ${campaign.title}`,
               description: `Donation to "${campaign.title}" on Arishu Creators Hub`,
             },
-            unit_amount: Math.round(numericAmount * 100), // in smallest currency unit (paise/cents)
+            unit_amount: amountInPaise, // smallest currency unit, already an integer
           },
           quantity: 1,
         },
@@ -952,19 +1103,38 @@ app.post("/api/payments/stripe/create-membership-session", async (req, res) => {
   try {
     const {
       tier = "Premium Monthly",
-      amount = 50,
-      userId,
-      userEmail,
       name,
       returnTo = "/creator/portfolio",
       origin: clientOrigin,
     } = req.body;
+    // NOTE: userId, userEmail and amount are NOT taken from the request body.
+    // The user is identified from their session token, and the price comes from
+    // the server-side tier table — otherwise any caller could start a session
+    // for someone else's account, at a price of their own choosing.
 
-    if (!userId) {
-      return res.status(400).json({ error: "userId is required for membership subscription." });
+    // ── Identify the subscriber from their session, not from the payload ──
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "You must be signed in to start a membership." });
     }
+    const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
+    if (userErr || !user) {
+      return res.status(401).json({ error: "Your session has expired. Please sign in again." });
+    }
+    const userId = user.id;
+    const userEmail = user.email;
 
-    const numericAmount = Math.round(Number(amount) * 100) / 100;
+    // ── Server-side tier pricing ──
+    const selectedTier = MEMBERSHIP_TIERS[tier] ? tier : DEFAULT_MEMBERSHIP_TIER;
+    const tierPlan = MEMBERSHIP_TIERS[selectedTier];
+    const amountInPaise = Math.round(tierPlan.amount * 100);
+    const numericAmount = amountInPaise / 100;
+
+    // Only allow relative in-app return paths, so this cannot be used as an open redirect.
+    const safeReturnTo = typeof returnTo === "string" && /^\/[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]*$/.test(returnTo)
+      ? returnTo
+      : "/creator/portfolio";
+
     const origin = clientOrigin || req.headers.origin || req.headers.referer?.replace(/\/$/, "") || "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
@@ -972,31 +1142,45 @@ app.post("/api/payments/stripe/create-membership-session", async (req, res) => {
       line_items: [
         {
           price_data: {
-            currency: "inr",
+            currency: PLATFORM_CURRENCY.toLowerCase(),
             product_data: {
-              name: `Arishu Membership: ${tier}`,
-              description: `Subscription to ${tier} on Arishu Creators Hub`,
+              name: `Arishu Membership: ${selectedTier}`,
+              description: `Recurring ${tierPlan.interval}ly subscription to ${selectedTier} on Arishu Creators Hub`,
             },
-            unit_amount: Math.round(numericAmount * 100),
+            unit_amount: amountInPaise,
+            // Makes this a subscription price rather than a one-off charge.
+            recurring: { interval: tierPlan.interval },
           },
           quantity: 1,
         },
       ],
-      mode: "payment",
+      mode: "subscription",
       customer_email: userEmail || undefined,
       client_reference_id: userId,
+      // Metadata set on the Checkout Session is not copied onto the Subscription,
+      // and renewal events arrive against the subscription — not the session — so
+      // it has to be stamped on both to stay traceable.
+      subscription_data: {
+        metadata: {
+          type: "membership",
+          userId: userId,
+          tier: selectedTier,
+        },
+      },
       metadata: {
         type: "membership",
         userId: userId,
-        tier: tier,
-        returnTo: returnTo,
+        tier: selectedTier,
+        returnTo: safeReturnTo,
         name: name || "",
+        amount: String(numericAmount),
+        interval: tierPlan.interval,
       },
-      success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}&status=success&tier=${encodeURIComponent(tier)}&returnTo=${encodeURIComponent(returnTo)}`,
-      cancel_url: `${origin}/checkout?status=cancelled&tier=${encodeURIComponent(tier)}&returnTo=${encodeURIComponent(returnTo)}`,
+      success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}&status=success&tier=${encodeURIComponent(selectedTier)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
+      cancel_url: `${origin}/checkout?status=cancelled&tier=${encodeURIComponent(selectedTier)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
     });
 
-    console.log(`Stripe membership session created: ${session.id} | user: ${userId} | tier: ${tier}`);
+    console.log(`Stripe membership session created: ${session.id} | user: ${userId} | tier: ${selectedTier}`);
 
     return res.status(200).json({
       success:   true,
@@ -1011,281 +1195,1076 @@ app.post("/api/payments/stripe/create-membership-session", async (req, res) => {
 });
 
 
-// ── Endpoint 3: Verify Stripe Session ─────────────────────────────────────────
-app.all(["/api/payments/stripe/verify-session", "/api/payments/razorpay/verify"], async (req, res) => {
+// ─────────────────────────────────────────────────────────────────────────────
+// SHARED CREDITING HELPERS
+//
+// Every path that confirms money — the Stripe webhook and the browser return
+// flow — goes through these, so a donation can only ever be credited once.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Claim a transaction for crediting.
+//
+// This is a compare-and-swap on one row: the UPDATE only matches while
+// webhook_verified is still false, and Postgres locks the row for the duration
+// of the statement. Exactly one concurrent caller can win, so it is safe for the
+// webhook and the success-page redirect to race — the loser gets null and stops.
+async function claimTransaction(txnId, paymentIntentId) {
+  const { data, error } = await supabaseAdmin
+    .from("payment_transactions")
+    .update({
+      status:              "captured",
+      verification_status: "verified",
+      webhook_verified:    true,
+      gateway_payment_id:  paymentIntentId,
+      payment_method:      "card",
+      updated_at:          new Date().toISOString(),
+    })
+    .eq("id", txnId)
+    .eq("webhook_verified", false)
+    .select("*")
+    .maybeSingle();
+
+  if (error) throw new Error(`Could not claim transaction ${txnId}: ${error.message}`);
+  return data; // null => another path already credited this payment
+}
+
+// Move a campaign's running total. Prefers an atomic Postgres function so that
+// simultaneous contributions cannot overwrite each other; falls back to a
+// read-modify-write (with a loud warning) when that function is not installed.
+async function applyCampaignFunding(campaignId, amountDelta, backerDelta) {
+  if (!campaignId) return;
+
+  const { error: rpcErr } = await supabaseAdmin.rpc("increment_campaign_funding", {
+    p_campaign_id: campaignId,
+    p_amount:      amountDelta,
+    p_backers:     backerDelta,
+  });
+  if (!rpcErr) return;
+
+  console.warn(
+    `increment_campaign_funding RPC unavailable (${rpcErr.message}). ` +
+    "Falling back to a non-atomic update — apply supabase/migrations to make " +
+    "concurrent contributions safe."
+  );
+
+  const { data: campaign } = await supabaseAdmin
+    .from("campaigns")
+    .select("raised_amount, backers_count")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (!campaign) return;
+
+  // Integer paise arithmetic so repeated credits cannot drift.
+  const raisedPaise = Math.round((Number(campaign.raised_amount) || 0) * 100);
+  const deltaPaise  = Math.round(amountDelta * 100);
+
+  const { error: updErr } = await supabaseAdmin
+    .from("campaigns")
+    .update({
+      raised_amount: Math.max(0, raisedPaise + deltaPaise) / 100,
+      backers_count: Math.max(0, (Number(campaign.backers_count) || 0) + backerDelta),
+    })
+    .eq("id", campaignId);
+
+  if (updErr) throw new Error(`Could not update campaign funding: ${updErr.message}`);
+}
+
+// Mirror a claimed transaction into the payments ledger and move the campaign
+// total. Only called after claimTransaction() has succeeded.
+async function recordCreditedPayment(txn, paymentIntentId, sessionId) {
+  const { error } = await supabaseAdmin.from("payments").insert({
+    campaign_id:        txn.campaign_id,
+    creator_id:         txn.creator_id,
+    donor_id:           txn.donor_id,
+    donor_name:         txn.donor_name,
+    donor_email:        txn.donor_email,
+    donor_country:      txn.donor_country,
+    donor_state:        txn.donor_state,
+    donor_city:         txn.donor_city,
+    amount:             txn.amount,
+    platform_fee:       txn.platform_fee,
+    amount_to_creator:  txn.amount_to_creator,
+    currency:           txn.currency,
+    payment_gateway:    "stripe",
+    gateway_payment_id: paymentIntentId,
+    gateway_order_id:   sessionId,
+    status:             "success",
+    anonymous:          txn.anonymous,
+    supporter_message:  txn.supporter_message,
+  });
+
+  // A unique index on payments.gateway_order_id turns a duplicate into error
+  // 23505. That means another path already wrote the ledger row, which is not a
+  // failure — treat it as success and skip the funding bump.
+  if (error) {
+    if (error.code === "23505") {
+      console.log(`Ledger row for session ${sessionId} already exists — skipping.`);
+      return;
+    }
+    throw new Error(`Could not write payments row: ${error.message}`);
+  }
+
+  await applyCampaignFunding(txn.campaign_id, Number(txn.amount) || 0, 1);
+}
+
+// Look up the transaction behind a Checkout Session and credit it exactly once.
+async function confirmDonationBySession(session) {
+  const txnId = session.metadata?.transactionId || session.client_reference_id;
+
+  let txn = null;
+  if (txnId) {
+    const { data } = await supabaseAdmin
+      .from("payment_transactions")
+      .select("*")
+      .eq("id", txnId)
+      .maybeSingle();
+    txn = data;
+  }
+  if (!txn) {
+    const { data } = await supabaseAdmin
+      .from("payment_transactions")
+      .select("*")
+      .eq("gateway_order_id", session.id)
+      .maybeSingle();
+    txn = data;
+  }
+  if (!txn) {
+    console.warn(`No transaction found for Stripe session ${session.id}.`);
+    return { credited: false, reason: "transaction-not-found", txn: null };
+  }
+
+  const paymentIntentId = session.payment_intent || session.id;
+  const claimed = await claimTransaction(txn.id, paymentIntentId);
+  if (!claimed) {
+    return { credited: false, reason: "already-credited", txn };
+  }
+
+  await recordCreditedPayment(claimed, paymentIntentId, session.id);
+  console.log(`Credited donation: session=${session.id} txn=${claimed.id} amount=${claimed.amount}`);
+  return { credited: true, reason: "credited", txn: claimed };
+}
+
+// Flip a membership on. Also writes a membership_payments audit row when that
+// table exists, so a subscription is never an untraceable boolean.
+async function activateMembership(session) {
+  const userId = session.metadata?.userId || session.client_reference_id;
+  if (!userId) {
+    console.warn(`Membership session ${session.id} carries no user id.`);
+    return false;
+  }
+
+  const tier = session.metadata?.tier || DEFAULT_MEMBERSHIP_TIER;
+
+  // Subscription mode: pull the live subscription so the paid-through date and
+  // status come from Stripe rather than being assumed.
+  let subscription = null;
+  if (session.subscription && stripe) {
+    try {
+      subscription = await stripe.subscriptions.retrieve(
+        typeof session.subscription === "string" ? session.subscription : session.subscription.id
+      );
+    } catch (err) {
+      console.warn(`Could not load subscription for session ${session.id}: ${err.message}`);
+    }
+  }
+
+  const profileUpdate = { is_subscribed: true };
+  if (subscription) {
+    profileUpdate.stripe_customer_id = typeof subscription.customer === "string" ? subscription.customer : null;
+    profileUpdate.stripe_subscription_id = subscription.id;
+    profileUpdate.subscription_status = subscription.status;
+    profileUpdate.subscription_tier = tier;
+    profileUpdate.subscription_period_end = periodEndISO(subscription);
+  }
+
+  const { error } = await supabaseAdmin.from("profiles").update(profileUpdate).eq("id", userId);
+  if (error) {
+    // If migration 0004 has not been applied the new columns do not exist yet.
+    // Access must still be granted — the member has paid.
+    if (isMissingColumnError(error)) {
+      console.warn("Subscription columns missing — apply migration 0004. Falling back to is_subscribed only.");
+      const { error: fallbackErr } = await supabaseAdmin
+        .from("profiles").update({ is_subscribed: true }).eq("id", userId);
+      if (fallbackErr) throw new Error(`Could not activate membership: ${fallbackErr.message}`);
+    } else {
+      throw new Error(`Could not activate membership: ${error.message}`);
+    }
+  }
+
+  const amount = Number(session.metadata?.amount) || (session.amount_total || 0) / 100;
+  await recordMembershipPayment({
+    userId,
+    tier,
+    amount,
+    currency: session.currency,
+    sessionId: session.id,
+    invoiceId: typeof session.invoice === "string" ? session.invoice : session.invoice?.id || null,
+    subscriptionId: subscription?.id || null,
+    subscription,
+  });
+
+  console.log(`Membership activated for user ${userId} (${tier}, ${subscription?.status || "one-off"}).`);
+  return true;
+}
+
+/** Stripe moved the paid-through date onto items in newer API versions. */
+function periodEndISO(subscription) {
+  const raw =
+    subscription.current_period_end ??
+    subscription.items?.data?.[0]?.current_period_end ??
+    null;
+  return raw ? new Date(raw * 1000).toISOString() : null;
+}
+
+/** One ledger row per paid invoice. Idempotent via the unique invoice index. */
+async function recordMembershipPayment({
+  userId, tier, amount, currency, sessionId, invoiceId, subscriptionId, subscription,
+}) {
+  const row = {
+    user_id:                    userId,
+    tier:                       tier || DEFAULT_MEMBERSHIP_TIER,
+    amount,
+    currency:                   (currency || PLATFORM_CURRENCY).toUpperCase(),
+    payment_gateway:            "stripe",
+    stripe_checkout_session_id: sessionId || null,
+    stripe_invoice_id:          invoiceId || null,
+    stripe_subscription_id:     subscriptionId || null,
+    status:                     "succeeded",
+  };
+  if (subscription) {
+    const start = subscription.current_period_start ?? subscription.items?.data?.[0]?.current_period_start;
+    if (start) row.period_start = new Date(start * 1000).toISOString();
+    row.period_end = periodEndISO(subscription);
+  }
+
+  const { error } = await supabaseAdmin.from("membership_payments").insert(row);
+  // 23505 = duplicate invoice, i.e. a webhook retry. That is success, not failure.
+  if (error && error.code !== "23505") {
+    console.warn(`Membership ledger not written: ${error.message}`);
+  }
+}
+
+/**
+ * A renewal invoice was paid. Extends the paid-through date and records the
+ * charge. This is what makes the membership genuinely recurring.
+ */
+async function handleInvoicePaid(invoice) {
+  const subscriptionId = typeof invoice.subscription === "string"
+    ? invoice.subscription
+    : invoice.subscription?.id;
+  if (!subscriptionId || !stripe) return;
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const userId = subscription.metadata?.userId;
+  if (!userId) {
+    console.warn(`Subscription ${subscriptionId} has no userId in metadata; cannot credit renewal.`);
+    return;
+  }
+
+  const tier = subscription.metadata?.tier || DEFAULT_MEMBERSHIP_TIER;
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({
+      is_subscribed: true,
+      subscription_status: subscription.status,
+      subscription_tier: tier,
+      subscription_period_end: periodEndISO(subscription),
+      stripe_subscription_id: subscription.id,
+    })
+    .eq("id", userId);
+  if (error && !isMissingColumnError(error)) {
+    throw new Error(`Could not extend membership: ${error.message}`);
+  }
+
+  await recordMembershipPayment({
+    userId,
+    tier,
+    amount: (invoice.amount_paid || 0) / 100,
+    currency: invoice.currency,
+    sessionId: null,
+    invoiceId: invoice.id,
+    subscriptionId: subscription.id,
+    subscription,
+  });
+
+  console.log(`Membership renewed for user ${userId} until ${periodEndISO(subscription)}.`);
+}
+
+/**
+ * Billing stopped — cancelled, or Stripe gave up after repeated failures.
+ * Revokes access, which the old one-off model could never do.
+ */
+async function handleSubscriptionEnded(subscription) {
+  const userId = subscription.metadata?.userId;
+  if (!userId) {
+    console.warn(`Subscription ${subscription.id} ended but carries no userId.`);
+    return;
+  }
+
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({
+      is_subscribed: false,
+      subscription_status: subscription.status || "canceled",
+      subscription_period_end: periodEndISO(subscription),
+    })
+    .eq("id", userId);
+
+  if (error && isMissingColumnError(error)) {
+    await supabaseAdmin.from("profiles").update({ is_subscribed: false }).eq("id", userId);
+  } else if (error) {
+    throw new Error(`Could not revoke membership: ${error.message}`);
+  }
+
+  console.log(`Membership revoked for user ${userId} (subscription ${subscription.status}).`);
+}
+
+/**
+ * A renewal payment failed. Access is NOT pulled here — Stripe retries on its
+ * own dunning schedule and only gives up later, at which point
+ * customer.subscription.deleted arrives. Pulling access on the first failure
+ * would lock out members over a transient card decline.
+ */
+async function handleInvoicePaymentFailed(invoice) {
+  const subscriptionId = typeof invoice.subscription === "string"
+    ? invoice.subscription
+    : invoice.subscription?.id;
+  if (!subscriptionId || !stripe) return;
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const userId = subscription.metadata?.userId;
+  if (!userId) return;
+
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({ subscription_status: subscription.status })
+    .eq("id", userId);
+  if (error && !isMissingColumnError(error)) {
+    console.warn(`Could not record payment failure: ${error.message}`);
+  }
+
+  console.warn(`Membership payment failed for user ${userId} (status now ${subscription.status}).`);
+}
+
+// Close out a session that will never be paid. Guarded so it can never overwrite
+// an already-credited transaction.
+async function markTransactionTerminal(session, newStatus) {
+  const txnId = session.metadata?.transactionId || session.client_reference_id;
+  const query = supabaseAdmin
+    .from("payment_transactions")
+    .update({ status: newStatus, updated_at: new Date().toISOString() })
+    .eq("webhook_verified", false);
+
+  const { error } = txnId
+    ? await query.eq("id", txnId)
+    : await query.eq("gateway_order_id", session.id);
+
+  if (error) throw new Error(`Could not mark transaction ${newStatus}: ${error.message}`);
+  console.log(`Transaction for session ${session.id} marked ${newStatus}.`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STALE TRANSACTION REAPER
+//
+// A payment_transactions row is written before the Stripe session is created. If
+// the caller abandons Checkout, the session creation fails, or a webhook is
+// missed, the row is stranded at "pending" forever. Stripe Checkout Sessions
+// expire after 24h, so anything older than that has definitively resolved one
+// way or the other — we ask Stripe which, and settle our books accordingly.
+//
+// This also RECOVERS money: if a session was actually paid but we never heard
+// about it (exactly the situation the broken webhook created), this credits it.
+// ─────────────────────────────────────────────────────────────────────────────
+const REAP_AFTER_MS = 24 * 60 * 60 * 1000;
+const REAP_THROTTLE_MS = 10 * 60 * 1000;
+let lastReapAt = 0;
+
+async function reapStalePendingTransactions() {
+  if (!stripe) return { reaped: 0, recovered: 0, skipped: true };
+
+  const cutoff = new Date(Date.now() - REAP_AFTER_MS).toISOString();
+  const { data: stale, error } = await supabaseAdmin
+    .from("payment_transactions")
+    .select("id, gateway_order_id, campaign_id, amount, created_at")
+    .eq("status", "pending")
+    .eq("webhook_verified", false)
+    .lt("created_at", cutoff)
+    .limit(50);
+
+  if (error) {
+    console.error("Reaper lookup failed:", error.message);
+    return { reaped: 0, recovered: 0 };
+  }
+  if (!stale || stale.length === 0) return { reaped: 0, recovered: 0 };
+
+  let reaped = 0;
+  let recovered = 0;
+
+  for (const txn of stale) {
+    try {
+      // No session id means Stripe was never reached — nothing to reconcile.
+      if (!txn.gateway_order_id) {
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({ status: "cancelled", updated_at: new Date().toISOString() })
+          .eq("id", txn.id);
+        reaped++;
+        continue;
+      }
+
+      const session = await stripe.checkout.sessions.retrieve(txn.gateway_order_id);
+
+      if (session.payment_status === "paid") {
+        // Money was actually taken. Credit it now — confirmDonationBySession is
+        // idempotent, so this is safe even if a webhook lands at the same time.
+        await confirmDonationBySession(session);
+        recovered++;
+        console.log(`Reaper RECOVERED a paid-but-uncredited donation: txn ${txn.id}`);
+      } else {
+        await supabaseAdmin
+          .from("payment_transactions")
+          .update({
+            status: session.status === "expired" ? "cancelled" : "failed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", txn.id);
+        reaped++;
+      }
+    } catch (err) {
+      console.warn(`Reaper could not resolve txn ${txn.id}: ${err.message}`);
+    }
+  }
+
+  if (reaped || recovered) {
+    console.log(`Reaper finished: ${reaped} settled, ${recovered} recovered.`);
+  }
+  return { reaped, recovered };
+}
+
+// Fire-and-forget, throttled per instance. Never blocks the caller's request.
+function maybeReapInBackground() {
+  const now = Date.now();
+  if (now - lastReapAt < REAP_THROTTLE_MS) return;
+  lastReapAt = now;
+  reapStalePendingTransactions().catch((err) =>
+    console.error("Background reaper failed:", err.message)
+  );
+}
+
+// Reverse a refunded charge in our own books.
+async function handleChargeRefunded(charge) {
+  const paymentIntentId = charge.payment_intent;
+  if (!paymentIntentId) return;
+
+  const { data: payment } = await supabaseAdmin
+    .from("payments")
+    .select("*")
+    .eq("gateway_payment_id", paymentIntentId)
+    .maybeSingle();
+
+  if (!payment) {
+    console.warn(`Refund for ${paymentIntentId} has no matching payments row.`);
+    return;
+  }
+  if (payment.status === "refunded") return; // already handled
+
+  const { error } = await supabaseAdmin
+    .from("payments")
+    .update({ status: "refunded", updated_at: new Date().toISOString() })
+    .eq("id", payment.id)
+    .eq("status", "success"); // compare-and-swap: only the first refund applies
+  if (error) throw new Error(`Could not mark payment refunded: ${error.message}`);
+
+  await supabaseAdmin
+    .from("payment_transactions")
+    .update({ status: "refunded", updated_at: new Date().toISOString() })
+    .eq("gateway_payment_id", paymentIntentId);
+
+  await applyCampaignFunding(payment.campaign_id, -(Number(payment.amount) || 0), -1);
+  console.log(`Refund applied for payment ${payment.id} (${payment.amount}).`);
+}
+
+
+// ── Endpoint 3: Verify Stripe Session (browser return flow) ───────────────────
+//
+// The webhook is the authority for confirming payment. This endpoint exists so
+// the success page can show a result immediately, and as a safety net if the
+// webhook is delayed or not yet configured in the Stripe dashboard. It shares
+// the same claim-once helpers, so it can never double-credit alongside the
+// webhook. It reports status only — it does not return donor details.
+app.get("/api/payments/stripe/verify-session", async (req, res) => {
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured." });
   }
 
   try {
-    const sessionId = req.query.sessionId || req.query.session_id || req.body?.sessionId || req.body?.session_id;
+    const sessionId =
+      req.query.sessionId || req.query.session_id ||
+      req.body?.sessionId || req.body?.session_id;
 
     if (!sessionId) {
       return res.status(400).json({ error: "sessionId is required." });
     }
 
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-
     if (!session) {
-      return res.status(404).json({ error: "Session not found on Stripe." });
+      return res.status(404).json({ error: "That payment session could not be found." });
     }
 
-    const isPaid = session.payment_status === "paid";
-
-    if (!isPaid) {
-      return res.status(400).json({
-        success: false,
-        error: `Payment status is ${session.payment_status}. Payment was not completed.`,
+    if (session.payment_status !== "paid") {
+      return res.status(202).json({
+        success:       false,
+        status:        session.payment_status,
+        pending:       session.payment_status === "unpaid",
+        error:         "This payment has not completed yet.",
       });
     }
 
-    // Handle Membership Verification
     if (session.metadata?.type === "membership") {
-      const targetUserId = session.metadata.userId || session.client_reference_id;
-      if (targetUserId) {
-        await supabaseAdmin
-          .from("profiles")
-          .update({ is_subscribed: true })
-          .eq("id", targetUserId);
-      }
+      await activateMembership(session);
       return res.status(200).json({
-        success: true,
+        success:      true,
+        status:       "paid",
         isSubscribed: true,
-        tier: session.metadata.tier,
-        paymentId: session.payment_intent || session.id,
-        returnTo: session.metadata.returnTo || "/creator/portfolio",
+        tier:         session.metadata.tier || DEFAULT_MEMBERSHIP_TIER,
+        returnTo:     session.metadata.returnTo || "/creator/portfolio",
       });
     }
 
-    // Handle Donation / Campaign Verification
-    const transactionId = session.metadata?.transactionId || session.client_reference_id;
-    let txn = null;
-
-    if (transactionId) {
-      const { data } = await supabaseAdmin
-        .from("payment_transactions")
-        .select("*")
-        .eq("id", transactionId)
-        .maybeSingle();
-      txn = data;
+    const result = await confirmDonationBySession(session);
+    if (!result.txn) {
+      return res.status(404).json({ error: "No contribution record matches that session." });
     }
 
-    if (!txn) {
-      const { data } = await supabaseAdmin
-        .from("payment_transactions")
-        .select("*")
-        .eq("gateway_order_id", session.id)
-        .maybeSingle();
-      txn = data;
-    }
-
-    if (txn) {
-      // Update transaction status
-      await supabaseAdmin
-        .from("payment_transactions")
-        .update({
-          status:              "captured",
-          verification_status: "verified",
-          webhook_verified:    true,
-          gateway_payment_id:  session.payment_intent || session.id,
-          payment_method:      "card",
-          updated_at:          new Date().toISOString(),
-        })
-        .eq("id", txn.id);
-
-      // Check if already synced in payments table
-      const { data: existingPayment } = await supabaseAdmin
-        .from("payments")
-        .select("id")
-        .eq("gateway_order_id", session.id)
-        .maybeSingle();
-
-      if (!existingPayment) {
-        await supabaseAdmin.from("payments").insert({
-          campaign_id:            txn.campaign_id,
-          creator_id:             txn.creator_id,
-          donor_id:               txn.donor_id,
-          donor_name:             txn.donor_name,
-          donor_email:            txn.donor_email,
-          donor_country:          txn.donor_country,
-          donor_state:            txn.donor_state,
-          donor_city:             txn.donor_city,
-          amount:                 txn.amount,
-          platform_fee:           txn.platform_fee,
-          amount_to_creator:      txn.amount_to_creator,
-          currency:               txn.currency,
-          payment_gateway:        "stripe",
-          gateway_payment_id:     session.payment_intent || session.id,
-          gateway_order_id:       session.id,
-          status:                 "success",
-          anonymous:              txn.anonymous,
-          supporter_message:      txn.supporter_message,
-        });
-
-        // Update campaign stats
-        if (txn.campaign_id) {
-          const { data: campaign } = await supabaseAdmin
-            .from("campaigns")
-            .select("raised_amount, backers_count")
-            .eq("id", txn.campaign_id)
-            .maybeSingle();
-
-          if (campaign) {
-            await supabaseAdmin
-              .from("campaigns")
-              .update({
-                raised_amount: (Number(campaign.raised_amount) || 0) + txn.amount,
-                backers_count: (Number(campaign.backers_count) || 0) + 1,
-              })
-              .eq("id", txn.campaign_id);
-          }
-        }
-      }
-
-      return res.status(200).json({
-        success: true,
-        paymentId: session.payment_intent || session.id,
-        transaction: txn,
-        receipt: txn.receipt,
-        amount: txn.amount,
-        amountToCreator: txn.amount_to_creator,
-        platformFee: txn.platform_fee,
-      });
-    }
-
+    // Deliberately narrow: status and receipt only, no donor PII.
     return res.status(200).json({
-      success: true,
-      paymentId: session.payment_intent || session.id,
-      session,
+      success:         true,
+      status:          "paid",
+      alreadyRecorded: !result.credited,
+      receipt:         result.txn.receipt,
+      amount:          Number(result.txn.amount) || 0,
+      amountToCreator: Number(result.txn.amount_to_creator) || 0,
+      platformFee:     Number(result.txn.platform_fee) || 0,
     });
 
   } catch (err) {
     console.error("Error in verify-session:", err);
-    return res.status(500).json({ error: "Verification failed: " + err.message });
+    return res.status(500).json({ error: "Could not verify that payment. Please contact support." });
   }
 });
 
 
-// ── Endpoint 4: Stripe Webhook ───────────────────────────────────────────────
+// ── Endpoint 4: Stripe Webhook — the authority for confirming payment ─────────
+//
+// This route is registered with express.raw() AND excluded from the global JSON
+// parser via RAW_BODY_PATHS at the top of this file. Both are required: if
+// express.json() runs first it consumes the stream and constructEvent() receives
+// a parsed object, which makes signature verification fail on every event.
 app.post(
-  ["/api/payments/stripe/webhook", "/api/payments/razorpay/webhook"],
+  "/api/payments/stripe/webhook",
   express.raw({ type: "application/json" }),
   async (req, res) => {
-    let event;
-    const sig = req.headers["stripe-signature"];
-
-    if (stripeWebhookSecret && !stripeWebhookSecret.includes("REPLACE") && sig) {
-      try {
-        event = stripe.webhooks.constructEvent(req.body, sig, stripeWebhookSecret);
-      } catch (err) {
-        console.warn("⚠️ Stripe webhook signature verification failed:", err.message);
-        return res.status(400).send(`Webhook Error: ${err.message}`);
-      }
-    } else {
-      try {
-        event = JSON.parse(req.body.toString());
-      } catch (err) {
-        return res.status(400).send(`Invalid payload: ${err.message}`);
-      }
+    if (!stripe) {
+      return res.status(503).send("Stripe is not configured.");
+    }
+    if (!stripeWebhookSecret || stripeWebhookSecret.includes("REPLACE")) {
+      console.error("STRIPE_WEBHOOK_SECRET is not set — refusing to process unverified webhooks.");
+      return res.status(500).send("Webhook secret not configured.");
     }
 
-    res.status(200).json({ received: true });
+    const signature = req.headers["stripe-signature"];
+    if (!signature) {
+      return res.status(400).send("Missing stripe-signature header.");
+    }
 
+    // Guard against a hosting platform that pre-parses the body. Without the raw
+    // bytes, verification is impossible and we must not fall back to trusting
+    // an unverified payload.
+    if (!Buffer.isBuffer(req.body)) {
+      console.error(
+        "Webhook body is not a Buffer — raw body was consumed upstream. " +
+        "Signature verification cannot proceed."
+      );
+      return res.status(500).send("Raw request body unavailable.");
+    }
+
+    let event;
     try {
-      if (event.type === "checkout.session.completed") {
-        const session = event.data.object;
-
-        // Log raw webhook
-        try {
-          await supabaseAdmin.from("payment_webhooks").insert({
-            gateway:    "stripe",
-            event_type: event.type,
-            payload:    event,
-            processed:  false,
-          });
-        } catch (logErr) {
-          console.warn("Non-fatal: failed to log raw webhook:", logErr.message);
-        }
-
-        if (session.metadata?.type === "membership") {
-          const targetUserId = session.metadata.userId || session.client_reference_id;
-          if (targetUserId) {
-            await supabaseAdmin
-              .from("profiles")
-              .update({ is_subscribed: true })
-              .eq("id", targetUserId);
-            console.log(`✅ Webhook: Membership activated for user ${targetUserId}`);
-          }
-        } else {
-          // Donation
-          const sessionId = session.id;
-          const { data: txn } = await supabaseAdmin
-            .from("payment_transactions")
-            .select("*")
-            .eq("gateway_order_id", sessionId)
-            .maybeSingle();
-
-          if (txn && !txn.webhook_verified) {
-            await supabaseAdmin
-              .from("payment_transactions")
-              .update({
-                status:            "captured",
-                webhook_verified:  true,
-                gateway_payment_id: session.payment_intent || sessionId,
-                payment_method:    "card",
-                updated_at:        new Date().toISOString(),
-              })
-              .eq("id", txn.id);
-
-            await supabaseAdmin.from("payments").insert({
-              campaign_id:            txn.campaign_id,
-              creator_id:             txn.creator_id,
-              donor_id:               txn.donor_id,
-              donor_name:             txn.donor_name,
-              donor_email:            txn.donor_email,
-              donor_country:          txn.donor_country,
-              donor_state:            txn.donor_state,
-              donor_city:             txn.donor_city,
-              amount:                 txn.amount,
-              platform_fee:           txn.platform_fee,
-              amount_to_creator:      txn.amount_to_creator,
-              currency:               txn.currency,
-              payment_gateway:        "stripe",
-              gateway_payment_id:     session.payment_intent || sessionId,
-              gateway_order_id:       sessionId,
-              status:                 "success",
-              anonymous:              txn.anonymous,
-              supporter_message:      txn.supporter_message,
-            });
-
-            if (txn.campaign_id) {
-              const { data: campaign } = await supabaseAdmin
-                .from("campaigns")
-                .select("raised_amount, backers_count")
-                .eq("id", txn.campaign_id)
-                .maybeSingle();
-
-              if (campaign) {
-                await supabaseAdmin
-                  .from("campaigns")
-                  .update({
-                    raised_amount: (Number(campaign.raised_amount) || 0) + txn.amount,
-                    backers_count: (Number(campaign.backers_count) || 0) + 1,
-                  })
-                  .eq("id", txn.campaign_id);
-              }
-            }
-
-            console.log(`✅ Stripe webhook processed donation for order=${sessionId}`);
-          }
-        }
-      }
+      event = stripe.webhooks.constructEvent(req.body, signature, stripeWebhookSecret);
     } catch (err) {
-      console.error("Error processing Stripe webhook:", err);
+      console.warn("Stripe webhook signature verification failed:", err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    // Audit every event we accept, not just the ones we act on.
+    // event_id is added by the payments-hardening migration; when that column is
+    // not present yet we retry without it rather than losing the audit trail.
+    let auditId = null;
+    try {
+      const row = { gateway: "stripe", event_type: event.type, payload: event, processed: false };
+      let { data, error } = await supabaseAdmin
+        .from("payment_webhooks")
+        .insert({ ...row, event_id: event.id })
+        .select("id")
+        .maybeSingle();
+
+      if (error && error.code === "23505") {
+        // Same event delivered twice — already audited, and every handler below
+        // is idempotent, so acknowledge without reprocessing.
+        console.log(`Duplicate Stripe event ${event.id} ignored.`);
+        return res.status(200).json({ received: true, duplicate: true });
+      }
+      if (error) {
+        ({ data, error } = await supabaseAdmin
+          .from("payment_webhooks")
+          .insert(row)
+          .select("id")
+          .maybeSingle());
+        if (error) console.warn("Could not audit webhook event:", error.message);
+      }
+      auditId = data?.id || null;
+    } catch (logErr) {
+      console.warn("Could not audit webhook event:", logErr.message);
+    }
+
+    // Do the work BEFORE responding. Returning 200 early would tell Stripe the
+    // event was handled even when it failed, and Stripe would never retry.
+    try {
+      switch (event.type) {
+        case "checkout.session.completed":
+        case "checkout.session.async_payment_succeeded": {
+          const session = event.data.object;
+          if (session.metadata?.type === "membership") {
+            await activateMembership(session);
+          } else if (session.payment_status === "paid") {
+            await confirmDonationBySession(session);
+          } else {
+            // Asynchronous method (e.g. some bank debits) — wait for
+            // async_payment_succeeded before crediting anything.
+            console.log(
+              `Session ${session.id} completed with payment_status=` +
+              `${session.payment_status}; awaiting settlement.`
+            );
+          }
+          break;
+        }
+
+        case "checkout.session.async_payment_failed":
+          await markTransactionTerminal(event.data.object, "failed");
+          break;
+
+        // ── Membership subscription lifecycle ──────────────────────────────
+        // invoice.paid covers the first charge AND every renewal. Skipping the
+        // first one here would double-credit alongside checkout.session.completed,
+        // so only subscription_cycle (and later) invoices are treated as renewals.
+        case "invoice.paid": {
+          const invoice = event.data.object;
+          if (invoice.billing_reason === "subscription_create") {
+            console.log(`Initial invoice ${invoice.id} handled by checkout.session.completed.`);
+          } else if (invoice.subscription) {
+            await handleInvoicePaid(invoice);
+          }
+          break;
+        }
+
+        case "invoice.payment_failed":
+          await handleInvoicePaymentFailed(event.data.object);
+          break;
+
+        case "customer.subscription.updated": {
+          // Covers plan changes, pauses, and dunning state transitions.
+          const sub = event.data.object;
+          if (["canceled", "unpaid", "incomplete_expired"].includes(sub.status)) {
+            await handleSubscriptionEnded(sub);
+          } else if (sub.metadata?.userId) {
+            const { error } = await supabaseAdmin
+              .from("profiles")
+              .update({
+                subscription_status: sub.status,
+                subscription_period_end: periodEndISO(sub),
+              })
+              .eq("id", sub.metadata.userId);
+            if (error && !isMissingColumnError(error)) {
+              throw new Error(`Could not sync subscription: ${error.message}`);
+            }
+          }
+          break;
+        }
+
+        case "customer.subscription.deleted":
+          await handleSubscriptionEnded(event.data.object);
+          break;
+
+        case "checkout.session.expired":
+          await markTransactionTerminal(event.data.object, "cancelled");
+          break;
+
+        case "charge.refunded":
+          await handleChargeRefunded(event.data.object);
+          break;
+
+        default:
+          console.log(`Unhandled Stripe event type: ${event.type}`);
+      }
+
+      if (auditId) {
+        await supabaseAdmin
+          .from("payment_webhooks")
+          .update({ processed: true })
+          .eq("id", auditId);
+      }
+
+      return res.status(200).json({ received: true });
+
+    } catch (err) {
+      // 5xx so Stripe retries on its own schedule. Every handler above is
+      // idempotent, so a retry is safe.
+      console.error(`Error processing Stripe webhook ${event.type} (${event.id}):`, err);
+      return res.status(500).json({ error: "Webhook processing failed." });
     }
   }
 );
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ADMIN
+//
+// Admin figures are assembled here, with the service role, rather than being
+// queried from the browser. That keeps the full payments ledger behind RLS while
+// still letting the dashboard show real platform totals.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ADMIN_EMAILS is a bootstrap escape hatch so the first administrator can sign in
+// before public.admin_users has any rows. admin_users is the real authority.
+const ADMIN_EMAILS = new Set(
+  (process.env.ADMIN_EMAILS || "admin@arishu.com")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+// Resolves the caller and confirms they are an administrator.
+// Responds and returns null when they are not, so callers can simply bail out.
+async function requireAdmin(req, res) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "You must be signed in." });
+    return null;
+  }
+
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
+  if (error || !user) {
+    res.status(401).json({ error: "Your session has expired. Please sign in again." });
+    return null;
+  }
+
+  const { data: adminRow } = await supabaseAdmin
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const emailAllowed = user.email && ADMIN_EMAILS.has(user.email.toLowerCase());
+
+  if (!adminRow && !emailAllowed) {
+    res.status(403).json({ error: "Administrator access required." });
+    return null;
+  }
+
+  return user;
+}
+
+// GET /api/admin/overview — every figure the admin dashboard renders.
+app.get("/api/admin/overview", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  try {
+    const [
+      { data: campaigns, error: campErr },
+      { data: profiles,  error: profErr },
+      { data: payments,  error: payErr },
+      { data: txns,      error: txnErr },
+    ] = await Promise.all([
+      supabaseAdmin.from("campaigns")
+        .select("id, title, status, goal_amount, raised_amount, backers_count, deadline, created_at, creator_id")
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.from("profiles")
+        .select("id, full_name, email, role, is_subscribed, created_at")
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.from("payments")
+        .select("id, campaign_id, creator_id, donor_id, donor_name, donor_country, amount, platform_fee, currency, status, anonymous, created_at")
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.from("payment_transactions")
+        .select("id, amount, status, webhook_verified, created_at")
+        .order("created_at", { ascending: false }),
+    ]);
+
+    if (campErr || profErr || payErr || txnErr) {
+      console.error("Admin overview query error:", campErr || profErr || payErr || txnErr);
+      return res.status(500).json({ error: "Could not load platform data." });
+    }
+
+    const allCampaigns = campaigns || [];
+    const allProfiles  = profiles  || [];
+    const allPayments  = payments  || [];
+    const allTxns      = txns      || [];
+
+    const nameById = new Map(allProfiles.map((p) => [p.id, p.full_name]));
+    const titleById = new Map(allCampaigns.map((c) => [c.id, c.title]));
+
+    // Sum in integer paise so repeated addition cannot drift.
+    const sumPaise = (rows) => rows.reduce((acc, r) => acc + Math.round((Number(r.amount) || 0) * 100), 0);
+    const toUnits  = (paise) => paise / 100;
+
+    const succeeded = allPayments.filter((p) => p.status === "success");
+    const refunded  = allPayments.filter((p) => p.status === "refunded");
+    const failed    = allPayments.filter((p) => p.status === "failed");
+    const pendingTxns = allTxns.filter((t) => t.status === "pending");
+    const capturedTxns = allTxns.filter((t) => t.status === "captured");
+
+    const countBy = (rows, key) =>
+      rows.reduce((acc, r) => { const k = r[key] || "Unknown"; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
+
+    // A campaign counts as awaiting review while it has not been put live and has
+    // not been closed off — the closest thing to a queue until the approval
+    // workflow exists.
+    const awaitingReview = allCampaigns.filter(
+      (c) => c.status === "Pre-Production" || c.status === "Development"
+    );
+
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recentSucceeded = succeeded.filter((p) => new Date(p.created_at).getTime() >= thirtyDaysAgo);
+
+    // Per-day volume for the last 30 days, for the dashboard chart.
+    const dailyMap = {};
+    recentSucceeded.forEach((p) => {
+      const day = new Date(p.created_at).toISOString().slice(0, 10);
+      dailyMap[day] = (dailyMap[day] || 0) + Math.round((Number(p.amount) || 0) * 100);
+    });
+    const volumeSeries = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      volumeSeries.push({ date: d, total: toUnits(dailyMap[d] || 0) });
+    }
+
+    // Contribution totals per user, for the registry table.
+    const contributedByUser = {};
+    succeeded.forEach((p) => {
+      if (!p.donor_id) return;
+      contributedByUser[p.donor_id] = (contributedByUser[p.donor_id] || 0) + Math.round((Number(p.amount) || 0) * 100);
+    });
+    const campaignsByCreator = {};
+    allCampaigns.forEach((c) => {
+      if (!c.creator_id) return;
+      campaignsByCreator[c.creator_id] = (campaignsByCreator[c.creator_id] || 0) + 1;
+    });
+
+    return res.status(200).json({
+      generatedAt: new Date().toISOString(),
+      currency: PLATFORM_CURRENCY,
+
+      stats: {
+        campaignsTotal:    allCampaigns.length,
+        campaignsByStatus: countBy(allCampaigns, "status"),
+        campaignsAwaitingReview: awaitingReview.length,
+        campaignsFundingLive: allCampaigns.filter((c) => c.status === "Funding Live").length,
+
+        usersTotal:      allProfiles.length,
+        subscribersTotal: allProfiles.filter((p) => p.is_subscribed).length,
+        creatorsTotal:   allProfiles.filter((p) => p.role && p.role !== "user").length,
+        usersByRole:     countBy(allProfiles, "role"),
+
+        totalRaised:      toUnits(sumPaise(succeeded)),
+        totalRaised30d:   toUnits(sumPaise(recentSucceeded)),
+        platformFees:     toUnits(succeeded.reduce((a, p) => a + Math.round((Number(p.platform_fee) || 0) * 100), 0)),
+        refundedTotal:    toUnits(sumPaise(refunded)),
+
+        paymentsSucceeded: succeeded.length,
+        paymentsFailed:    failed.length,
+        paymentsRefunded:  refunded.length,
+
+        transactionsTotal:    allTxns.length,
+        transactionsPending:  pendingTxns.length,
+        transactionsCaptured: capturedTxns.length,
+        pendingValue:         toUnits(sumPaise(pendingTxns)),
+      },
+
+      volumeSeries,
+
+      // Campaigns that need an admin decision.
+      reviewQueue: awaitingReview.slice(0, 12).map((c) => ({
+        id: c.id,
+        title: c.title,
+        status: c.status,
+        goalAmount: Number(c.goal_amount) || 0,
+        raisedAmount: Number(c.raised_amount) || 0,
+        creatorName: nameById.get(c.creator_id) || "Unknown creator",
+        createdAt: c.created_at,
+        deadline: c.deadline,
+      })),
+
+      // All campaigns, for the monitoring table.
+      campaigns: allCampaigns.slice(0, 100).map((c) => ({
+        id: c.id,
+        title: c.title,
+        status: c.status,
+        goalAmount: Number(c.goal_amount) || 0,
+        raisedAmount: Number(c.raised_amount) || 0,
+        backersCount: Number(c.backers_count) || 0,
+        creatorName: nameById.get(c.creator_id) || "Unknown creator",
+        deadline: c.deadline,
+        createdAt: c.created_at,
+      })),
+
+      users: allProfiles.slice(0, 100).map((p) => ({
+        id: p.id,
+        fullName: p.full_name,
+        email: p.email,
+        role: p.role,
+        isSubscribed: !!p.is_subscribed,
+        campaignCount: campaignsByCreator[p.id] || 0,
+        contributedTotal: toUnits(contributedByUser[p.id] || 0),
+        createdAt: p.created_at,
+      })),
+
+      recentPayments: allPayments.slice(0, 15).map((p) => ({
+        id: p.id,
+        donorName: p.anonymous ? "Anonymous" : (p.donor_name || "Anonymous"),
+        amount: Number(p.amount) || 0,
+        status: p.status,
+        country: p.donor_country || null,
+        campaignTitle: titleById.get(p.campaign_id) || "(campaign removed)",
+        createdAt: p.created_at,
+      })),
+    });
+
+  } catch (err) {
+    console.error("Unexpected error in /api/admin/overview:", err);
+    return res.status(500).json({ error: "Could not load platform data." });
+  }
+});
+
+// GET /api/admin/me — lets the dashboard decide whether to render at all.
+app.get("/api/admin/me", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  return res.status(200).json({ isAdmin: true, email: admin.email });
+});
+
+// GET /api/admin/review-queue — campaigns waiting on a decision.
+app.get("/api/admin/review-queue", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, description, status, goal_amount, project_type, genre, location, created_at, submitted_at, creator_id, profiles:creator_id ( full_name, email, role )")
+      .in("status", ["Submitted", "Under Review"])
+      .order("submitted_at", { ascending: true, nullsFirst: false });
+
+    if (error) throw error;
+    return res.status(200).json({ campaigns: data || [] });
+  } catch (err) {
+    console.error("Review queue failed:", err.message);
+    return res.status(500).json({ error: "Could not load the review queue." });
+  }
+});
+
+// POST /api/admin/campaigns/:id/review — record a review decision.
+// Body: { status, note }
+//
+// This is the only path that can move a campaign into a review status. The
+// database enforces the same rule (migration 0005), so a bug here cannot let a
+// creator approve their own work.
+app.post("/api/admin/campaigns/:id/review", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  const campaignId = req.params.id;
+  const { status, note } = req.body || {};
+
+  if (!REVIEW_STATUSES.has(status)) {
+    return res.status(400).json({
+      error: `status must be one of: ${[...REVIEW_STATUSES].join(", ")}`,
+    });
+  }
+  if (status === "Rejected" && (!note || !String(note).trim())) {
+    return res.status(400).json({ error: "A rejection needs a reason the creator can read." });
+  }
+
+  try {
+    const { data: campaign, error: loadErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, creator_id, status, title")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (loadErr) throw loadErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    // The rule from the brief, checked explicitly so the error is readable.
+    if (campaign.creator_id === admin.id) {
+      return res.status(403).json({
+        error: "You cannot review your own campaign. Ask another admin to decide.",
+      });
+    }
+
+    const { error: updateErr } = await supabaseAdmin
+      .from("campaigns")
+      .update({
+        status,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: admin.id,
+        review_note: note ? String(note).trim() : null,
+      })
+      .eq("id", campaignId);
+
+    if (updateErr) throw updateErr;
+
+    const { error: auditErr } = await supabaseAdmin.from("campaign_reviews").insert({
+      campaign_id: campaignId,
+      reviewer_id: admin.id,
+      from_status: campaign.status,
+      to_status:   status,
+      note:        note ? String(note).trim() : null,
+    });
+    if (auditErr) console.warn("Review audit row not written:", auditErr.message);
+
+    console.log(`Campaign ${campaignId} "${campaign.title}": ${campaign.status} → ${status} by ${admin.email}`);
+    return res.status(200).json({ success: true, status });
+  } catch (err) {
+    console.error("Review decision failed:", err.message);
+    return res.status(500).json({ error: "Could not record the review decision." });
+  }
+});
+
+// POST /api/admin/reconcile-payments — settle transactions stranded at "pending".
+// Asks Stripe what actually happened to each stale session: anything genuinely
+// paid gets credited (recovering donations a missed webhook lost), everything
+// else is closed out. Runs automatically in the background too; this endpoint is
+// for clearing a known backlog on demand.
+app.post("/api/admin/reconcile-payments", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  if (!stripe) {
+    return res.status(503).json({ error: "Payment gateway not configured." });
+  }
+
+  try {
+    const result = await reapStalePendingTransactions();
+    return res.status(200).json({
+      success: true,
+      settled: result.reaped,
+      recovered: result.recovered,
+      message: `${result.reaped} transaction(s) settled, ${result.recovered} recovered as paid.`,
+    });
+  } catch (err) {
+    console.error("Reconcile failed:", err);
+    return res.status(500).json({ error: "Reconciliation failed." });
+  }
+});
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {

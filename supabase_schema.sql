@@ -56,6 +56,7 @@ CREATE TABLE public.actor_profiles (
   name TEXT NOT NULL,
   photo_url TEXT,
   dob DATE,
+  age INT,            -- denormalised convenience copy; derive from dob when displaying
   gender TEXT,
   location TEXT,
   email TEXT,
@@ -147,10 +148,10 @@ CREATE TABLE IF NOT EXISTS public.payments (
   amount_to_creator      NUMERIC(12,2) NOT NULL DEFAULT 0,
   currency               TEXT NOT NULL DEFAULT 'INR',
 
-  -- Gateway (null until Razorpay/PayPal integration)
-  payment_gateway        TEXT NOT NULL DEFAULT 'simulated',  -- 'razorpay' | 'paypal' | 'simulated'
-  gateway_payment_id     TEXT,
-  gateway_order_id       TEXT,
+  -- Gateway
+  payment_gateway        TEXT NOT NULL DEFAULT 'stripe',  -- 'stripe' (legacy rows may read 'razorpay' | 'simulated')
+  gateway_payment_id     TEXT,   -- Stripe PaymentIntent id
+  gateway_order_id       TEXT,   -- Stripe Checkout Session id (idempotency key; UNIQUE via migration 0001)
   gateway_transaction_id TEXT,
 
   -- Status: pending | success | failed | refunded | cancelled
@@ -165,10 +166,12 @@ CREATE TABLE IF NOT EXISTS public.payments (
 );
 
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
--- Public can read (anonymous payments show as Anonymous in frontend)
-CREATE POLICY "Public read payments" ON public.payments FOR SELECT USING (true);
--- Backend uses service_role key to bypass RLS for inserts/updates
--- No public insert/update policies needed
+-- NOTE: the original policy here was FOR SELECT USING (true), which exposed
+-- every donor's email, name and city to anyone holding the public anon key.
+-- Migration 20260826_0002_rls_hardening.sql replaces it with donor-scoped and
+-- creator-scoped policies, plus a public campaign_supporters view that carries
+-- no personal data. Apply that migration; do not recreate the open policy.
+-- Backend uses the service_role key to bypass RLS for inserts/updates.
 
 
 -- 6. Payment Webhooks Table
@@ -176,7 +179,7 @@ CREATE POLICY "Public read payments" ON public.payments FOR SELECT USING (true);
 -- Backend writes here via service_role key.
 CREATE TABLE IF NOT EXISTS public.payment_webhooks (
   id           UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  gateway      TEXT NOT NULL,         -- 'razorpay' | 'paypal'
+  gateway      TEXT NOT NULL,         -- 'stripe'
   event_type   TEXT NOT NULL,
   payload      JSONB NOT NULL,
   processed    BOOLEAN DEFAULT false,
@@ -188,7 +191,7 @@ ALTER TABLE public.payment_webhooks ENABLE ROW LEVEL SECURITY;
 
 
 -- 7. Payment Transactions Table
--- Source of truth for every Razorpay payment attempt.
+-- Source of truth for every Stripe payment attempt.
 -- Created when an order is initiated and updated at each stage.
 -- gateway_order_id is the idempotency key (unique per order).
 CREATE TABLE IF NOT EXISTS public.payment_transactions (
@@ -214,14 +217,14 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   amount_to_creator       NUMERIC(12,2) DEFAULT 0,        -- amount - fee
   currency                TEXT NOT NULL DEFAULT 'INR',
 
-  -- Razorpay identifiers
-  payment_gateway         TEXT NOT NULL DEFAULT 'razorpay',
-  gateway_order_id        TEXT UNIQUE,                    -- Idempotency key (Razorpay order_id)
-  gateway_payment_id      TEXT,                           -- Filled after payment captured
-  gateway_signature       TEXT,                           -- HMAC signature from Razorpay
+  -- Gateway identifiers
+  payment_gateway         TEXT NOT NULL DEFAULT 'stripe',
+  gateway_order_id        TEXT UNIQUE,                    -- Idempotency key (Stripe Checkout Session id)
+  gateway_payment_id      TEXT,                           -- Stripe PaymentIntent id, set once captured
+  gateway_signature       TEXT,                           -- legacy Razorpay HMAC; unused by Stripe
   receipt                 TEXT,                           -- Our internal receipt reference
 
-  -- Payment method (upi, card, netbanking, wallet)
+  -- Payment method (card; upi/netbanking/wallet retained for legacy rows)
   payment_method          TEXT,
 
   -- Status lifecycle: pending → authorized → captured → completed | failed | refunded | cancelled
@@ -284,19 +287,11 @@ CREATE POLICY "Actor can update own payout details"
 -- Admin / backend uses service_role to read all payout details for settlement
 
 
--- 9. Payment Webhooks Audit Table
--- Stores raw webhooks for audit and idempotency check.
-CREATE TABLE IF NOT EXISTS public.payment_webhooks (
-  id           UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  gateway      TEXT NOT NULL DEFAULT 'razorpay',
-  event_type   TEXT NOT NULL,
-  payload      JSONB NOT NULL,
-  processed    BOOLEAN DEFAULT false,
-  created_at   TIMESTAMPTZ DEFAULT now()
-);
-
-ALTER TABLE public.payment_webhooks ENABLE ROW LEVEL SECURITY;
--- Service role handles inserts and queries.
+-- 9. (removed) Duplicate payment_webhooks definition
+-- This file previously declared public.payment_webhooks a second time with a
+-- created_at column. Because it used CREATE TABLE IF NOT EXISTS it was always a
+-- no-op, and the live table matches section 6 above (received_at). Verified
+-- against the database. Migration 0001 adds the event_id idempotency column.
 
 -- Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_payment_transactions_order ON public.payment_transactions (gateway_order_id);

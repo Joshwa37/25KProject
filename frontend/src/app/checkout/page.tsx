@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { errorMessage } from "@/lib/types";
 
 type Step = 1 | 2 | 3;
 
 export default function CheckoutPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [tierName, setTierName] = useState("Premium Monthly");
   const [amount, setAmount] = useState(50);
   const [returnUrl, setReturnUrl] = useState("/creator/portfolio");
@@ -37,7 +39,9 @@ export default function CheckoutPage() {
         setSubmitting(true);
         const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
         try {
-          const res = await fetch(`${backendUrl}/api/payments/stripe/verify-session?sessionId=${sessionId}`);
+          const res = await fetch(
+            `${backendUrl}/api/payments/stripe/verify-session?sessionId=${encodeURIComponent(sessionId)}`
+          );
           const verifyData = await res.json();
           if (verifyData.success) {
             // Pre-initialize storage folders
@@ -55,8 +59,8 @@ export default function CheckoutPage() {
             setError(verifyData.error || "Subscription verification failed.");
             setStep(2);
           }
-        } catch (vErr: any) {
-          setError(vErr.message || "Failed to verify subscription.");
+        } catch (vErr) {
+          setError(errorMessage(vErr, "Failed to verify subscription."));
           setStep(2);
         } finally {
           setSubmitting(false);
@@ -106,14 +110,22 @@ export default function CheckoutPage() {
 
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
+      // The backend identifies the subscriber from this token and prices the tier
+      // itself, so userId, email and amount are no longer sent from the browser.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+
       const res = await fetch(`${backendUrl}/api/payments/stripe/create-membership-session`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({
           tier: tierName,
-          amount: amount,
-          userId: user.id,
-          userEmail: user.email,
           name: cardName,
           returnTo: returnUrl,
           origin: window.location.origin,
@@ -127,15 +139,15 @@ export default function CheckoutPage() {
 
       // Redirect to Stripe Checkout
       window.location.href = data.url;
-    } catch (err: any) {
-      setError(err.message || "Payment initiation failed.");
+    } catch (err) {
+      setError(errorMessage(err, "Payment initiation failed."));
       setSubmitting(false);
     }
   };
 
 
-  const formatAmount = (val: number) =>
-    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(val);
+  const formatAmount = (val: number | null | undefined) =>
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(val) || 0);
 
   return (
     <div className="min-h-screen bg-background text-on-surface antialiased flex flex-col items-center justify-center py-margin-desktop px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto relative overflow-hidden">
@@ -269,7 +281,7 @@ export default function CheckoutPage() {
               <div className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-20"></div>
               <span className="material-symbols-outlined text-4xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
-            <h2 className="font-headline-md text-headline-md text-on-surface mb-2">You're subscribed!</h2>
+            <h2 className="font-headline-md text-headline-md text-on-surface mb-2">You&rsquo;re subscribed!</h2>
             <p className="text-sm text-on-surface-variant max-w-xs mb-6">
               Your <strong className="text-on-surface">{tierName}</strong> membership is now active. Head to your portfolio to upload your actor profile and get listed in the Talent directory.
             </p>

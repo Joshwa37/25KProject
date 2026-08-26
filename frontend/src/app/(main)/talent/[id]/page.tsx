@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { errorMessage } from "@/lib/types";
+import type { Profile, ActorProfile } from "@/lib/types";
 
 export default function TalentProfilePage() {
   const params = useParams();
@@ -11,8 +13,8 @@ export default function TalentProfilePage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState<any>(null);
-  const [actorProfile, setActorProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [actorProfile, setActorProfile] = useState<ActorProfile | null>(null);
 
   const fetchProfile = async (profileId: string) => {
     try {
@@ -56,8 +58,8 @@ export default function TalentProfilePage() {
       if (useExt && extUrl) {
         window.location.href = extUrl;
       }
-    } catch (err: any) {
-      console.error("Error loading profile:", err.message);
+    } catch (err) {
+      console.error("Error loading profile:", errorMessage(err));
       setError("Failed to load creator profile.");
     } finally {
       setLoading(false);
@@ -88,7 +90,7 @@ export default function TalentProfilePage() {
           <span className="material-symbols-outlined text-3xl">open_in_new</span>
         </div>
         <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
-          Opening Creator's Custom Portfolio...
+          Opening Creator&rsquo;s Custom Portfolio...
         </h2>
         <p className="text-sm text-on-surface-variant max-w-md mx-auto mb-6 leading-relaxed">
           {actorProfile.name || "This creator"} has set their external website as their primary public profile. You are being redirected...
@@ -344,7 +346,7 @@ export default function TalentProfilePage() {
           <div className="lg:col-span-8 flex flex-col gap-gutter">
             
             {/* Visual Portfolio gallery items */}
-            {actorProfile?.photos && actorProfile.photos.length > 0 && (
+            {actorProfile?.photos && (actorProfile.photos ?? []).length > 0 && (
               <div className="glass-panel p-6 rounded-lg">
                 <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
                   <div className="flex items-center gap-2">
@@ -363,11 +365,11 @@ export default function TalentProfilePage() {
                   )}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {actorProfile.photos.map((photoUrl: string, idx: number) => (
+                  {(actorProfile.photos ?? []).map((photoUrl: string, idx: number) => (
                     <div
                       key={idx}
                       className={`relative rounded overflow-hidden group border border-white/5 aspect-square ${
-                        idx === 0 && actorProfile.photos.length > 2 ? "col-span-2 row-span-2 aspect-video md:aspect-auto" : ""
+                        idx === 0 && (actorProfile.photos ?? []).length > 2 ? "col-span-2 row-span-2 aspect-video md:aspect-auto" : ""
                       }`}
                     >
                       <img

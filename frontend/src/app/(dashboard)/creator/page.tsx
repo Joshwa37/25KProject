@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { errorMessage } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 
 export default function CreatorDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   // Profile Form States
   const [fullName, setFullName] = useState("");
@@ -63,8 +66,8 @@ export default function CreatorDashboardPage() {
           setCustomRole(data.role);
         }
       }
-    } catch (err: any) {
-      console.error("Error fetching profile details:", err.message);
+    } catch (err) {
+      console.error("Error fetching profile details:", errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -159,8 +162,8 @@ export default function CreatorDashboardPage() {
       setSuccess("Creator profile initialized successfully!");
       // Re-fetch profile to refresh layout
       await fetchProfile(user.id);
-    } catch (err: any) {
-      setError(err.message || "Failed to save profile details.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to save profile details."));
     } finally {
       setSaving(false);
     }

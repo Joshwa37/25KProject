@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
+import { errorMessage } from "@/lib/types";
+import type { Profile, ActorProfile } from "@/lib/types";
 
 type ModalType = "header" | "skills" | "physical" | "media" | "work" | "socials" | "deployment" | null;
 
@@ -18,9 +21,9 @@ export default function PortfolioPage() {
     setMounted(true);
   }, []);
 
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
-  const [actorProfile, setActorProfile] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [actorProfile, setActorProfile] = useState<ActorProfile | null>(null);
 
   // Active modal track
   const [activeModal, setActiveModal] = useState<ModalType>(null);
@@ -127,7 +130,7 @@ export default function PortfolioPage() {
     }
   };
 
-  const populateStateFromData = (prof: any, actorProf: any) => {
+  const populateStateFromData = (prof: Profile | null, actorProf: ActorProfile | null) => {
     if (prof) {
       setFullName(prof.full_name || "");
       setBio(prof.bio || "");
@@ -141,7 +144,7 @@ export default function PortfolioPage() {
       setActorAge(actorProf.age || 25);
 
       const genders = ["male", "female", "trans", "others"];
-      if (genders.includes(actorProf.gender)) {
+      if (actorProf.gender && genders.includes(actorProf.gender)) {
         setGenderSelected(actorProf.gender);
         setCustomGender("");
       } else if (actorProf.gender) {
@@ -163,7 +166,7 @@ export default function PortfolioPage() {
       setActorWeight(actorProf.weight || "");
 
       const tones = ["fair", "medium", "olive", "brown", "dark"];
-      if (tones.includes(actorProf.skin_tone)) {
+      if (actorProf.skin_tone && tones.includes(actorProf.skin_tone)) {
         setSkinToneSelected(actorProf.skin_tone);
         setCustomSkinTone("");
       } else if (actorProf.skin_tone) {
@@ -244,8 +247,8 @@ export default function PortfolioPage() {
       }
 
       populateStateFromData(data, actorData);
-    } catch (err: any) {
-      console.error("Error fetching portfolio details:", err.message);
+    } catch (err) {
+      console.error("Error fetching portfolio details:", errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -279,6 +282,7 @@ export default function PortfolioPage() {
   const handleFileUpload = async (file: File, folder: string, customFileName?: string) => {
     const bucket = "actor-photos";
 
+    if (!user) return null;
     try {
       const fileExt = file.name.split(".").pop();
       const fileName = customFileName
@@ -297,8 +301,8 @@ export default function PortfolioPage() {
 
       const cacheBustedUrl = `${publicUrl}?t=${Date.now()}`;
       return cacheBustedUrl;
-    } catch (err: any) {
-      console.error("Storage upload failure:", err.message);
+    } catch (err) {
+      console.error("Storage upload failure:", errorMessage(err));
       setError(`Failed to upload image. Please verify the 'actor-photos' bucket exists and is public in your Supabase storage.`);
       return null;
     }
@@ -427,7 +431,7 @@ export default function PortfolioPage() {
       return;
     }
     const file = e.target.files?.[0];
-    if (file) {
+    if (file && user) {
       setError("");
       setSuccess("");
       await clearStorageFolder(`${user.id}/title-card`);
@@ -469,8 +473,8 @@ export default function PortfolioPage() {
       setShowDeleteConfirm(false);
       router.push("/creator");
 
-    } catch (err: any) {
-      setError(err.message || "Failed to delete profile. Please try again.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to delete profile. Please try again."));
       setDeletingProfile(false);
     }
   };
@@ -480,10 +484,15 @@ export default function PortfolioPage() {
     e.preventDefault();
     setError("");
     setSuccess("");
+
+    if (!user) {
+      setError("Your session has expired. Please sign in again.");
+      return;
+    }
     setSaving(true);
 
     try {
-      let actorPayload: any = {
+      let actorPayload: Record<string, unknown> = {
         user_id: user.id,
         name: actorProfile?.name || fullName || profile?.full_name || "Actor Profile"
       };
@@ -607,8 +616,8 @@ export default function PortfolioPage() {
       setSuccess("Section updated successfully!");
       await fetchProfileData(user.id);
       setTimeout(() => setActiveModal(null), 800);
-    } catch (err: any) {
-      setError(err.message || "Failed to update profile.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to update profile."));
     } finally {
       setSaving(false);
     }
@@ -628,10 +637,10 @@ export default function PortfolioPage() {
         .eq("user_id", user.id);
 
       if (err) throw err;
-      setActorProfile((prev: any) => ({ ...prev, social_links: updatedSocials }));
+      setActorProfile((prev) => (prev ? { ...prev, social_links: updatedSocials } : prev));
       setSuccess(val ? "Set external portfolio as main public profile!" : "Switched back to standard profile.");
-    } catch (err: any) {
-      console.error("Toggle error:", err.message);
+    } catch (err) {
+      console.error("Toggle error:", errorMessage(err));
     }
   };
 
@@ -901,7 +910,7 @@ export default function PortfolioPage() {
               {galleryItems.map((item, idx) => (
                 <div key={idx} className="group relative rounded-xl overflow-hidden aspect-[4/5] bg-surface-container border border-white/5">
                   <img src={item.image} alt={item.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
-                  {("isReel" in item && (item as any).isReel) && (
+                  {("isReel" in item && Boolean((item as { isReel?: boolean }).isReel)) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                       <span className="material-symbols-outlined text-[36px] text-white">play_arrow</span>
                     </div>
@@ -1911,7 +1920,7 @@ export default function PortfolioPage() {
                           Set as Main Public Profile (Redirect Visitors)
                         </span>
                         <span className="text-xs text-on-surface-variant/80 block mt-0.5 leading-relaxed">
-                          When checked, clicking <strong>"Preview Profile"</strong> and anyone visiting your public profile link will be redirected directly to your portfolio website.
+                          When checked, clicking <strong>&ldquo;Preview Profile&rdquo;</strong> and anyone visiting your public profile link will be redirected directly to your portfolio website.
                         </span>
                       </div>
                     </label>

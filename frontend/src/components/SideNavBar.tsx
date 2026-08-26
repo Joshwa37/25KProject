@@ -25,6 +25,8 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
     { name: "Portfolio", href: "/creator/portfolio", icon: "person_search" },
     { name: "Campaigns", href: "/creator/campaigns", icon: "campaign" },
     { name: "Analytics", href: "/creator/analytics", icon: "monitoring" },
+    // Anyone can back a project, creators included, so this is always available.
+    { name: "My Contributions", href: "/dashboard", icon: "volunteer_activism", alwaysUnlocked: true },
     { name: "Membership", href: "/membership", icon: "workspace_premium" },
   ];
 
@@ -53,7 +55,9 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
         {sidebarLinks.map((link) => {
           const isActive = pathname === link.href;
           
-          if (isProfileSetupRequired) {
+          // Contribution history does not depend on having a creator profile,
+          // so it stays reachable during onboarding.
+          if (isProfileSetupRequired && !link.alwaysUnlocked) {
             return (
               <div
                 key={link.name}

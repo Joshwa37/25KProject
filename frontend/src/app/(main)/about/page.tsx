@@ -26,7 +26,7 @@ export default function AboutPage() {
               About Us
             </h2>
             <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-              Founded by a collective of filmmakers, technologists, and patrons of the arts, our platform provides a decentralized launchpad for projects that break conventional molds. We believe that groundbreaking stories shouldn't be gated by traditional bureaucratic studio systems.
+              Founded by a collective of filmmakers, technologists, and patrons of the arts, our platform provides a decentralized launchpad for projects that break conventional molds. We believe that groundbreaking stories shouldn&rsquo;t be gated by traditional bureaucratic studio systems.
             </p>
             <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
               By combining a state-of-the-art Talent Discovery module with a transparent crowdfunding system, we allow creators to retain full ownership of their intellectual property while building an active, engaged audience of backers from day one.

@@ -4,9 +4,58 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
+import { errorMessage } from "@/lib/types";
+import type { ActorProfile } from "@/lib/types";
+
+/** An actor_profiles row joined with the owning profile. */
+type TalentRow = ActorProfile & { profiles?: { role: string | null; is_subscribed: boolean | null } | null };
+
+/** The flattened shape the directory cards and filters actually use. */
+interface TalentCard {
+  id: string;
+  name: string;
+  role: string;
+  rating: string;
+  location: string;
+  experience_years: number;
+  image: string;
+  height: number | null;
+  skin_tone: string | null | undefined;
+  age: number | null;
+  skills: string[];
+  languages: string[];
+  external_portfolio_url: string | null;
+}
+
+
+// Age is derived from dob rather than read from a stored number, so it stays
+// correct as time passes.
+function ageFromDob(dob: string | null | undefined): number | null {
+  if (!dob) return null;
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) age -= 1;
+
+  return age >= 0 && age < 120 ? age : null;
+}
+
+// height is a free-text column, so values like "175", "175 cm" and "5'10\"" all
+// occur. Only a plausible centimetre value can drive the cm filters — anything
+// else (a feet-and-inches string, for instance) would silently match nothing.
+function parseHeightCm(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  const match = String(raw).match(/\d+(\.\d+)?/);
+  if (!match) return null;
+  const value = parseFloat(match[0]);
+  return Number.isFinite(value) && value >= 50 && value <= 260 ? value : null;
+}
 
 export default function TalentDiscoveryPage() {
-  const [dbTalents, setDbTalents] = useState<any[]>([]);
+  const [dbTalents, setDbTalents] = useState<TalentCard[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Filter States
@@ -81,17 +130,22 @@ export default function TalentDiscoveryPage() {
         if (error) throw error;
 
         if (data) {
-          const parsed = data.map((actor: any) => ({
+          const parsed: TalentCard[] = data.map((actor: TalentRow) => ({
             id: actor.user_id,
-            name: actor.name,
+            name: actor.name || "Unnamed creator",
             role: actor.profiles?.role || actor.actor_type || "actor",
             rating: "5.0",
             location: actor.location || "Not specified",
             experience_years: actor.experience_years || 0,
             image: actor.photo_url || "https://lh3.googleusercontent.com/aida-public/AB6AXuC__USS7pvnfb2_vLIO0CPypsJ7KCz3wMpz3X15OLVdU-nQDA6BBV_Dm3Qru_ts_9MIM9BWvjCGqvyIoVdOBHsNwujyyQmGUlxgiVq5H3Xof0osWatpkzOZ4XfCGxmiplIgOkghHJdyaEpw9MzMIXMHrwzDX4tGxKsPGwud76EUBZah8ULdciyMoTG_gtPxvURiI2YSm3Wtv5Ft1gZczNFQlFg_vHofi6Sqs4QemF3euEB-LlthSUG6ql9twpEmmVsPPY6CqRWa47rr",
-            height: actor.height ? parseFloat(actor.height) : null,
+            // height is stored as free text ("175", "175cm", "5'10\""). Pull the
+            // first number out, and only trust it if it reads as centimetres —
+            // otherwise the cm filters silently match nothing.
+            height: parseHeightCm(actor.height),
             skin_tone: actor.skin_tone,
-            age: actor.age || null,
+            // Prefer a live calculation from dob so ages stay correct over time;
+            // fall back to the stored age column.
+            age: ageFromDob(actor.dob) ?? (Number(actor.age) || null),
             skills: actor.skills || [],
             languages: actor.languages || [],
             external_portfolio_url: actor.social_links?.use_external_portfolio && actor.social_links?.deployment_url ? actor.social_links.deployment_url : null,
@@ -99,8 +153,8 @@ export default function TalentDiscoveryPage() {
           setDbTalents(parsed);
 
         }
-      } catch (err: any) {
-        console.error("Failed to query actors:", err.message);
+      } catch (err) {
+        console.error("Failed to query actors:", errorMessage(err));
       } finally {
         setLoading(false);
       }

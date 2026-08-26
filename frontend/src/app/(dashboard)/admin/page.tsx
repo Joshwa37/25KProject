@@ -1,368 +1,546 @@
+"use client";
+
 import Link from "next/link";
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import { errorMessage } from "@/lib/types";
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
+type Overview = {
+  generatedAt: string;
+  currency: string;
+  stats: {
+    campaignsTotal: number;
+    campaignsByStatus: Record<string, number>;
+    campaignsAwaitingReview: number;
+    campaignsFundingLive: number;
+    usersTotal: number;
+    subscribersTotal: number;
+    creatorsTotal: number;
+    usersByRole: Record<string, number>;
+    totalRaised: number;
+    totalRaised30d: number;
+    platformFees: number;
+    refundedTotal: number;
+    paymentsSucceeded: number;
+    paymentsFailed: number;
+    paymentsRefunded: number;
+    transactionsTotal: number;
+    transactionsPending: number;
+    transactionsCaptured: number;
+    pendingValue: number;
+  };
+  volumeSeries: { date: string; total: number }[];
+  reviewQueue: {
+    id: string; title: string; status: string; goalAmount: number;
+    raisedAmount: number; creatorName: string; createdAt: string; deadline: string | null;
+  }[];
+  campaigns: {
+    id: string; title: string; status: string; goalAmount: number; raisedAmount: number;
+    backersCount: number; creatorName: string; deadline: string | null; createdAt: string;
+  }[];
+  users: {
+    id: string; fullName: string; email: string; role: string; isSubscribed: boolean;
+    campaignCount: number; contributedTotal: number; createdAt: string;
+  }[];
+  recentPayments: {
+    id: string; donorName: string; amount: number; status: string;
+    country: string | null; campaignTitle: string; createdAt: string;
+  }[];
+};
+
+const formatINR = (v: number | null | undefined) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(v || 0);
+
+const formatDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+const statusTone = (status: string) => {
+  if (status === "Funding Live") return "text-green-400 bg-green-500/10 border-green-500/20";
+  if (status === "Completed") return "text-[#8ab4f8] bg-[#8ab4f8]/10 border-[#8ab4f8]/20";
+  if (status === "Closed") return "text-error bg-error/10 border-error/20";
+  return "text-primary bg-primary/10 border-primary/20";
+};
 
 export default function AdminDashboardPage() {
-  const queueItems = [
-    {
-      title: "Neon Genesis Pitch",
-      desc: "Sci-fi short film requiring $0 initial seed. Attached talent includes notable indie directors.",
-      by: "Studio 42",
-      time: "2h ago",
-      type: "Review",
-    },
-    {
-      title: "The Last Auteur",
-      desc: "Documentary feature. Flagged for secondary identity verification on lead producer.",
-      by: "E. Vance",
-      time: "5h ago",
-      type: "KYC Verify",
-    },
-    {
-      title: "Midnight Sun",
-      desc: "Incomplete financials submitted. Awaiting user update.",
-      by: "Nordic Films",
-      time: "1d ago",
-      type: "Draft",
-    },
-  ];
+  const [data, setData] = useState<Overview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [denied, setDenied] = useState(false);
+  const [error, setError] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [deciding, setDeciding] = useState<string | null>(null);
 
-  const entities = [
-    {
-      name: "Vanguard Media Capital",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuBbsXSYbbtK7ikIR9Tl5fVLM_81ZZAENZIByTvCAc4RT-b8-jdf35jRdJ_vjIVXq_b-_uJLSwPquUuBXQ5waS4lMQYoWWYxvuBN_jJ2dMlM7tg0IEnb-gz1KoBMlp3MUCZhzijmS7mvoqEZaOqyEngKmAgjG1kF0Uf5AAbWMj6cXzDaSh5lc4xtkrQExG5m7bmDcM4PCYf1NXbLXjecZE1VTeI4W8P4LAoSm3mQKoS3i6h5DkVX9pxtRb9TMDGb5SPEubzrL330vxmh",
-      clearance: "Tier 1 Institutional",
-      status: "Active",
-      deployed: "$0",
-    },
-    {
-      name: "Auteur Syndicate LLC",
-      avatar: null,
-      clearance: "Tier 2 Accredited",
-      status: "Active",
-      deployed: "$0",
-    },
-    {
-      name: "Elena Rostova",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuDsGPgDOzS09k4ZQigLyb4PrnQ4wEAbM1s0Q2AzTCWnFCVQ0uFRjpiXFXiIgbvuTBALcIIrfx8Gz7TfG5e1xaBijVncZIF0FC0pnn7t6z2hpXpxyXvRJihx9cTZTyivv1x0VWZxV3Zsg8L2Pbvslj6wF6BSqQxBFoJYR_hd3-gXuXvw5MaEGml2SLUB37TWgGanBTYuA3JPUNzGnUIIqpRSUXsDaFPmZk-Y4o_CLQSG2AMoSn_eLSn6VSSizQEPKXtJmOACDBDEpe8v",
-      clearance: "Creator / Lead",
-      status: "Inactive (30d)",
-      deployed: "--",
-    },
-    {
-      name: "Unknown Entity 0x8F2...",
-      avatar: "warning",
-      clearance: "Unverified",
-      status: "Suspended",
-      deployed: "--",
-    },
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setDenied(true);
+        return;
+      }
+
+      const res = await fetch(`${BACKEND_URL}/api/admin/overview`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        setDenied(true);
+        return;
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Could not load platform data.");
+      }
+
+      setData(await res.json());
+    } catch (err: unknown) {
+      setError(err instanceof Error ? errorMessage(err) : "Could not load platform data.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Record a review decision, then refresh so the queue reflects reality rather
+  // than an optimistic guess about what the server did.
+  const decide = async (campaignId: string, status: string) => {
+    let note: string | null = null;
+    if (status === "Rejected") {
+      note = window.prompt("What does the creator need to change? They will see this.");
+      if (note === null) return;               // cancelled
+      if (!note.trim()) {
+        setError("A rejection needs a reason the creator can act on.");
+        return;
+      }
+    }
+
+    setDeciding(campaignId);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setDenied(true);
+        return;
+      }
+
+      const res = await fetch(`${BACKEND_URL}/api/admin/campaigns/${campaignId}/review`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ status, note }),
+      });
+
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "Could not record that decision.");
+
+      await load();
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Could not record that decision."));
+    } finally {
+      setDeciding(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4" />
+        <p className="font-body-md text-on-surface-variant">Loading platform data…</p>
+      </div>
+    );
+  }
+
+  if (denied) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-8">
+        <span className="material-symbols-outlined text-5xl text-error mb-4">shield_lock</span>
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Administrator access required</h2>
+        <p className="text-on-surface-variant max-w-md mb-8">
+          This area is limited to platform administrators. If you should have access, ask an existing
+          administrator to add your account.
+        </p>
+        <Link href="/creator" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded">
+          Back to Creator Hub
+        </Link>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-8">
+        <span className="material-symbols-outlined text-5xl text-error mb-4">error</span>
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Could not load the dashboard</h2>
+        <p className="text-on-surface-variant max-w-md mb-8">{error || "No data was returned."}</p>
+        <button onClick={load} className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded cursor-pointer">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const s = data.stats;
+  const maxVolume = Math.max(1, ...data.volumeSeries.map((d) => d.total));
+  const filteredUsers = data.users.filter((u) => {
+    if (!userSearch.trim()) return true;
+    const q = userSearch.toLowerCase();
+    return (u.fullName || "").toLowerCase().includes(q)
+      || (u.email || "").toLowerCase().includes(q)
+      || (u.role || "").toLowerCase().includes(q);
+  });
+
+  const kpis = [
+    { icon: "campaign", label: "Campaigns", value: String(s.campaignsTotal), sub: `${s.campaignsFundingLive} funding live` },
+    { icon: "groups", label: "Registered Users", value: String(s.usersTotal), sub: `${s.creatorsTotal} creators · ${s.subscribersTotal} subscribed` },
+    { icon: "account_balance", label: "Total Raised", value: formatINR(s.totalRaised), sub: `${formatINR(s.totalRaised30d)} in last 30 days` },
+    { icon: "payments", label: "Successful Payments", value: String(s.paymentsSucceeded), sub: `${s.paymentsFailed} failed · ${s.paymentsRefunded} refunded` },
   ];
 
   return (
     <>
-      {/* Header Section */}
+      {/* Header */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-white/10">
         <div>
           <h1 className="font-headline-md text-headline-md text-on-surface">Platform Overview</h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-            Real-time system diagnostics and institutional metrics.
+            Live figures from the database — campaigns, users, and confirmed payments.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            System Nominal
-          </span>
           <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-2 px-4 rounded border border-white/5">
-            Last Updated: Just now
+            Updated {new Date(data.generatedAt).toLocaleTimeString("en-IN")}
           </span>
+          <button
+            onClick={load}
+            className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface hover:text-primary border border-white/10 hover:border-primary/40 py-2 px-4 rounded transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[16px]">refresh</span>
+            Refresh
+          </button>
         </div>
       </header>
 
-      {/* Platform Analytics Bento Grid */}
+      {/* KPI row */}
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        {/* DAU Card */}
-        <div className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-          <div className="flex justify-between items-start mb-4 relative z-10">
-            <span className="font-label-caps text-label-caps text-on-surface-variant">Daily Active Users</span>
-            <span className="material-symbols-outlined text-primary/80">groups</span>
+        {kpis.map((k) => (
+          <div key={k.label} className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="flex justify-between items-start mb-4 relative z-10">
+              <span className="font-label-caps text-label-caps text-on-surface-variant">{k.label}</span>
+              <span className="material-symbols-outlined text-primary/80">{k.icon}</span>
+            </div>
+            <div className="relative z-10">
+              <span className="font-headline-md text-headline-md text-on-surface">{k.value}</span>
+              <p className="text-[11px] text-on-surface-variant/70 mt-1">{k.sub}</p>
+            </div>
           </div>
-          <div className="relative z-10 flex items-baseline gap-3">
-            <span className="font-headline-md text-headline-md text-on-surface">0</span>
-            <span className="font-label-caps text-label-caps text-[#8ab4f8] flex items-center">
-              <span className="material-symbols-outlined text-[14px]">trending_up</span>
-              0%
-            </span>
-          </div>
-        </div>
-
-        {/* Churn Card */}
-        <div className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-error/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-          <div className="flex justify-between items-start mb-4 relative z-10">
-            <span className="font-label-caps text-label-caps text-on-surface-variant">Monthly Churn Rate</span>
-            <span className="material-symbols-outlined text-on-surface-variant">person_remove</span>
-          </div>
-          <div className="relative z-10 flex items-baseline gap-3">
-            <span className="font-headline-md text-headline-md text-on-surface">0%</span>
-            <span className="font-label-caps text-label-caps text-[#8ab4f8] flex items-center">
-              <span className="material-symbols-outlined text-[14px]">trending_down</span>
-              0%
-            </span>
-          </div>
-        </div>
-
-        {/* Conversion Card */}
-        <div className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-          <div className="flex justify-between items-start mb-4 relative z-10">
-            <span className="font-label-caps text-label-caps text-on-surface-variant">Investor Conversion</span>
-            <span className="material-symbols-outlined text-primary/80">filter_alt</span>
-          </div>
-          <div className="relative z-10 flex items-baseline gap-3">
-            <span className="font-headline-md text-headline-md text-on-surface">0%</span>
-            <span className="font-label-caps text-label-caps text-[#8ab4f8] flex items-center">
-              <span className="material-symbols-outlined text-[14px]">trending_up</span>
-              0%
-            </span>
-          </div>
-        </div>
-
-        {/* Volume Card */}
-        <div className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-          <div className="flex justify-between items-start mb-4 relative z-10">
-            <span className="font-label-caps text-label-caps text-on-surface-variant">30D Transaction Vol.</span>
-            <span className="material-symbols-outlined text-primary/80">account_balance</span>
-          </div>
-          <div className="relative z-10 flex items-baseline gap-3">
-            <span className="font-headline-md text-headline-md text-on-surface">$0</span>
-            <span className="font-label-caps text-label-caps text-on-surface-variant flex items-center">Flat</span>
-          </div>
-        </div>
+        ))}
       </section>
 
-      {/* Middle Row: Charts & Queues */}
+      {/* Money health strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Platform Fees Earned", value: formatINR(s.platformFees), tone: "text-primary" },
+          { label: "Refunded", value: formatINR(s.refundedTotal), tone: s.refundedTotal > 0 ? "text-error" : "text-on-surface" },
+          { label: "Pending Transactions", value: String(s.transactionsPending), tone: s.transactionsPending > 0 ? "text-[#e09468]" : "text-on-surface" },
+          { label: "Value Awaiting Confirmation", value: formatINR(s.pendingValue), tone: s.pendingValue > 0 ? "text-[#e09468]" : "text-on-surface" },
+        ].map((m) => (
+          <div key={m.label} className="bg-surface-container/40 border border-white/5 rounded-xl p-5">
+            <p className="font-label-caps text-[10px] uppercase tracking-widest text-on-surface-variant mb-2">{m.label}</p>
+            <p className={`text-xl font-bold ${m.tone}`}>{m.value}</p>
+          </div>
+        ))}
+      </section>
+
+      {s.transactionsPending > 0 && (
+        <div className="bg-[#e09468]/10 border border-[#e09468]/30 rounded-xl p-5 flex items-start gap-3">
+          <span className="material-symbols-outlined text-[#e09468] text-[20px] mt-0.5">warning</span>
+          <div>
+            <p className="text-on-surface font-semibold text-sm mb-1">
+              {s.transactionsPending} contribution{s.transactionsPending === 1 ? "" : "s"} never completed
+            </p>
+            <p className="text-xs text-on-surface-variant leading-relaxed max-w-2xl">
+              These payment attempts were started but never confirmed, so {formatINR(s.pendingValue)} is not counted
+              in any campaign total. Check that the Stripe webhook endpoint is registered and receiving events.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Volume chart + review queue */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Transaction Monitoring */}
         <div className="xl:col-span-2 bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface">Global Deal Flow</h2>
-            <div className="flex gap-2">
-              <button className="px-3 py-1 bg-surface border border-white/10 rounded font-label-caps text-label-caps text-on-surface hover:text-primary transition-colors">
-                1W
-              </button>
-              <button className="px-3 py-1 bg-primary/20 border border-primary/50 rounded font-label-caps text-label-caps text-primary transition-colors">
-                1M
-              </button>
-              <button className="px-3 py-1 bg-surface border border-white/10 rounded font-label-caps text-label-caps text-on-surface hover:text-primary transition-colors">
-                1Y
-              </button>
-            </div>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">Contribution Volume — 30 Days</h2>
+            <span className="font-label-caps text-label-caps text-primary">{formatINR(s.totalRaised30d)}</span>
           </div>
-          <div className="flex-1 min-h-[300px] relative border-b border-l border-white/10 flex items-end pt-4 pb-1 pl-1">
-            {/* Y Axis Labels */}
-            <div className="absolute -left-10 top-0 bottom-0 flex flex-col justify-between text-on-surface-variant font-label-caps text-label-caps py-2 text-right w-8">
-              <span>$0</span>
-              <span>$0</span>
-              <span>$0</span>
-              <span>$0</span>
-              <span>$0</span>
-              <span>0</span>
+
+          {s.totalRaised30d === 0 ? (
+            <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center">
+              <span className="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-2">bar_chart</span>
+              <p className="text-sm text-on-surface-variant/50">No confirmed contributions in the last 30 days.</p>
             </div>
-            {/* Background Grid */}
-            <div className="absolute inset-0 border-t border-white/5 top-[20%]"></div>
-            <div className="absolute inset-0 border-t border-white/5 top-[40%]"></div>
-            <div className="absolute inset-0 border-t border-white/5 top-[60%]"></div>
-            <div className="absolute inset-0 border-t border-white/5 top-[80%]"></div>
-            {/* Bars */}
-            <div className="w-full flex justify-between items-end h-full px-4 gap-2 relative z-10">
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[0%] relative group">
-                <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 rounded border border-white/10 font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                  $0
-                </div>
+          ) : (
+            <>
+              <div className="flex-1 min-h-[220px] flex items-end gap-1">
+                {data.volumeSeries.map((d) => {
+                  const pct = (d.total / maxVolume) * 100;
+                  return (
+                    <div key={d.date} className="flex-1 h-full flex flex-col justify-end items-center group relative">
+                      {d.total > 0 && (
+                        <div className="absolute bottom-full mb-1.5 hidden group-hover:block bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap z-10">
+                          {formatINR(d.total)}
+                        </div>
+                      )}
+                      <div
+                        className={`w-full rounded-t transition-all ${d.total > 0 ? "bg-gradient-to-t from-primary/50 to-primary" : "bg-white/5"}`}
+                        style={{ height: d.total > 0 ? `${Math.max(pct, 4)}%` : "2px" }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[0%]"></div>
-              <div className="w-full bg-primary/40 hover:bg-primary/60 transition-colors rounded-t-sm h-[0%] border-t border-primary"></div>
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[0%]"></div>
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[0%]"></div>
-              <div className="w-full bg-primary/60 hover:bg-primary/80 transition-colors rounded-t-sm h-[0%] border-t border-primary relative group">
-                <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-surface p-1 rounded border border-white/10 font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity text-primary whitespace-nowrap">
-                  $0
-                </div>
+              <div className="flex justify-between text-[10px] text-on-surface-variant/50 font-label-caps mt-3">
+                <span>{formatDate(data.volumeSeries[0]?.date ?? null)}</span>
+                <span>{formatDate(data.volumeSeries[data.volumeSeries.length - 1]?.date ?? null)}</span>
               </div>
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[70%]"></div>
-              <div className="w-full bg-primary/20 hover:bg-primary/40 transition-colors rounded-t-sm h-[40%]"></div>
-            </div>
-          </div>
-          <div className="flex justify-between text-on-surface-variant font-label-caps text-label-caps mt-3 pl-2">
-            <span>W1</span>
-            <span>W2</span>
-            <span>W3</span>
-            <span>W4</span>
-          </div>
+            </>
+          )}
         </div>
 
-        {/* Moderation Queue */}
+        {/* Review queue */}
         <div className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface">Moderation Queue</h2>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">Review Queue</h2>
             <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface px-2 py-1 rounded border border-white/10">
-              0 Pending
+              {s.campaignsAwaitingReview} pending
             </span>
           </div>
-          <div className="flex flex-col gap-4 flex-1 overflow-y-auto pr-2">
-            {queueItems.map((item, idx) => (
-              <div
-                key={idx}
-                className={`p-4 rounded-lg bg-surface border border-white/5 hover:border-white/20 transition-colors group cursor-pointer ${
-                  item.type === "Draft" ? "opacity-70" : ""
-                }`}
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <span className="font-button-text text-button-text text-on-surface group-hover:text-primary transition-colors">
-                    {item.title}
-                  </span>
-                  <span
-                    className={`font-label-caps text-label-caps px-2 py-0.5 rounded border ${
-                      item.type === "Review"
-                        ? "text-primary bg-primary/10 border-primary/20"
-                        : item.type === "KYC Verify"
-                        ? "text-[#8ab4f8] bg-[#8ab4f8]/10 border-[#8ab4f8]/20"
-                        : "text-on-surface-variant bg-white/5 border-white/10"
-                    }`}
-                  >
-                    {item.type}
-                  </span>
+
+          {data.reviewQueue.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
+              <span className="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-2">inbox</span>
+              <p className="text-sm text-on-surface-variant/50">Nothing awaiting review.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 flex-1 overflow-y-auto pr-1 max-h-[320px]">
+              {data.reviewQueue.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-4 rounded-lg bg-surface border border-white/5 hover:border-primary/30 transition-colors group"
+                >
+                  <div className="flex justify-between items-start gap-3 mb-2">
+                    <Link
+                      href={`/campaigns/${c.id}`}
+                      className="font-button-text text-button-text text-on-surface hover:text-primary transition-colors line-clamp-1"
+                    >
+                      {c.title}
+                    </Link>
+                    <span className={`font-label-caps text-label-caps px-2 py-0.5 rounded border whitespace-nowrap ${statusTone(c.status)}`}>
+                      {c.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-on-surface-variant mb-2">
+                    Goal {formatINR(c.goalAmount)} · raised {formatINR(c.raisedAmount)}
+                  </p>
+                  <div className="flex justify-between items-center text-[11px] text-on-surface-variant/70 mb-3">
+                    <span className="font-label-caps line-clamp-1">By {c.creatorName}</span>
+                    <span className="font-label-caps whitespace-nowrap">{formatDate(c.createdAt)}</span>
+                  </div>
+
+                  {/* Review decision. The backend re-checks that the reviewer is
+                      an admin and is not the campaign's own creator; this is only
+                      the control surface. */}
+                  <div className="flex flex-wrap gap-2 pt-3 border-t border-white/5">
+                    <button
+                      onClick={() => decide(c.id, "Approved")}
+                      disabled={deciding === c.id}
+                      className="flex-1 min-w-[92px] text-[11px] font-bold uppercase tracking-wider py-2 px-3 rounded border border-primary/40 text-primary hover:bg-primary/10 disabled:opacity-40 transition-colors cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => decide(c.id, "Funding Live")}
+                      disabled={deciding === c.id}
+                      className="flex-1 min-w-[92px] text-[11px] font-bold uppercase tracking-wider py-2 px-3 rounded border border-green-500/40 text-green-400 hover:bg-green-500/10 disabled:opacity-40 transition-colors cursor-pointer"
+                    >
+                      Go Live
+                    </button>
+                    <button
+                      onClick={() => decide(c.id, "Rejected")}
+                      disabled={deciding === c.id}
+                      className="flex-1 min-w-[92px] text-[11px] font-bold uppercase tracking-wider py-2 px-3 rounded border border-error/40 text-error hover:bg-error/10 disabled:opacity-40 transition-colors cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  </div>
                 </div>
-                <p className="font-body-md text-body-md text-on-surface-variant text-sm line-clamp-2 mb-3">
-                  {item.desc}
-                </p>
-                <div className="flex justify-between items-center text-xs text-on-surface-variant">
-                  <span className="font-label-caps">By: {item.by}</span>
-                  <span className="font-label-caps">{item.time}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button className="mt-4 w-full py-2 bg-transparent border border-white/10 text-on-surface font-button-text text-button-text rounded hover:bg-white/5 transition-colors">
-            View All Queue
-          </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* User Management Table */}
+      {/* Campaign monitoring */}
+      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+        <div className="p-6 border-b border-white/10 bg-surface-container/20">
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">Campaign Monitoring</h2>
+        </div>
+        {data.campaigns.length === 0 ? (
+          <p className="p-8 text-center text-sm text-on-surface-variant/60">No campaigns have been created yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr className="bg-surface/50 border-b border-white/10">
+                  {["Campaign", "Creator", "Status", "Progress", "Backers", "Deadline"].map((h) => (
+                    <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 font-body-md text-body-md text-on-surface">
+                {data.campaigns.map((c) => {
+                  const pct = c.goalAmount > 0 ? Math.min(100, Math.round((c.raisedAmount / c.goalAmount) * 100)) : 0;
+                  return (
+                    <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="p-4 font-semibold">
+                        <Link href={`/campaigns/${c.id}`} className="hover:text-primary transition-colors">{c.title}</Link>
+                      </td>
+                      <td className="p-4 text-on-surface-variant text-sm">{c.creatorName}</td>
+                      <td className="p-4">
+                        <span className={`font-label-caps text-label-caps border px-2 py-1 rounded whitespace-nowrap ${statusTone(c.status)}`}>
+                          {c.status}
+                        </span>
+                      </td>
+                      <td className="p-4 min-w-[160px]">
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-on-surface">{formatINR(c.raisedAmount)}</span>
+                          <span className="text-on-surface-variant">{pct}%</span>
+                        </div>
+                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                          <div className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full" style={{ width: `${pct}%` }} />
+                        </div>
+                        <p className="text-[10px] text-on-surface-variant/50 mt-1">of {formatINR(c.goalAmount)}</p>
+                      </td>
+                      <td className="p-4 text-sm tabular-nums">{c.backersCount}</td>
+                      <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(c.deadline)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Recent payments */}
+      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+        <div className="p-6 border-b border-white/10 bg-surface-container/20">
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">Recent Payments</h2>
+        </div>
+        {data.recentPayments.length === 0 ? (
+          <p className="p-8 text-center text-sm text-on-surface-variant/60">No payments recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr className="bg-surface/50 border-b border-white/10">
+                  {["Supporter", "Campaign", "Amount", "Status", "Date"].map((h) => (
+                    <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 font-body-md text-body-md text-on-surface">
+                {data.recentPayments.map((p) => (
+                  <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="p-4">
+                      <span className="font-semibold">{p.donorName}</span>
+                      {p.country && <span className="block text-[10px] text-on-surface-variant/50">{p.country}</span>}
+                    </td>
+                    <td className="p-4 text-on-surface-variant text-sm line-clamp-1">{p.campaignTitle}</td>
+                    <td className="p-4 font-bold text-primary whitespace-nowrap">{formatINR(p.amount)}</td>
+                    <td className="p-4">
+                      <span className={`font-label-caps text-label-caps border px-2 py-1 rounded ${
+                        p.status === "success" ? "text-green-400 bg-green-500/10 border-green-500/20"
+                        : p.status === "refunded" ? "text-[#e09468] bg-[#e09468]/10 border-[#e09468]/20"
+                        : "text-error bg-error/10 border-error/20"
+                      }`}>
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(p.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* User registry */}
       <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
         <div className="p-6 border-b border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-surface-container/20 gap-4">
-          <h2 className="font-headline-sm text-headline-sm text-on-surface">Institutional Access Registry</h2>
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">User Registry</h2>
           <div className="relative w-full sm:w-auto">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
-              search
-            </span>
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
             <input
-              className="bg-surface border border-white/10 rounded pl-10 pr-4 py-2 text-sm font-body-md text-on-surface focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 w-full sm:w-64 transition-all animate-none"
-              placeholder="Search entity or hash..."
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              className="bg-surface border border-white/10 rounded pl-10 pr-4 py-2 text-sm font-body-md text-on-surface focus:outline-none focus:border-primary/50 w-full sm:w-64 transition-all"
+              placeholder="Search name, email or role…"
               type="text"
             />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-surface/50 border-b border-white/10">
-                <th className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">
-                  Entity Name
-                </th>
-                <th className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">
-                  Clearance Level
-                </th>
-                <th className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">
-                  Status
-                </th>
-                <th className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">
-                  Total Deployed
-                </th>
-                <th className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap text-right">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 font-body-md text-body-md text-on-surface">
-              {entities.map((ent, idx) => (
-                <tr key={idx} className="hover:bg-white/[0.02] transition-colors group">
-                  <td className="p-4 flex items-center gap-3">
-                    {ent.avatar === "warning" ? (
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-error/20 bg-error/5 flex items-center justify-center shrink-0">
-                        <span className="material-symbols-outlined text-error text-[16px]">warning</span>
-                      </div>
-                    ) : ent.avatar ? (
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 shrink-0">
-                        <img className="w-full h-full object-cover" alt={ent.name} src={ent.avatar} />
-                      </div>
-                    ) : (
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-surface flex items-center justify-center font-label-caps text-label-caps text-on-surface-variant shrink-0">
-                        AS
-                      </div>
-                    )}
-                    <span className={`font-semibold group-hover:text-primary transition-colors ${ent.status === "Suspended" ? "text-error" : ""}`}>
-                      {ent.name}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <span
-                      className={`font-label-caps text-label-caps border px-2 py-1 rounded bg-opacity-5 ${
-                        ent.clearance.includes("Tier 1")
-                          ? "text-[#8ab4f8] border-[#8ab4f8]/20 bg-[#8ab4f8]"
-                          : ent.clearance.includes("Tier 2")
-                          ? "text-on-surface-variant border-white/10 bg-white"
-                          : ent.clearance.includes("Creator")
-                          ? "text-primary border-primary/20 bg-primary"
-                          : "text-error border-error/20 bg-error"
-                      }`}
-                    >
-                      {ent.clearance}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <span
-                      className={`flex items-center gap-1.5 text-sm ${
-                        ent.status.includes("Active")
-                          ? "text-on-surface"
-                          : ent.status.includes("Suspended")
-                          ? "text-error font-semibold"
-                          : "text-on-surface-variant"
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          ent.status.includes("Active")
-                            ? "bg-primary"
-                            : ent.status.includes("Suspended")
-                            ? "bg-error animate-pulse"
-                            : "bg-on-surface-variant"
-                        }`}
-                      ></span>
-                      {ent.status}
-                    </span>
-                  </td>
-                  <td className="p-4 font-label-caps text-label-caps">{ent.deployed}</td>
-                  <td className="p-4 text-right">
-                    <button className="text-on-surface-variant hover:text-primary transition-colors">
-                      <span className="material-symbols-outlined text-[20px]">
-                        {ent.status === "Suspended" ? "policy" : "more_vert"}
-                      </span>
-                    </button>
-                  </td>
+
+        {filteredUsers.length === 0 ? (
+          <p className="p-8 text-center text-sm text-on-surface-variant/60">
+            {data.users.length === 0 ? "No users have registered yet." : "No users match that search."}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr className="bg-surface/50 border-b border-white/10">
+                  {["Name", "Email", "Role", "Membership", "Campaigns", "Contributed", "Joined"].map((h) => (
+                    <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="p-4 border-t border-white/10 flex justify-center bg-surface-container/20">
-          <button className="font-button-text text-button-text text-on-surface-variant hover:text-primary transition-colors flex items-center gap-2">
-            Load More Records
-            <span className="material-symbols-outlined text-[16px]">expand_more</span>
-          </button>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-white/5 font-body-md text-body-md text-on-surface">
+                {filteredUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="p-4 font-semibold">{u.fullName || "—"}</td>
+                    <td className="p-4 text-on-surface-variant text-sm">{u.email}</td>
+                    <td className="p-4">
+                      <span className="font-label-caps text-label-caps border border-white/10 bg-white/5 px-2 py-1 rounded capitalize">
+                        {u.role || "user"}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      {u.isSubscribed ? (
+                        <span className="font-label-caps text-label-caps text-primary border border-primary/20 bg-primary/5 px-2 py-1 rounded">
+                          Premium
+                        </span>
+                      ) : (
+                        <span className="text-on-surface-variant/50 text-xs">Free</span>
+                      )}
+                    </td>
+                    <td className="p-4 tabular-nums text-sm">{u.campaignCount}</td>
+                    <td className="p-4 tabular-nums text-sm">
+                      {u.contributedTotal > 0 ? formatINR(u.contributedTotal) : "—"}
+                    </td>
+                    <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(u.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>
   );

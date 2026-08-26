@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { errorMessage as toErrorMessage } from "@/lib/types";
 
 type TabId = "signin" | "register";
 
@@ -64,7 +65,12 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
-  const [selectedRole, setSelectedRole] = useState("actor");
+  // New accounts start as "user", not "actor". The role picker was deliberately
+  // taken off this form — the real craft is chosen on the /creator onboarding
+  // page, which only appears while role === "user". Defaulting to "actor" here
+  // skipped that step entirely, so every director, producer and editor silently
+  // ended up filed as an actor with no way to correct it during sign-up.
+  const REGISTRATION_DEFAULT_ROLE = "user";
 
 
   // OTP Verification states
@@ -176,8 +182,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       setOtpTargetPhone(cleanPhone);
       setOtpStep(true);
       setSuccessMessage(resData.message || "Verification code sent to WhatsApp!");
-    } catch (err: any) {
-      setErrorMessage(err.message || "An error occurred. Please try again.");
+    } catch (err) {
+      setErrorMessage(toErrorMessage(err, "An error occurred. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -218,8 +224,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       setOtpTargetPhone(cleanPhone);
       setOtpStep(true);
       setSuccessMessage(resData.message || "Verification code sent to WhatsApp!");
-    } catch (err: any) {
-      setErrorMessage(err.message || "An error occurred. Please try again.");
+    } catch (err) {
+      setErrorMessage(toErrorMessage(err, "An error occurred. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -245,7 +251,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         ...(isRegistering && {
           fullName: fullName.trim(),
           email: registerEmail.trim().toLowerCase(),
-          role: selectedRole,
+          role: REGISTRATION_DEFAULT_ROLE,
         }),
       };
 
@@ -277,8 +283,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       setTimeout(() => {
         handleRedirect(resData.profile?.role, resData.profile?.email);
       }, 1000);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Verification failed. Please try again.");
+    } catch (err) {
+      setErrorMessage(toErrorMessage(err, "Verification failed. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -368,7 +374,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                 </button>
                 <h1 className="font-headline-md text-headline-md text-on-surface mb-2">WhatsApp OTP</h1>
                 <p className="font-body-md text-body-md text-on-surface-variant">
-                  We've sent a 6-digit code to <strong>{otpTargetPhone}</strong> on WhatsApp.
+                  We&rsquo;ve sent a 6-digit code to <strong>{otpTargetPhone}</strong> on WhatsApp.
                 </p>
                 <p className="text-xs text-primary-container mt-2">
                   ℹ️ Ensure you have joined the Twilio Sandbox on WhatsApp (send <code>join &lt;sandbox-keyword&gt;</code> to <code>+1 415 523 8886</code>).
@@ -476,7 +482,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     </p>
                   </div>
                   <form className="space-y-6" onSubmit={handleRegisterSubmit}>
-                    {/* Role selection removed */}
+                    {/* No role picker here by design — the craft is chosen on the
+                        /creator onboarding page immediately after sign-up. */}
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">

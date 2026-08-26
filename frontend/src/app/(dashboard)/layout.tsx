@@ -38,8 +38,11 @@ export default function DashboardLayout({
           setIsProfileSetupRequired(required);
           setLoading(false);
 
-          // Force redirect to creator onboarding page if profile is not set up
-          if (required && pathname !== "/creator") {
+          // Force redirect to creator onboarding when the creator profile is not
+          // set up — but never trap someone away from their own contribution
+          // history, which does not depend on being a creator.
+          const alwaysAllowed = pathname === "/creator" || pathname === "/dashboard";
+          if (required && !alwaysAllowed) {
             router.push("/creator");
           }
         }
@@ -74,8 +77,10 @@ export default function DashboardLayout({
     );
   }
 
-  // Prevent flash of protected page content while redirecting
-  if (isProfileSetupRequired && pathname !== "/creator") {
+  // Prevent flash of protected page content while redirecting.
+  // Must mirror the allowlist in the effect above, or /dashboard would render
+  // this spinner forever instead of the page.
+  if (isProfileSetupRequired && pathname !== "/creator" && pathname !== "/dashboard") {
     return (
       <div className="bg-surface-container-lowest text-on-surface antialiased h-screen w-full flex flex-col items-center justify-center relative z-10">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>

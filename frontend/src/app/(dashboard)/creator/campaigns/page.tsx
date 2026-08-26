@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { getDaysLeft } from "@/lib/campaign";
+import { errorMessage } from "@/lib/types";
+import type { Campaign } from "@/lib/types";
 
 
 const PROJECT_TYPES = [
@@ -24,7 +28,26 @@ const GENRE_OPTIONS = [
   "Biography", "Historical", "Musical",
 ];
 
-const STATUS_OPTIONS = ["Pre-Production", "Development", "Funding Live", "Completed", "Closed"];
+// A creator can only park a campaign as a Draft or hand it in for review.
+// Every other status ("Under Review", "Approved", "Funding Live", …) is a
+// reviewer decision — the database rejects a creator writing those directly,
+// so offering them here would only produce an error.
+const CREATOR_STATUS_OPTIONS = [
+  { value: "Draft", label: "Draft — keep editing, not public yet" },
+  { value: "Submitted", label: "Submit for review — ask to go live" },
+];
+
+/** How each lifecycle status should read to the creator, and how to colour it. */
+const STATUS_PRESENTATION: Record<string, { label: string; className: string }> = {
+  "Draft":        { label: "Draft",         className: "bg-white/5 text-on-surface-variant" },
+  "Submitted":    { label: "Submitted",     className: "bg-blue-500/20 text-blue-300" },
+  "Under Review": { label: "Under Review",  className: "bg-blue-500/20 text-blue-300" },
+  "Approved":     { label: "Approved",      className: "bg-primary/20 text-primary" },
+  "Rejected":     { label: "Changes Needed",className: "bg-error/20 text-error" },
+  "Funding Live": { label: "Funding Live",  className: "bg-green-500/20 text-green-400" },
+  "Funded":       { label: "Funded",        className: "bg-green-500/20 text-green-400" },
+  "Closed":       { label: "Closed",        className: "bg-error/20 text-error" },
+};
 
 const COUNTRIES_LIST = [
   "India",
@@ -87,7 +110,7 @@ const EMPTY_FORM = {
   long_description: "",
   project_type: "Short Film",
   genre: [] as string[],
-  status: "Pre-Production",
+  status: "Draft",
   country: "India",
   state: "Tamil Nadu",
   customCountry: "",
@@ -103,8 +126,8 @@ const EMPTY_FORM = {
 export default function CreatorCampaignsPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [user, setUser] = useState<any>(null);
-  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   useEffect(() => {
     setMounted(true);
@@ -122,7 +145,7 @@ export default function CreatorCampaignsPage() {
 
   // Extend / Close state
   const [showExtend, setShowExtend] = useState(false);
-  const [extendingCampaign, setExtendingCampaign] = useState<any>(null);
+  const [extendingCampaign, setExtendingCampaign] = useState<Campaign | null>(null);
   const [extendDays, setExtendDays] = useState("30");
   const [extendSaving, setExtendSaving] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
@@ -140,14 +163,24 @@ export default function CreatorCampaignsPage() {
   const [payoutSaving, setPayoutSaving] = useState(false);
   const [payoutError, setPayoutError] = useState("");
 
-  // Compute live days remaining from deadline (or stored days_left)
-  const getDaysLeft = (c: any) => {
-    if (c.deadline) {
-      const diff = new Date(c.deadline).getTime() - Date.now();
-      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  // Declared before the effect that calls it, and memoised, so the effect's
+  // dependency list can name it honestly instead of reaching a binding that
+  // does not exist yet.
+  const fetchCampaigns = useCallback(async (userId: string) => {
+    try {
+      const { data, error: err } = await supabase
+        .from("campaigns")
+        .select("*")
+        .eq("creator_id", userId)
+        .order("created_at", { ascending: false });
+      if (err) throw err;
+      setCampaigns(data || []);
+    } catch (err) {
+      console.error("Error fetching campaigns:", errorMessage(err));
+    } finally {
+      setLoading(false);
     }
-    return c.days_left ?? 0;
-  };
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -158,23 +191,7 @@ export default function CreatorCampaignsPage() {
       setUser(session.user);
       fetchCampaigns(session.user.id);
     });
-  }, []);
-
-  const fetchCampaigns = async (userId: string) => {
-    try {
-      const { data, error: err } = await supabase
-        .from("campaigns")
-        .select("*")
-        .eq("creator_id", userId)
-        .order("created_at", { ascending: false });
-      if (err) throw err;
-      setCampaigns(data || []);
-    } catch (err: any) {
-      console.error("Error fetching campaigns:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [router, fetchCampaigns]);
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -191,8 +208,8 @@ export default function CreatorCampaignsPage() {
         .from("actor-photos")
         .getPublicUrl(path);
       setForm((f) => ({ ...f, cover_image_url: publicUrl }));
-    } catch (err: any) {
-      setError("Cover image upload failed: " + err.message);
+    } catch (err) {
+      setError("Cover image upload failed: " + errorMessage(err));
     } finally {
       setUploadingCover(false);
     }
@@ -271,14 +288,14 @@ export default function CreatorCampaignsPage() {
       setError("");
       setSuccess("");
       setShowForm(true);
-    } catch (err: any) {
-      setPayoutError(err.message || "Failed to save payout details.");
+    } catch (err) {
+      setPayoutError(errorMessage(err, "Failed to save payout details."));
     } finally {
       setPayoutSaving(false);
     }
   };
 
-  const openEdit = (c: any) => {
+  const openEdit = (c: Campaign) => {
     const rawLoc = c.location || "";
     const parts = rawLoc.split(",").map((s: string) => s.trim());
     let countryVal = "India";
@@ -303,7 +320,7 @@ export default function CreatorCampaignsPage() {
       long_description: c.long_description || "",
       project_type: c.project_type || "Short Film",
       genre: c.genre || [],
-      status: c.status || "Pre-Production",
+      status: c.status === "Submitted" ? "Submitted" : "Draft",
       country: isCustomCountry ? "Others" : countryVal,
       state: isCustomState ? "Others" : stateVal,
       customCountry: isCustomCountry ? countryVal : "",
@@ -348,64 +365,49 @@ export default function CreatorCampaignsPage() {
       const locationParts = [selectedCity, selectedState, selectedCountry].filter(Boolean);
       const fullLocation = locationParts.join(", ") || selectedCountry || "India";
 
-      const payload: any = {
-        creator_id: currentUser.id,
+      // Editable fields only. creator_id is deliberately NOT in here: ownership
+      // never changes, and the database does not grant the browser permission to
+      // write it, so including it on an UPDATE would be rejected.
+      const payload: Record<string, unknown> = {
         title: form.title.trim(),
         description: form.description.trim() || null,
         long_description: form.long_description.trim() || null,
         project_type: form.project_type || "Short Film",
         genre: form.genre || [],
-        status: form.status || "Pre-Production",
+        status: form.status || "Draft",
         location: fullLocation,
         goal_amount: safeGoal,
         days_left: safeDays,
+        // deadline is what every countdown actually reads; days_left is the
+        // legacy fallback. Both must be written on edit as well as on create,
+        // otherwise changing the duration appears to do nothing.
+        deadline: deadlineDate.toISOString(),
         cover_image_url: form.cover_image_url || null,
       };
 
       if (editingId) {
-        let { error: err } = await supabase
+        const { error: err } = await supabase
           .from("campaigns")
           .update(payload)
           .eq("id", editingId)
           .eq("creator_id", currentUser.id);
-
-        if (err && (err.message?.includes("deadline") || err.code === "PGRST204")) {
-          delete payload.deadline;
-          const { error: err2 } = await supabase
-            .from("campaigns")
-            .update(payload)
-            .eq("id", editingId)
-            .eq("creator_id", currentUser.id);
-          if (err2) throw err2;
-        } else if (err) {
-          throw err;
-        }
+        if (err) throw err;
         setSuccess("Campaign updated successfully!");
       } else {
-        payload.deadline = deadlineDate.toISOString();
-        let { error: err } = await supabase
+        // Ownership is set once, at creation.
+        const { error: err } = await supabase
           .from("campaigns")
-          .insert(payload);
-
-        if (err && (err.message?.includes("deadline") || err.code === "PGRST204")) {
-          console.warn("Database 'campaigns' table missing 'deadline' column. Retrying insert without 'deadline' field...");
-          delete payload.deadline;
-          const { error: err2 } = await supabase
-            .from("campaigns")
-            .insert(payload);
-          if (err2) throw err2;
-        } else if (err) {
-          throw err;
-        }
+          .insert({ ...payload, creator_id: currentUser.id });
+        if (err) throw err;
         setSuccess("Campaign created! It's now live on the Campaigns page.");
       }
 
       setShowForm(false);
       setEditingId(null);
       fetchCampaigns(currentUser.id);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Campaign save error:", err);
-      setError(err.message || "Failed to save campaign. Please check inputs.");
+      setError(errorMessage(err, "Failed to save campaign. Please check inputs."));
     } finally {
       setSaving(false);
     }
@@ -413,6 +415,7 @@ export default function CreatorCampaignsPage() {
 
 
   const handleDelete = async (id: string) => {
+    if (!user) return;
     if (!confirm("Delete this campaign? This cannot be undone.")) return;
     setDeletingId(id);
     try {
@@ -441,15 +444,15 @@ export default function CreatorCampaignsPage() {
       if (err) throw err;
       setCampaigns((c) => c.filter((x) => x.id !== id));
       setSuccess("Campaign deleted successfully from database.");
-    } catch (err: any) {
-      setError("Failed to delete campaign: " + err.message);
+    } catch (err) {
+      setError("Failed to delete campaign: " + errorMessage(err));
     } finally {
       setDeletingId(null);
     }
   };
 
 
-  const openExtend = (c: any) => {
+  const openExtend = (c: Campaign) => {
     setExtendingCampaign(c);
     setExtendDays("30");
     setShowExtend(true);
@@ -477,14 +480,15 @@ export default function CreatorCampaignsPage() {
       setSuccess(`Deadline extended by ${days} day${days !== 1 ? "s" : ""}.`);
       setShowExtend(false);
       fetchCampaigns(user.id);
-    } catch (err: any) {
-      setError("Failed to extend: " + err.message);
+    } catch (err) {
+      setError("Failed to extend: " + errorMessage(err));
     } finally {
       setExtendSaving(false);
     }
   };
 
-  const handleClose = async (c: any) => {
+  const handleClose = async (c: Campaign) => {
+    if (!user) return;
     if (!confirm(`Close "${c.title}"? Donors will no longer be able to back this campaign.`)) return;
     setClosingId(c.id);
     try {
@@ -496,8 +500,8 @@ export default function CreatorCampaignsPage() {
       if (err) throw err;
       setSuccess("Campaign closed.");
       fetchCampaigns(user.id);
-    } catch (err: any) {
-      setError("Failed to close: " + err.message);
+    } catch (err) {
+      setError("Failed to close: " + errorMessage(err));
     } finally {
       setClosingId(null);
     }
@@ -631,8 +635,8 @@ export default function CreatorCampaignsPage() {
                     onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
                     className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
                   >
-                    {STATUS_OPTIONS.map((s) => (
-                      <option key={s} value={s} className="bg-[#15171c]">{s}</option>
+                    {CREATOR_STATUS_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value} className="bg-[#15171c]">{s.label}</option>
                     ))}
                   </select>
                 </div>
@@ -862,17 +866,27 @@ export default function CreatorCampaignsPage() {
                   <span className="text-primary font-bold">₹{Number(c.goal_amount).toLocaleString("en-IN")}</span>
                 </div>
 
+                {/* Reviewer feedback — the creator needs to see why a campaign
+                    was declined, otherwise a rejection is a dead end. */}
+                {c.status === "Rejected" && c.review_note && (
+                  <div className="mb-3 p-3 rounded-lg bg-error/10 border border-error/25">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-error mb-1">
+                      Changes requested
+                    </p>
+                    <p className="text-xs text-on-surface-variant leading-relaxed">{c.review_note}</p>
+                  </div>
+                )}
+
                 {/* Days left + Status row */}
                 <div className="flex items-center justify-between text-xs mb-3">
                   <div className="flex items-center gap-2">
                     <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                      c.status === "Funding Live" ? "bg-green-500/20 text-green-400" :
-                      c.status === "Closed" ? "bg-error/20 text-error" :
-                      c.status === "Completed" ? "bg-blue-500/20 text-blue-400" :
-                      "bg-white/5 text-on-surface-variant"
-                    }`}>{c.status}</span>
-                    {c.genre?.length > 0 && (
-                      <span className="text-[10px] text-on-surface-variant/60">{c.genre.slice(0, 2).join(", ")}</span>
+                      STATUS_PRESENTATION[c.status ?? ""]?.className ?? "bg-white/5 text-on-surface-variant"
+                    }`}>
+                      {STATUS_PRESENTATION[c.status ?? ""]?.label ?? c.status}
+                    </span>
+                    {(c.genre?.length ?? 0) > 0 && (
+                      <span className="text-[10px] text-on-surface-variant/60">{(c.genre ?? []).slice(0, 2).join(", ")}</span>
                     )}
                   </div>
                   <span className={`font-bold text-xs ${getDaysLeft(c) === 0 ? "text-error" : "text-on-surface-variant"}`}>

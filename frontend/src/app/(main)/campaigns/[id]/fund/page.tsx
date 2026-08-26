@@ -3,8 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
+import { errorMessage } from "@/lib/types";
+import type { Campaign } from "@/lib/types";
+import { getProgress } from "@/lib/campaign";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -22,7 +26,7 @@ export default function CampaignFundPage() {
   const params = useParams();
   const id = params?.id as string;
 
-  const [campaign, setCampaign] = useState<any>(null);
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>(1);
@@ -30,7 +34,7 @@ export default function CampaignFundPage() {
   const [paymentId, setPaymentId] = useState("");
 
   // Auth session
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
 
   // Step 2 — Amount
   const [donationInput, setDonationInput] = useState("");
@@ -105,18 +109,30 @@ export default function CampaignFundPage() {
         if (sessionId && status === "success") {
           setSubmitting(true);
           try {
-            const verifyRes = await fetch(`${BACKEND_URL}/api/payments/stripe/verify-session?sessionId=${sessionId}`);
+            const verifyRes = await fetch(
+              `${BACKEND_URL}/api/payments/stripe/verify-session?sessionId=${encodeURIComponent(sessionId)}`
+            );
             const verifyData = await verifyRes.json();
+
             if (verifyData.success) {
-              if (verifyData.paymentId) setPaymentId(verifyData.paymentId);
+              // The receipt reference is what a supporter can quote to support.
+              if (verifyData.receipt) setPaymentId(verifyData.receipt);
               if (verifyData.amount) setDonationInput(String(verifyData.amount));
               setStep(4);
+            } else if (verifyRes.status === 202) {
+              // Payment is still settling (some methods clear asynchronously).
+              // The Stripe webhook will confirm it and credit the campaign.
+              setStripeError(
+                "Your payment is still being confirmed by the bank. This can take a few minutes — " +
+                "you'll see it on your dashboard once it clears, and you do not need to pay again."
+              );
+              setStep(3);
             } else {
-              setStripeError(verifyData.error || "Payment verification failed.");
+              setStripeError(verifyData.error || "We could not confirm that payment.");
               setStep(3);
             }
-          } catch (vErr: any) {
-            setStripeError(vErr.message || "Failed to verify Stripe payment.");
+          } catch (vErr) {
+            setStripeError(errorMessage(vErr, "Failed to verify Stripe payment."));
             setStep(3);
           } finally {
             setSubmitting(false);
@@ -132,12 +148,12 @@ export default function CampaignFundPage() {
     init();
   }, [id]);
 
-  const formatINR = (val: number) =>
+  const formatINR = (val: number | null | undefined) =>
     new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 2,
-    }).format(val);
+    }).format(Number(val) || 0);
 
   // ── Open Stripe Checkout ──────────────────────────────────────────────────
   const openStripeCheckout = async () => {
@@ -181,9 +197,9 @@ export default function CampaignFundPage() {
       // ── Step 2: Redirect to Stripe Checkout ──
       window.location.href = orderData.url;
 
-    } catch (err: any) {
-      console.error("Stripe error:", err.message);
-      setStripeError(err.message || "Payment initiation failed. Please try again.");
+    } catch (err) {
+      console.error("Stripe error:", errorMessage(err));
+      setStripeError(errorMessage(err, "Payment initiation failed. Please try again."));
       setSubmitting(false);
     }
   };
@@ -212,9 +228,7 @@ export default function CampaignFundPage() {
     );
   }
 
-  const progress = campaign.goal_amount
-    ? Math.min(Math.round((campaign.raised_amount / campaign.goal_amount) * 100), 100)
-    : 0;
+  const progress = getProgress(campaign.raised_amount, campaign.goal_amount);
 
   return (
     <div className="min-h-screen bg-background text-on-surface antialiased flex flex-col items-center justify-center py-16 px-4 md:px-8 relative overflow-hidden">
@@ -392,7 +406,7 @@ export default function CampaignFundPage() {
               Your Donation
             </h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Enter how much you'd like to donate. We charge a 1% platform fee.
+              Enter how much you&rsquo;d like to donate. We charge a 1% platform fee.
             </p>
 
             {/* Amount input */}
@@ -570,7 +584,7 @@ export default function CampaignFundPage() {
                   <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-200 ${anonymous ? "left-5" : "left-1"}`} />
                 </div>
                 <span className="text-sm text-on-surface-variant group-hover:text-on-surface transition-colors">
-                  Donate anonymously <span className="text-on-surface-variant/50 text-xs">(your name won't appear publicly)</span>
+                  Donate anonymously <span className="text-on-surface-variant/50 text-xs">(your name won&rsquo;t appear publicly)</span>
                 </span>
               </label>
             </div>

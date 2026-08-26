@@ -3,24 +3,41 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { getDaysLeft, getProgress, formatINR } from "@/lib/campaign";
+import { errorMessage } from "@/lib/types";
+import type { Campaign } from "@/lib/types";
+
+/** A campaign row plus the creator's display name, resolved by join. */
+type CampaignWithCreator = Campaign & {
+  creator_name?: string | null;
+  profiles?: { full_name: string | null } | null;
+};
 
 export default function CampaignsPage() {
-  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignWithCreator[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
 
   useEffect(() => {
     const fetchCampaigns = async () => {
       try {
+        // The creator's name is joined from profiles — the card used to read a
+        // campaigns.creator_name column that has never existed, so the byline
+        // silently never rendered.
         const { data, error } = await supabase
           .from("campaigns")
-          .select("*")
+          .select("*, profiles:creator_id ( full_name )")
           .order("created_at", { ascending: false });
 
         if (error) throw error;
-        setCampaigns(data || []);
-      } catch (err: any) {
-        console.error("Failed to fetch campaigns:", err.message);
+        setCampaigns(
+          (data || []).map((c) => ({
+            ...c,
+            creator_name: c.profiles?.full_name ?? null,
+          }))
+        );
+      } catch (err) {
+        console.error("Failed to fetch campaigns:", errorMessage(err));
         setCampaigns([]);
       } finally {
         setLoading(false);
@@ -31,20 +48,6 @@ export default function CampaignsPage() {
   }, []);
 
   // Compute live days remaining from deadline (or created_at + days_left)
-  const getDaysLeft = (c: any) => {
-    if (c.deadline) {
-      const diff = new Date(c.deadline).getTime() - Date.now();
-      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-    }
-    if (c.created_at) {
-      const created = new Date(c.created_at).getTime();
-      const daysAllowed = c.days_left || 30;
-      const deadlineTime = created + daysAllowed * 24 * 60 * 60 * 1000;
-      const diff = deadlineTime - Date.now();
-      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-    }
-    return c.days_left ?? 0;
-  };
 
   const categories = ["All", "Feature Films", "Documentary", "Short Films", "Web Series", "VFX & Animation"];
 
@@ -57,15 +60,7 @@ export default function CampaignsPage() {
         (c.genre || []).some((g: string) => g.toLowerCase().includes(activeFilter.toLowerCase()))
       );
 
-  const formatAmount = (amount: number) => {
-    if (!amount) return "₹0";
-    return `₹${amount.toLocaleString("en-IN")}`;
-  };
 
-  const getProgress = (raised: number, goal: number) => {
-    if (!goal) return 0;
-    return Math.min(Math.round((raised / goal) * 100), 100);
-  };
 
 
   return (
@@ -210,7 +205,7 @@ export default function CampaignsPage() {
 
                       <div className="mt-6">
                         <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
-                          <span>{formatAmount(camp.raised_amount)} raised</span>
+                          <span>{formatINR(camp.raised_amount)} raised</span>
                           <span className="text-primary">{progress}% funded</span>
                         </div>
                         <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
@@ -233,7 +228,7 @@ export default function CampaignsPage() {
 
                           <div className="flex flex-col items-center gap-1.5 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatAmount(camp.goal_amount)}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatINR(camp.goal_amount)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
                           </div>
                         </div>

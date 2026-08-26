@@ -104,7 +104,7 @@ export default function PremiumMembershipPage() {
 
       {/* What you get */}
       <div className="max-w-xl mx-auto mb-10">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What's included</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What&rsquo;s included</p>
         <ul className="space-y-3">
           {features.map((f, i) => (
             <li key={i} className="flex items-center gap-3 bg-surface-container/30 border border-white/5 px-4 py-3 rounded-lg">

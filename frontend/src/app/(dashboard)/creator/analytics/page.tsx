@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { errorMessage } from "@/lib/types";
+import type { Profile, Payment } from "@/lib/types";
 
 type VelocityRange = "7D" | "30D" | "ALL";
 
 export default function CreatorAnalyticsPage() {
   const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<any>(null);
-  const [payments, setPayments] = useState<any[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [velocityRange, setVelocityRange] = useState<VelocityRange>("30D");
 
   const fetchAnalyticsData = async (userId: string) => {
@@ -30,8 +32,8 @@ export default function CreatorAnalyticsPage() {
         .order("created_at", { ascending: false });
 
       setPayments(paymentData || []);
-    } catch (err: any) {
-      console.error("Error fetching analytics data:", err.message);
+    } catch (err) {
+      console.error("Error fetching analytics data:", errorMessage(err));
       setPayments([]);
     } finally {
       setLoading(false);
@@ -63,11 +65,14 @@ export default function CreatorAnalyticsPage() {
   cutoff.setDate(cutoff.getDate() - velocityDays);
 
   const filteredForVelocity =
-    velocityRange === "ALL" ? payments : payments.filter((p) => new Date(p.created_at) >= cutoff);
+    velocityRange === "ALL"
+      ? payments
+      : payments.filter((p) => p.created_at && new Date(p.created_at) >= cutoff);
 
   // Group by date string
   const dailyMap: Record<string, number> = {};
   filteredForVelocity.forEach((p) => {
+    if (!p.created_at) return;
     const day = new Date(p.created_at).toLocaleDateString("en-CA"); // YYYY-MM-DD
     dailyMap[day] = (dailyMap[day] || 0) + (p.amount || 0);
   });
@@ -109,8 +114,8 @@ export default function CreatorAnalyticsPage() {
     .slice(0, 5);
   const maxCountryAmount = topCountries.length ? topCountries[0][1] : 1;
 
-  const formatINR = (val: number) =>
-    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(val);
+  const formatINR = (val: number | null | undefined) =>
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(val) || 0);
 
   // ─── Render ───────────────────────────────────────────────────────────────
   if (loading) {
@@ -333,7 +338,7 @@ export default function CreatorAnalyticsPage() {
                 </tr>
               </thead>
               <tbody className="font-body-md text-sm">
-                {recentPayments.map((tx: any, idx: number) => (
+                {recentPayments.map((tx, idx) => (
                   <tr
                     key={idx}
                     className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
@@ -355,7 +360,7 @@ export default function CreatorAnalyticsPage() {
                     </td>
                     <td className="p-4">
                       <span className="text-on-surface font-bold">{formatINR(tx.amount || 0)}</span>
-                      {tx.platform_fee > 0 && (
+                      {(tx.platform_fee ?? 0) > 0 && (
                         <span className="block text-[10px] text-on-surface-variant/50">
                           fee: {formatINR(tx.platform_fee)}
                         </span>
@@ -366,7 +371,7 @@ export default function CreatorAnalyticsPage() {
                     </td>
                     <td className="p-4 text-on-surface-variant text-xs max-w-[180px]">
                       {tx.supporter_message ? (
-                        <span className="line-clamp-1 italic">"{tx.supporter_message}"</span>
+                        <span className="line-clamp-1 italic">&ldquo;{tx.supporter_message}&rdquo;</span>
                       ) : (
                         <span className="text-on-surface-variant/30">—</span>
                       )}
