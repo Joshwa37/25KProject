@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { getDaysLeft, getProgress, formatINR } from "@/lib/campaign";
+import { getDaysLeft, getProgress } from "@/lib/campaign";
+import { formatMoney } from "@/lib/money";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 
@@ -161,7 +162,7 @@ export default function CampaignDetailPage() {
       <div className="bg-surface-container/30 border-b border-white/5">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatINR(campaign.raised_amount)}</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatMoney(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
           </div>
           <div className="text-center">
@@ -190,8 +191,8 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{formatINR(campaign.raised_amount)} raised</span>
-            <span>Goal: {formatINR(campaign.goal_amount)}</span>
+            <span>{formatMoney(campaign.raised_amount)} raised</span>
+            <span>Goal: {formatMoney(campaign.goal_amount)}</span>
           </div>
         </div>
       </div>

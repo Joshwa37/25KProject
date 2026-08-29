@@ -149,14 +149,29 @@ const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 // Platform currency and contribution limits are fixed server-side — never taken
 // from the client, so a tampered request cannot change what is actually charged.
-const PLATFORM_CURRENCY = (process.env.PLATFORM_CURRENCY || "INR").toUpperCase();
+// Arishu Films Ltd is UK-registered and trades in sterling. Keep this in step
+// with CURRENCY in frontend/src/lib/money.ts — the backend pins what is actually
+// charged, the frontend only decides how it is displayed.
+const PLATFORM_CURRENCY = (process.env.PLATFORM_CURRENCY || "GBP").toUpperCase();
+const PLATFORM_LOCALE = process.env.PLATFORM_LOCALE || "en-GB";
+// Limits in whole units of PLATFORM_CURRENCY. The floor keeps us above Stripe's
+// minimum charge (£0.30 for GBP); the ceiling is a fraud guard, not a product
+// limit, and can be raised per environment.
 const MIN_CONTRIBUTION = Number(process.env.MIN_CONTRIBUTION || 1);
-const MAX_CONTRIBUTION = Number(process.env.MAX_CONTRIBUTION || 500000);
+const MAX_CONTRIBUTION = Number(process.env.MAX_CONTRIBUTION || 10000);
 
 // Campaign statuses that may receive funding. Anything else is rejected.
 // Only a reviewed, live campaign may receive money. "Pre-Production" and
 // "Development" used to be accepted here, which meant a campaign nobody had
 // approved could take contributions. See migration 0005 for the full lifecycle.
+// Format an amount in the platform currency for user-facing messages and logs.
+const moneyFormatter = new Intl.NumberFormat(PLATFORM_LOCALE, {
+  style: "currency",
+  currency: PLATFORM_CURRENCY,
+  maximumFractionDigits: 2,
+});
+const formatMoney = (n) => moneyFormatter.format(Number(n) || 0);
+
 const FUNDABLE_STATUSES = new Set(["Funding Live"]);
 
 // Statuses an admin may move a campaign into, and what each one means.
@@ -165,15 +180,25 @@ const REVIEW_STATUSES = new Set([
 ]);
 
 // Membership prices live on the server. The client may choose a tier by name but
-// never the price, so a tampered request cannot buy a membership for ₹1.
+// never the price, so a tampered request cannot buy a membership for the price of one.
 // Membership tiers, priced server-side. `interval` makes these real recurring
 // subscriptions: Stripe bills the saved card automatically each period, which is
 // what "membership auto deducted" requires. Declaring the recurrence inline via
 // price_data means no Product or Price has to be pre-created in the Stripe
 // dashboard — the tier table here stays the single source of truth.
+// Membership pricing, in whole units of PLATFORM_CURRENCY.
+//
+// These are the authoritative prices — the client sends only a tier NAME, never
+// an amount, so a tampered request cannot change what is charged.
+//
+// PLACEHOLDER PRICING: the previous values (50 / 600) were rupee amounts. They
+// are restated here as sterling at a plausible price point, with the yearly tier
+// genuinely worth two months as the marketing copy claims — 12 x 5 = 60, so 50
+// saves 10. Confirm these figures before taking live payments; override without
+// a deploy using MEMBERSHIP_MONTHLY_PRICE / MEMBERSHIP_YEARLY_PRICE.
 const MEMBERSHIP_TIERS = {
-  "Premium Monthly": { amount: 50, interval: "month" },
-  "Premium Yearly":  { amount: 600, interval: "year" },
+  "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE || 5), interval: "month" },
+  "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE || 50), interval: "year" },
 };
 const DEFAULT_MEMBERSHIP_TIER = "Premium Monthly";
 
@@ -995,11 +1020,11 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       return res.status(400).json({ error: "A valid contribution amount is required." });
     }
     if (parsedAmount < MIN_CONTRIBUTION) {
-      return res.status(400).json({ error: `The minimum contribution is ₹${MIN_CONTRIBUTION}.` });
+      return res.status(400).json({ error: `The minimum contribution is ${formatMoney(MIN_CONTRIBUTION)}.` });
     }
     if (parsedAmount > MAX_CONTRIBUTION) {
       return res.status(400).json({
-        error: `The maximum contribution per transaction is ₹${MAX_CONTRIBUTION.toLocaleString("en-IN")}.`,
+        error: `The maximum contribution per transaction is ${formatMoney(MAX_CONTRIBUTION)}.`,
       });
     }
 
@@ -1043,7 +1068,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       }
       if (numericAmount > remaining) {
         return res.status(400).json({
-          error: `This campaign only needs ₹${remaining.toLocaleString("en-IN")} more. Please lower your amount.`,
+          error: `This campaign only needs ${formatMoney(remaining)} more. Please lower your amount.`,
           remaining,
         });
       }
@@ -1146,7 +1171,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       .update({ gateway_order_id: session.id })
       .eq("id", txn.id);
 
-    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | ₹${numericAmount}`);
+    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | ${formatMoney(numericAmount)}`);
 
     return res.status(200).json({
       success:       true,

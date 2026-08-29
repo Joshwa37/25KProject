@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { formatMoney, MEMBERSHIP, yearlySaving, yearlyMonthsFree } from "@/lib/money";
 
 export default function PremiumMembershipPage() {
   const router = useRouter();
@@ -121,7 +122,7 @@ export default function PremiumMembershipPage() {
         <div className="glass-panel rounded-2xl p-8 flex flex-col border border-white/10 hover:border-white/20 transition-all duration-300 bg-surface-container/10">
           <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 font-semibold">Monthly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-6">
-            <span className="text-4xl font-bold text-on-surface">₹50</span>
+            <span className="text-4xl font-bold text-on-surface">{formatMoney(MEMBERSHIP.monthly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/month</span>
           </div>
           <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
@@ -148,10 +149,15 @@ export default function PremiumMembershipPage() {
           </div>
           <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Yearly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-1">
-            <span className="text-4xl font-bold text-on-surface">₹600</span>
+            <span className="text-4xl font-bold text-on-surface">{formatMoney(MEMBERSHIP.yearly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/year</span>
           </div>
-          <p className="text-xs text-primary/70 mb-4">Save ₹0 vs monthly — 2 months free!</p>
+          {yearlySaving() > 0 && (
+            <p className="text-xs text-primary/70 mb-4">
+              Save {formatMoney(yearlySaving())} vs monthly — {yearlyMonthsFree()} month
+              {yearlyMonthsFree() === 1 ? "" : "s"} free
+            </p>
+          )}
           <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
             Everything in Monthly, billed annually. Best for serious professionals.
           </p>

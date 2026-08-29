@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
+import { LOCALE, CURRENCY } from "@/lib/money";
 
 type Step = 1 | 2 | 3;
 
@@ -147,7 +148,7 @@ export default function CheckoutPage() {
 
 
   const formatAmount = (val: number | null | undefined) =>
-    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(val) || 0);
+    new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(Number(val) || 0);
 
   return (
     <div className="min-h-screen bg-background text-on-surface antialiased flex flex-col items-center justify-center py-margin-desktop px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto relative overflow-hidden">

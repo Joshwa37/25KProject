@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { getDaysLeft, getProgress, formatINR } from "@/lib/campaign";
+import { getDaysLeft, getProgress } from "@/lib/campaign";
+import { formatMoney } from "@/lib/money";
 import type { Campaign } from "@/lib/types";
 
 interface FAQItem {
@@ -123,26 +124,44 @@ export default function HomePage() {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
 
+  // These answers must describe what the platform actually does. The previous
+  // set promised an "Invest" button, reward tiers, film-roll credits, fiscal
+  // sponsorship and — most seriously — that funds are "held in escrow and only
+  // charged once the project reaches its minimum funding goal". None of that is
+  // implemented: contributions are charged immediately through Stripe Checkout,
+  // there is no all-or-nothing funding and there are no reward tiers. Describing
+  // contributions as investments also contradicts the Terms, which state plainly
+  // that a contribution is not an investment and carries no return.
   const faqs: FAQItem[] = [
     {
-      question: "How Can I Make Donation?",
-      answer: "You can make a pledge by clicking 'Invest' on any active campaign page, selecting your desired rewards tier, and entering your payment details through our secure checkout wizard.",
+      question: "How do I contribute to a campaign?",
+      answer:
+        "Open any live campaign and choose Back This Film. Enter the amount you would like to contribute along with your details, and you will be taken to our payment provider's secure checkout to pay by card.",
     },
     {
-      question: "Is My Donation Tax-Deductible?",
-      answer: "Depending on the project's legal structure, some campaigns offer tax-deductible donations if partnered with a non-profit fiscal sponsor. Please check each campaign's detailed description for details.",
+      question: "Am I investing in the film?",
+      answer:
+        "No. A contribution supports the project — it is not an investment. It gives you no ownership, equity, shares, share of profits, interest or guaranteed return of any kind. Please read the Terms & Conditions before contributing.",
     },
     {
-      question: "Can I Donate In Honor Or Memory Of Someone?",
-      answer: "Yes, during the checkout process you can specify if the pledge is made on behalf of someone else, and we will attribute the reward credits and film roll credits accordingly.",
+      question: "When is my card charged?",
+      answer:
+        "Immediately, when you complete checkout. Contributions are not held back until a campaign reaches its target, so a campaign can end under its goal and your contribution still stands. Only contributions confirmed by our payment provider count towards a campaign total.",
     },
     {
-      question: "How Will My Donation Be Used?",
-      answer: "Funds are held in escrow and only charged to your account once the project successfully reaches its minimum funding goal. Creators must provide regular production updates and use the funds specifically for film production expenses.",
+      question: "Can I contribute anonymously?",
+      answer:
+        "Yes. Tick the anonymous option at checkout and your name will not be shown publicly alongside your contribution. Your email address and location are never shown publicly either way. You can also leave a message of support for the creator.",
     },
     {
-      question: "Can I Set Up A Recurring Donation?",
-      answer: "Currently, Arishu Creators Hub supports project-based one-off pledges and milestone-based backing for high-tier investments, rather than recurring monthly donations.",
+      question: "How will my contribution be used?",
+      answer:
+        "Campaigns may only raise funds for legitimate filmmaking costs — development, pre-production, production, cast and crew, equipment, post-production, festivals and distribution for that film. Every campaign is reviewed before it can accept money, and creators are responsible for using funds as described.",
+    },
+    {
+      question: "Can I get a refund?",
+      answer:
+        "Get in touch with your receipt reference and we will look into it. Refunds and disputes may also be assessed by the payment provider. Bear in mind that films can be delayed or left unfinished, so please only contribute what you are comfortable contributing.",
     },
   ];
 
@@ -416,7 +435,7 @@ export default function HomePage() {
                       </div>
                       <div className="mt-6">
                         <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
-                          <span>{formatINR(camp.raised_amount)} RAISED</span>
+                          <span>{formatMoney(camp.raised_amount)} RAISED</span>
                           <span className="text-primary">{progress}% FUNDED</span>
                         </div>
                         <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
@@ -436,7 +455,7 @@ export default function HomePage() {
                           </div>
                           <div className="flex flex-col items-center gap-1 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatINR(camp.goal_amount)}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatMoney(camp.goal_amount)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
                           </div>
                         </div>

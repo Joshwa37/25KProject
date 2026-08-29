@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
+import { formatMoney, LOCALE, formatDate } from "@/lib/money";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -50,11 +51,7 @@ type Overview = {
   }[];
 };
 
-const formatINR = (v: number | null | undefined) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(v || 0);
 
-const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 const statusTone = (status: string) => {
   if (status === "Funding Live") return "text-green-400 bg-green-500/10 border-green-500/20";
@@ -196,7 +193,7 @@ export default function AdminDashboardPage() {
   const kpis = [
     { icon: "campaign", label: "Campaigns", value: String(s.campaignsTotal), sub: `${s.campaignsFundingLive} funding live` },
     { icon: "groups", label: "Registered Users", value: String(s.usersTotal), sub: `${s.creatorsTotal} creators · ${s.subscribersTotal} subscribed` },
-    { icon: "account_balance", label: "Total Raised", value: formatINR(s.totalRaised), sub: `${formatINR(s.totalRaised30d)} in last 30 days` },
+    { icon: "account_balance", label: "Total Raised", value: formatMoney(s.totalRaised), sub: `${formatMoney(s.totalRaised30d)} in last 30 days` },
     { icon: "payments", label: "Successful Payments", value: String(s.paymentsSucceeded), sub: `${s.paymentsFailed} failed · ${s.paymentsRefunded} refunded` },
   ];
 
@@ -212,7 +209,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-container py-2 px-4 rounded border border-white/5">
-            Updated {new Date(data.generatedAt).toLocaleTimeString("en-IN")}
+            Updated {new Date(data.generatedAt).toLocaleTimeString(LOCALE)}
           </span>
           <button
             onClick={load}
@@ -244,10 +241,10 @@ export default function AdminDashboardPage() {
       {/* Money health strip */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Platform Fees Earned", value: formatINR(s.platformFees), tone: "text-primary" },
-          { label: "Refunded", value: formatINR(s.refundedTotal), tone: s.refundedTotal > 0 ? "text-error" : "text-on-surface" },
+          { label: "Platform Fees Earned", value: formatMoney(s.platformFees), tone: "text-primary" },
+          { label: "Refunded", value: formatMoney(s.refundedTotal), tone: s.refundedTotal > 0 ? "text-error" : "text-on-surface" },
           { label: "Pending Transactions", value: String(s.transactionsPending), tone: s.transactionsPending > 0 ? "text-[#e09468]" : "text-on-surface" },
-          { label: "Value Awaiting Confirmation", value: formatINR(s.pendingValue), tone: s.pendingValue > 0 ? "text-[#e09468]" : "text-on-surface" },
+          { label: "Value Awaiting Confirmation", value: formatMoney(s.pendingValue), tone: s.pendingValue > 0 ? "text-[#e09468]" : "text-on-surface" },
         ].map((m) => (
           <div key={m.label} className="bg-surface-container/40 border border-white/5 rounded-xl p-5">
             <p className="font-label-caps text-[10px] uppercase tracking-widest text-on-surface-variant mb-2">{m.label}</p>
@@ -264,7 +261,7 @@ export default function AdminDashboardPage() {
               {s.transactionsPending} contribution{s.transactionsPending === 1 ? "" : "s"} never completed
             </p>
             <p className="text-xs text-on-surface-variant leading-relaxed max-w-2xl">
-              These payment attempts were started but never confirmed, so {formatINR(s.pendingValue)} is not counted
+              These payment attempts were started but never confirmed, so {formatMoney(s.pendingValue)} is not counted
               in any campaign total. Check that the Stripe webhook endpoint is registered and receiving events.
             </p>
           </div>
@@ -276,7 +273,7 @@ export default function AdminDashboardPage() {
         <div className="xl:col-span-2 bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">Contribution Volume — 30 Days</h2>
-            <span className="font-label-caps text-label-caps text-primary">{formatINR(s.totalRaised30d)}</span>
+            <span className="font-label-caps text-label-caps text-primary">{formatMoney(s.totalRaised30d)}</span>
           </div>
 
           {s.totalRaised30d === 0 ? (
@@ -293,7 +290,7 @@ export default function AdminDashboardPage() {
                     <div key={d.date} className="flex-1 h-full flex flex-col justify-end items-center group relative">
                       {d.total > 0 && (
                         <div className="absolute bottom-full mb-1.5 hidden group-hover:block bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap z-10">
-                          {formatINR(d.total)}
+                          {formatMoney(d.total)}
                         </div>
                       )}
                       <div
@@ -345,7 +342,7 @@ export default function AdminDashboardPage() {
                     </span>
                   </div>
                   <p className="text-xs text-on-surface-variant mb-2">
-                    Goal {formatINR(c.goalAmount)} · raised {formatINR(c.raisedAmount)}
+                    Goal {formatMoney(c.goalAmount)} · raised {formatMoney(c.raisedAmount)}
                   </p>
                   <div className="flex justify-between items-center text-[11px] text-on-surface-variant/70 mb-3">
                     <span className="font-label-caps line-clamp-1">By {c.creatorName}</span>
@@ -418,13 +415,13 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="p-4 min-w-[160px]">
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-on-surface">{formatINR(c.raisedAmount)}</span>
+                          <span className="text-on-surface">{formatMoney(c.raisedAmount)}</span>
                           <span className="text-on-surface-variant">{pct}%</span>
                         </div>
                         <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                           <div className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full" style={{ width: `${pct}%` }} />
                         </div>
-                        <p className="text-[10px] text-on-surface-variant/50 mt-1">of {formatINR(c.goalAmount)}</p>
+                        <p className="text-[10px] text-on-surface-variant/50 mt-1">of {formatMoney(c.goalAmount)}</p>
                       </td>
                       <td className="p-4 text-sm tabular-nums">{c.backersCount}</td>
                       <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(c.deadline)}</td>
@@ -462,7 +459,7 @@ export default function AdminDashboardPage() {
                       {p.country && <span className="block text-[10px] text-on-surface-variant/50">{p.country}</span>}
                     </td>
                     <td className="p-4 text-on-surface-variant text-sm line-clamp-1">{p.campaignTitle}</td>
-                    <td className="p-4 font-bold text-primary whitespace-nowrap">{formatINR(p.amount)}</td>
+                    <td className="p-4 font-bold text-primary whitespace-nowrap">{formatMoney(p.amount)}</td>
                     <td className="p-4">
                       <span className={`font-label-caps text-label-caps border px-2 py-1 rounded ${
                         p.status === "success" ? "text-green-400 bg-green-500/10 border-green-500/20"
@@ -532,7 +529,7 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="p-4 tabular-nums text-sm">{u.campaignCount}</td>
                     <td className="p-4 tabular-nums text-sm">
-                      {u.contributedTotal > 0 ? formatINR(u.contributedTotal) : "—"}
+                      {u.contributedTotal > 0 ? formatMoney(u.contributedTotal) : "—"}
                     </td>
                     <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(u.createdAt)}</td>
                   </tr>

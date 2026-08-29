@@ -57,11 +57,5 @@ export function getProgress(raised?: number | null, goal?: number | null): numbe
   return Math.min(Math.round((r / g) * 100), 100);
 }
 
-/** Indian Rupee formatting, used across every money display. */
-export function formatINR(value?: number | null, maximumFractionDigits = 0): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits,
-  }).format(Number(value) || 0);
-}
+// Money formatting lives in lib/money.ts — this module is about campaign timing
+// and progress only. Import { formatMoney } from "@/lib/money".

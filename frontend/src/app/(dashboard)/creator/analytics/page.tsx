@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile, Payment } from "@/lib/types";
+import { formatMoney, LOCALE } from "@/lib/money";
 
 type VelocityRange = "7D" | "30D" | "ALL";
 
@@ -84,7 +85,7 @@ export default function CreatorAnalyticsPage() {
       .sort(([a], [b]) => a.localeCompare(b))
       .forEach(([day, total]) => {
         chartDays.push({
-          label: new Date(day).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+          label: new Date(day).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }),
           total,
         });
       });
@@ -94,7 +95,7 @@ export default function CreatorAnalyticsPage() {
       d.setDate(d.getDate() - i);
       const key = d.toLocaleDateString("en-CA");
       chartDays.push({
-        label: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+        label: d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" }),
         total: dailyMap[key] || 0,
       });
     }
@@ -114,8 +115,7 @@ export default function CreatorAnalyticsPage() {
     .slice(0, 5);
   const maxCountryAmount = topCountries.length ? topCountries[0][1] : 1;
 
-  const formatINR = (val: number | null | undefined) =>
-    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(val) || 0);
+  
 
   // ─── Render ───────────────────────────────────────────────────────────────
   if (loading) {
@@ -148,7 +148,7 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "monetization_on",
             label: "Total Funds Raised",
-            value: formatINR(totalFunds),
+            value: formatMoney(totalFunds),
             sub: `${payments.length} payment${payments.length !== 1 ? "s" : ""}`,
           },
           {
@@ -160,13 +160,13 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "avg_pace",
             label: "Avg Donation",
-            value: avgDonation > 0 ? formatINR(avgDonation) : "—",
+            value: avgDonation > 0 ? formatMoney(avgDonation) : "—",
             sub: "per backer",
           },
           {
             icon: "emoji_events",
             label: "Largest Donation",
-            value: maxDonation > 0 ? formatINR(maxDonation) : "—",
+            value: maxDonation > 0 ? formatMoney(maxDonation) : "—",
             sub: "single contribution",
           },
         ].map((kpi) => (
@@ -235,7 +235,7 @@ export default function CreatorAnalyticsPage() {
                       {/* Hover tooltip */}
                       {day.total > 0 && (
                         <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
-                          {formatINR(day.total)}
+                          {formatMoney(day.total)}
                         </div>
                       )}
                       <div
@@ -288,7 +288,7 @@ export default function CreatorAnalyticsPage() {
                 <div key={country}>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-on-surface font-medium">{country}</span>
-                    <span className="text-primary font-bold">{formatINR(amount)}</span>
+                    <span className="text-primary font-bold">{formatMoney(amount)}</span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div
@@ -359,10 +359,10 @@ export default function CreatorAnalyticsPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <span className="text-on-surface font-bold">{formatINR(tx.amount || 0)}</span>
+                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0)}</span>
                       {(tx.platform_fee ?? 0) > 0 && (
                         <span className="block text-[10px] text-on-surface-variant/50">
-                          fee: {formatINR(tx.platform_fee)}
+                          fee: {formatMoney(tx.platform_fee)}
                         </span>
                       )}
                     </td>
@@ -378,7 +378,7 @@ export default function CreatorAnalyticsPage() {
                     </td>
                     <td className="p-4 pr-6 text-on-surface-variant text-right text-xs whitespace-nowrap">
                       {tx.created_at
-                        ? new Date(tx.created_at).toLocaleDateString("en-IN", {
+                        ? new Date(tx.created_at).toLocaleDateString(LOCALE, {
                             day: "numeric",
                             month: "short",
                             year: "numeric",

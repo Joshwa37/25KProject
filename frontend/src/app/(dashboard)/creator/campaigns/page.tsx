@@ -9,6 +9,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft } from "@/lib/campaign";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
+import { LOCALE, formatMoney, CURRENCY_SYMBOL } from "@/lib/money";
+import { getStatesForCountry } from "@/lib/constants";
 
 
 const PROJECT_TYPES = [
@@ -50,9 +52,10 @@ const STATUS_PRESENTATION: Record<string, { label: string; className: string }> 
 };
 
 const COUNTRIES_LIST = [
-  "India",
-  "United States",
   "United Kingdom",
+  "Ireland",
+  "United States",
+  "India",
   "United Arab Emirates",
   "Canada",
   "Australia",
@@ -83,27 +86,6 @@ const COUNTRIES_LIST = [
   "Others"
 ];
 
-const INDIAN_STATES_LIST = [
-  "Tamil Nadu",
-  "Maharashtra",
-  "Karnataka",
-  "Kerala",
-  "Telangana",
-  "Andhra Pradesh",
-  "Delhi NCR",
-  "West Bengal",
-  "Gujarat",
-  "Punjab",
-  "Uttar Pradesh",
-  "Rajasthan",
-  "Madhya Pradesh",
-  "Bihar",
-  "Odisha",
-  "Goa",
-  "Assam",
-  "Others"
-];
-
 const EMPTY_FORM = {
   title: "",
   description: "",
@@ -111,8 +93,8 @@ const EMPTY_FORM = {
   project_type: "Short Film",
   genre: [] as string[],
   status: "Draft",
-  country: "India",
-  state: "Tamil Nadu",
+  country: "United Kingdom",
+  state: "England",
   customCountry: "",
   customState: "",
   city: "",
@@ -156,12 +138,18 @@ export default function CreatorCampaignsPage() {
   const [payoutForm, setPayoutForm] = useState({
     account_holder_name: "",
     account_number: "",
-    ifsc_code: "",
+    sort_code: "",
     bank_name: "",
-    upi_id: "",
   });
   const [payoutSaving, setPayoutSaving] = useState(false);
   const [payoutError, setPayoutError] = useState("");
+
+  // Region options for the country currently selected in the form. Countries
+  // with a known region list get a dropdown; everywhere else falls back to free
+  // text, so no single country is special-cased in the markup.
+  const formStateOptions = getStatesForCountry(
+    form.country === "Others" ? "" : form.country
+  );
 
   // Declared before the effect that calls it, and memoised, so the effect's
   // dependency list can name it honestly instead of reaching a binding that
@@ -233,7 +221,7 @@ export default function CreatorCampaignsPage() {
 
     if (!payoutDetails) {
       // No payout details yet — show the modal before creating campaign
-      setPayoutForm({ account_holder_name: "", account_number: "", ifsc_code: "", bank_name: "", upi_id: "" });
+      setPayoutForm({ account_holder_name: "", account_number: "", sort_code: "", bank_name: "" });
       setPayoutError("");
       setShowPayoutModal(true);
     } else {
@@ -253,16 +241,24 @@ export default function CreatorCampaignsPage() {
     setPayoutSaving(true);
     setPayoutError("");
 
-    // Validate IFSC format: 4 alpha + 0 + 6 alphanumeric
-    const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-    if (!ifscRegex.test(payoutForm.ifsc_code.trim().toUpperCase())) {
-      setPayoutError("IFSC code is invalid. Format: ABCD0123456");
+    // UK bank details. Sort code is six digits, usually written XX-XX-XX;
+    // strip the punctuation and validate the digits. Account number is eight
+    // digits. The same rules are enforced by a CHECK constraint in migration
+    // 0007, so a mistake here cannot store details that fail at payout time.
+    const sortCode = payoutForm.sort_code.replace(/[\s-]/g, "");
+    if (!/^[0-9]{6}$/.test(sortCode)) {
+      setPayoutError("Sort code must be 6 digits, for example 12-34-56.");
       setPayoutSaving(false);
       return;
     }
-    // Validate account number is numeric
-    if (!/^[0-9]{6,20}$/.test(payoutForm.account_number.trim())) {
-      setPayoutError("Account number must be 6–20 digits.");
+    const accountNumber = payoutForm.account_number.replace(/\s/g, "");
+    if (!/^[0-9]{8}$/.test(accountNumber)) {
+      setPayoutError("Account number must be 8 digits.");
+      setPayoutSaving(false);
+      return;
+    }
+    if (!payoutForm.account_holder_name.trim()) {
+      setPayoutError("Account holder name is required.");
       setPayoutSaving(false);
       return;
     }
@@ -272,11 +268,11 @@ export default function CreatorCampaignsPage() {
         .from("actor_payout_details")
         .insert({
           profile_id:           user.id,
+          country_code:         "GB",
           account_holder_name:  payoutForm.account_holder_name.trim(),
-          account_number:       payoutForm.account_number.trim(),
-          ifsc_code:            payoutForm.ifsc_code.trim().toUpperCase(),
+          account_number:       accountNumber,
+          sort_code:            sortCode,
           bank_name:            payoutForm.bank_name.trim(),
-          upi_id:               payoutForm.upi_id.trim() || null,
         });
 
       if (insertErr) throw insertErr;
@@ -298,8 +294,8 @@ export default function CreatorCampaignsPage() {
   const openEdit = (c: Campaign) => {
     const rawLoc = c.location || "";
     const parts = rawLoc.split(",").map((s: string) => s.trim());
-    let countryVal = "India";
-    let stateVal = "Tamil Nadu";
+    let countryVal = "United Kingdom";
+    let stateVal = "England";
     let cityVal = rawLoc;
 
     if (parts.length >= 3) {
@@ -312,7 +308,7 @@ export default function CreatorCampaignsPage() {
     }
 
     const isCustomCountry = !COUNTRIES_LIST.includes(countryVal);
-    const isCustomState = countryVal === "India" && !INDIAN_STATES_LIST.includes(stateVal);
+    const isCustomState = !getStatesForCountry(countryVal).includes(stateVal);
 
     setForm({
       title: c.title || "",
@@ -359,11 +355,11 @@ export default function CreatorCampaignsPage() {
       const deadlineDate = new Date(now.getTime() + safeDays * 24 * 60 * 60 * 1000);
 
       const selectedCountry = form.country === "Others" ? form.customCountry.trim() : form.country;
-      const selectedState = form.country === "India" ? (form.state === "Others" ? form.customState.trim() : form.state) : (form.state.trim());
+      const selectedState = form.state === "Others" ? form.customState.trim() : form.state;
       const selectedCity = form.city.trim();
 
       const locationParts = [selectedCity, selectedState, selectedCountry].filter(Boolean);
-      const fullLocation = locationParts.join(", ") || selectedCountry || "India";
+      const fullLocation = locationParts.join(", ") || selectedCountry || "United Kingdom";
 
       // Editable fields only. creator_id is deliberately NOT in here: ownership
       // never changes, and the database does not grant the browser permission to
@@ -620,7 +616,7 @@ export default function CreatorCampaignsPage() {
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal (₹) *</label>
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal ({CURRENCY_SYMBOL}) *</label>
                   <input
                     type="number" min="1" required value={form.goal_amount}
                     onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
@@ -679,14 +675,17 @@ export default function CreatorCampaignsPage() {
                 {/* State */}
                 <div className="space-y-1.5">
                   <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">State / Region</label>
-                  {form.country === "India" ? (
+                  {/* Countries with a known region list get a dropdown; anywhere
+                      else falls back to free text. Driven by the shared
+                      country -> region map so no country is special-cased. */}
+                  {formStateOptions.length > 1 ? (
                     <>
                       <select
                         value={form.state}
                         onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
                       >
-                        {INDIAN_STATES_LIST.map((s) => (
+                        {formStateOptions.map((s) => (
                           <option key={s} value={s} className="bg-[#15171c]">{s}</option>
                         ))}
                       </select>
@@ -695,7 +694,7 @@ export default function CreatorCampaignsPage() {
                           type="text"
                           value={form.customState}
                           onChange={(e) => setForm((f) => ({ ...f, customState: e.target.value }))}
-                          placeholder="Specify state..."
+                          placeholder="Specify region..."
                           className="w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
                         />
                       )}
@@ -705,7 +704,7 @@ export default function CreatorCampaignsPage() {
                       type="text"
                       value={form.state}
                       onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                      placeholder="e.g. California, Ontario"
+                      placeholder="e.g. Greater London, Ontario"
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all"
                     />
                   )}
@@ -863,7 +862,7 @@ export default function CreatorCampaignsPage() {
                 {/* Goal */}
                 <div className="flex items-center justify-between text-xs mb-3">
                   <span className="text-on-surface-variant">Goal</span>
-                  <span className="text-primary font-bold">₹{Number(c.goal_amount).toLocaleString("en-IN")}</span>
+                  <span className="text-primary font-bold">{formatMoney(c.goal_amount)}</span>
                 </div>
 
                 {/* Reviewer feedback — the creator needs to see why a campaign
@@ -981,24 +980,31 @@ export default function CreatorCampaignsPage() {
                   type="text"
                   required
                   inputMode="numeric"
+                  maxLength={8}
                   value={payoutForm.account_number}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_number: e.target.value.replace(/\D/g, "") }))}
-                  placeholder="Enter account number"
+                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_number: e.target.value.replace(/\D/g, "").slice(0, 8) }))}
+                  placeholder="8 digits"
                   className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-widest"
                 />
               </div>
 
-              {/* IFSC Code */}
+              {/* Sort Code */}
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank IFSC Code *</label>
+                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Sort Code *</label>
                 <input
                   type="text"
                   required
-                  maxLength={11}
-                  value={payoutForm.ifsc_code}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))}
-                  placeholder="e.g. SBIN0001234"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono uppercase tracking-widest"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={payoutForm.sort_code}
+                  onChange={(e) => {
+                    // Accept typing with or without dashes; display as XX-XX-XX.
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                    const pretty = digits.replace(/(\d{2})(?=\d)/g, "$1-");
+                    setPayoutForm((f) => ({ ...f, sort_code: pretty }));
+                  }}
+                  placeholder="12-34-56"
+                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-widest"
                 />
               </div>
 
@@ -1010,20 +1016,8 @@ export default function CreatorCampaignsPage() {
                   required
                   value={payoutForm.bank_name}
                   onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
-                  placeholder="e.g. State Bank of India, HDFC Bank"
+                  placeholder="e.g. Barclays, HSBC, Monzo"
                   className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
-                />
-              </div>
-
-              {/* UPI ID (Optional) */}
-              <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">UPI ID (Optional)</label>
-                <input
-                  type="text"
-                  value={payoutForm.upi_id}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, upi_id: e.target.value }))}
-                  placeholder="name@upi / phone@paytm"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono"
                 />
               </div>
 

@@ -13,9 +13,10 @@ interface AuthFormProps {
 }
 
 const COUNTRY_CODES = [
-  { code: "+91", country: "India", flag: "🇮🇳" },
-  { code: "+1", country: "United States / Canada", flag: "🇺🇸" },
   { code: "+44", country: "United Kingdom", flag: "🇬🇧" },
+  { code: "+353", country: "Ireland", flag: "🇮🇪" },
+  { code: "+1", country: "United States / Canada", flag: "🇺🇸" },
+  { code: "+91", country: "India", flag: "🇮🇳" },
   { code: "+971", country: "United Arab Emirates", flag: "🇦🇪" },
   { code: "+65", country: "Singapore", flag: "🇸🇬" },
   { code: "+61", country: "Australia", flag: "🇦🇺" },
@@ -52,7 +53,6 @@ const COUNTRY_CODES = [
   { code: "+46", country: "Sweden", flag: "🇸🇪" },
   { code: "+47", country: "Norway", flag: "🇳🇴" },
   { code: "+45", country: "Denmark", flag: "🇩🇰" },
-  { code: "+353", country: "Ireland", flag: "🇮🇪" },
   { code: "+64", country: "New Zealand", flag: "🇳🇿" }
 ];
 
@@ -61,7 +61,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [activeTab, setActiveTab] = useState<TabId>(defaultTab);
 
   // Input states
-  const [countryCode, setCountryCode] = useState("+91");
+  const [countryCode, setCountryCode] = useState("+44");
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");

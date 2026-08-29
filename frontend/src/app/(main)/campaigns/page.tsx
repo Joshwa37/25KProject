@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { getDaysLeft, getProgress, formatINR } from "@/lib/campaign";
+import { getDaysLeft, getProgress } from "@/lib/campaign";
+import { formatMoney } from "@/lib/money";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 
@@ -81,7 +82,7 @@ export default function CampaignsPage() {
             Discover Campaigns <span className="w-6 h-[1px] bg-primary/40"></span>
           </div>
           <h1 className="font-display-lg text-4xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase leading-tight max-w-2xl">
-            Invest in <span className="text-primary">Stories</span> That Matter.
+            Back <span className="text-primary">Stories</span> That Matter.
           </h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant/80 max-w-xl leading-relaxed">
             Explore film projects from visionary creators across multiple disciplines and support the stories that inspire.
@@ -205,7 +206,7 @@ export default function CampaignsPage() {
 
                       <div className="mt-6">
                         <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
-                          <span>{formatINR(camp.raised_amount)} raised</span>
+                          <span>{formatMoney(camp.raised_amount)} raised</span>
                           <span className="text-primary">{progress}% funded</span>
                         </div>
                         <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
@@ -228,7 +229,7 @@ export default function CampaignsPage() {
 
                           <div className="flex flex-col items-center gap-1.5 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatINR(camp.goal_amount)}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatMoney(camp.goal_amount)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
                           </div>
                         </div>

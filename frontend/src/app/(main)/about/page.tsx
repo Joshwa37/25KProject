@@ -12,7 +12,7 @@ export default function AboutPage() {
           Architects of Modern Cinema.
         </h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
-          Arishu Creators Hub is a global ecosystem built to bridge the gap between creative vision and cinematic execution, empowering filmmakers and investors alike.
+          Arishu Creators Hub is a global ecosystem built to bridge the gap between creative vision and cinematic execution, empowering filmmakers and the people who back them.
         </p>
       </div>
 

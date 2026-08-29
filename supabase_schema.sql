@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   amount                 NUMERIC(12,2) NOT NULL,
   platform_fee           NUMERIC(12,2) NOT NULL DEFAULT 0,
   amount_to_creator      NUMERIC(12,2) NOT NULL DEFAULT 0,
-  currency               TEXT NOT NULL DEFAULT 'INR',
+  currency               TEXT NOT NULL DEFAULT 'GBP',
 
   -- Gateway
   payment_gateway        TEXT NOT NULL DEFAULT 'stripe',  -- 'stripe' (legacy rows may read 'razorpay' | 'simulated')
@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   amount                  NUMERIC(12,2) NOT NULL,         -- Full donation amount
   platform_fee            NUMERIC(12,2) DEFAULT 0,        -- 1% platform cut
   amount_to_creator       NUMERIC(12,2) DEFAULT 0,        -- amount - fee
-  currency                TEXT NOT NULL DEFAULT 'INR',
+  currency                TEXT NOT NULL DEFAULT 'GBP',
 
   -- Gateway identifiers
   payment_gateway         TEXT NOT NULL DEFAULT 'stripe',
@@ -224,7 +224,7 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   gateway_signature       TEXT,                           -- legacy Razorpay HMAC; unused by Stripe
   receipt                 TEXT,                           -- Our internal receipt reference
 
-  -- Payment method (card; upi/netbanking/wallet retained for legacy rows)
+  -- Payment method (card; legacy rows may carry other values)
   payment_method          TEXT,
 
   -- Status lifecycle: pending → authorized → captured → completed | failed | refunded | cancelled
@@ -253,7 +253,9 @@ CREATE POLICY "Creators can read transactions for their campaigns"
 
 
 -- 8. Actor Payout Details Table
--- Stores bank account / UPI information for creators.
+-- Stores bank account information for creators.
+-- UK accounts use sort_code + account_number; the legacy ifsc_code/upi_id
+-- columns are retained, nullable, for rows created before migration 0007.
 -- Collected once during first campaign creation; reused for all future campaigns.
 -- Never store inside the campaign record — always reference this table for payouts.
 CREATE TABLE IF NOT EXISTS public.actor_payout_details (
@@ -263,10 +265,12 @@ CREATE TABLE IF NOT EXISTS public.actor_payout_details (
   -- Bank account details
   account_holder_name     TEXT NOT NULL,
   account_number          TEXT NOT NULL,
-  ifsc_code               TEXT NOT NULL,
+  ifsc_code               TEXT,            -- legacy (India); nullable since migration 0007
+  sort_code               TEXT,            -- UK, six digits, stored without punctuation
+  country_code            TEXT NOT NULL DEFAULT 'GB',
   bank_name               TEXT NOT NULL,
 
-  -- UPI (optional — used for faster settlement later)
+  -- Legacy India-only field, no longer collected by the app
   upi_id                  TEXT,
 
   -- Verification status (admin can mark verified before enabling real payouts)

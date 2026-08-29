@@ -93,7 +93,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     blocks: [
       { type: "p", text: "We do not collect or store your card number, expiry date or security code. Card details are entered directly into Stripe's hosted checkout and are never sent to or held by Arishu Films." },
       { type: "p", text: "What we do store is a record of the transaction: the amount, the currency, the status, and the identifiers Stripe gives us for the checkout session and the payment. These allow us to credit the correct campaign, issue receipts, investigate disputes and process refunds." },
-      { type: "p", text: "If you are a campaign creator, we collect payout details so that funds can be settled to you. These may include the account holder name, account number, sort code or IFSC code, bank name and UPI identifier. Payout details are private to your account and are never displayed on your public profile." },
+      { type: "p", text: "If you are a campaign creator, we collect payout details so that funds can be settled to you. These may include the account holder name, account number, sort code and bank name. Payout details are private to your account and are never displayed on your public profile." },
     ],
   },
 
