@@ -1,0 +1,165 @@
+import Link from "next/link";
+import type { LegalBlock, LegalSection } from "@/lib/legal-terms";
+import { SITE } from "@/lib/site";
+
+/** Stable anchor id for a heading, so sections can be linked to directly. */
+export function sectionSlug(heading: string): string {
+  return heading
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Turn a bare email address in legal copy into a usable mailto link. */
+function withEmailLink(text: string) {
+  const idx = text.indexOf(SITE.email);
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <a href={`mailto:${SITE.email}`} className="text-primary hover:underline break-all">
+        {SITE.email}
+      </a>
+      {text.slice(idx + SITE.email.length)}
+    </>
+  );
+}
+
+function Blocks({ blocks }: { blocks: LegalBlock[] }) {
+  return (
+    <>
+      {blocks.map((block, i) =>
+        block.type === "p" ? (
+          <p key={i} className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            {withEmailLink(block.text)}
+          </p>
+        ) : (
+          <ul key={i} className="flex flex-col gap-2 pl-1">
+            {block.items.map((item, j) => (
+              <li
+                key={j}
+                className="font-body-md text-body-md text-on-surface-variant leading-relaxed flex gap-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mt-[0.6em] h-1 w-1 rounded-full bg-primary/60 shrink-0"
+                />
+                <span>{withEmailLink(item)}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </>
+  );
+}
+
+interface LegalDocumentProps {
+  eyebrow: string;
+  title: string;
+  intro: LegalBlock[];
+  sections: LegalSection[];
+  /** Shown under the title so readers know which version they are looking at. */
+  lastUpdated: string;
+  /** Cross-link to the sibling legal document. */
+  related: { label: string; href: string };
+}
+
+export default function LegalDocument({
+  eyebrow,
+  title,
+  intro,
+  sections,
+  lastUpdated,
+  related,
+}: LegalDocumentProps) {
+  return (
+    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+      {/* Header */}
+      <div className="max-w-3xl mb-12">
+        <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
+          {eyebrow}
+        </div>
+        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-4 text-balance">
+          {title}
+        </h1>
+        <p className="font-label-caps text-label-caps text-on-surface-variant/60 uppercase tracking-widest">
+          {SITE.legalName} &middot; Company No. {SITE.companyNumber} &middot; Last updated {lastUpdated}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* Contents rail */}
+        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+          <nav aria-label="Contents" className="glass-panel rounded-xl p-5 border border-white/5">
+            <h2 className="font-label-caps text-label-caps text-on-surface uppercase tracking-widest mb-4">
+              Contents
+            </h2>
+            <ol className="flex flex-col gap-1.5">
+              {sections.map((s, i) => (
+                <li key={s.heading} className="flex gap-2.5 text-sm leading-snug">
+                  <span className="text-on-surface-variant/35 tabular-nums shrink-0 pt-px">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <a
+                    href={`#${sectionSlug(s.heading)}`}
+                    className="text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    {s.heading}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </aside>
+
+        {/* Document body */}
+        <article className="lg:col-span-8 xl:col-span-9 flex flex-col gap-10">
+          <div className="glass-panel rounded-xl p-6 md:p-8 border-l-4 border-l-primary flex flex-col gap-4">
+            <Blocks blocks={intro} />
+          </div>
+
+          {sections.map((section, i) => (
+            <section
+              key={section.heading}
+              id={sectionSlug(section.heading)}
+              className="scroll-mt-28 flex flex-col gap-4"
+            >
+              <h2 className="font-headline-sm text-headline-sm text-on-surface flex items-baseline gap-3">
+                <span className="font-label-caps text-label-caps text-primary/70 tabular-nums shrink-0">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                {section.heading}
+              </h2>
+              <div className="flex flex-col gap-4 border-l border-white/5 pl-4 md:pl-6">
+                <Blocks blocks={section.blocks} />
+              </div>
+            </section>
+          ))}
+
+          {/* Footer actions */}
+          <div className="glass-panel rounded-xl p-6 md:p-8 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4">
+            <div>
+              <p className="font-body-md text-on-surface mb-1">Questions about this document?</p>
+              <a
+                href={`mailto:${SITE.email}`}
+                className="font-body-md text-primary hover:underline break-all"
+              >
+                {SITE.email}
+              </a>
+            </div>
+            <Link
+              href={related.href}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-white/10 text-on-surface hover:text-primary hover:border-primary/50 transition-all font-button-text text-button-text shrink-0"
+            >
+              {related.label}
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                arrow_forward
+              </span>
+            </Link>
+          </div>
+        </article>
+      </div>
+    </div>
+  );
+}

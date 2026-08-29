@@ -1,32 +1,58 @@
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 
 export default function Footer() {
+  // Every entry below must resolve to a real destination. Links that had no
+  // page behind them ("Careers", "Community", "Arishu Films") were removed
+  // rather than left pointing at "#". Policies that live inside the Terms link
+  // to the relevant section instead of getting a stub page of their own.
   const platformLinks = [
     { name: "Talent Discovery", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
     { name: "Membership", href: "/membership" },
-    { name: "How It Works", href: "#" },
+    { name: "How It Works", href: "/how-it-works" },
   ];
 
   const companyLinks = [
     { name: "About Us", href: "/about" },
-    { name: "Arishu Films", href: "#" },
     { name: "Creator Hub", href: "/creator" },
-    { name: "Careers", href: "#" },
+    { name: "Help Centre", href: "/help" },
   ];
 
   const supportLinks = [
-    { name: "Help Center", href: "#" },
-    { name: "Contact Us", href: "#" },
-    { name: "Terms of Use", href: "#" },
-    { name: "Community", href: "#" },
+    { name: "Help Centre", href: "/help" },
+    { name: "Contact Us", href: `mailto:${SITE.email}`, external: true },
+    { name: "Report a Problem", href: "/help" },
   ];
 
   const legalLinks = [
-    { name: "Privacy Policy", href: "#" },
-    { name: "Refund Policy", href: "#" },
-    { name: "Cookie Policy", href: "#" },
-    { name: "Guidelines", href: "#" },
+    { name: "Terms & Conditions", href: "/terms" },
+    { name: "Privacy Policy", href: "/privacy" },
+    { name: "Refunds & Disputes", href: "/terms#refunds-disputes-and-chargebacks" },
+    { name: "Cookies", href: "/privacy#cookies-and-browser-storage" },
+    { name: "Community Guidelines", href: "/terms#prohibited-activities" },
+  ];
+
+  // mailto: and other non-route destinations need a plain anchor.
+  const FooterLink = ({ link }: { link: { name: string; href: string; external?: boolean } }) => {
+    const className =
+      "text-sm text-on-surface-variant hover:text-primary transition-colors duration-200";
+    return link.external ? (
+      <a href={link.href} className={className}>
+        {link.name}
+      </a>
+    ) : (
+      <Link href={link.href} className={className}>
+        {link.name}
+      </Link>
+    );
+  };
+
+  const columns = [
+    { title: "Platform", links: platformLinks },
+    { title: "Company", links: companyLinks },
+    { title: "Support", links: supportLinks },
+    { title: "Legal", links: legalLinks },
   ];
 
   return (
@@ -68,88 +94,34 @@ export default function Footer() {
             <p className="font-body-md text-body-md text-on-surface-variant/80 max-w-sm leading-relaxed mt-2">
               Empowering creators. Funding stories. Building the future of cinema.
             </p>
-            {/* Social Links */}
-            <div className="flex gap-4 mt-4">
-              <a href="#" className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-all duration-300">
-                <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-              </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-all duration-300">
-                <svg className="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                </svg>
-              </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-all duration-300">
-                <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                  <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" />
-                  <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" />
-                </svg>
-              </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-all duration-300">
-                <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                  <rect x="2" y="9" width="4" height="12" />
-                  <circle cx="4" cy="4" r="2" />
-                </svg>
-              </a>
-            </div>
+            {/* Contact — replaces social icons that pointed nowhere. Add them back
+                here once the real account URLs are known. */}
+            <a
+              href={`mailto:${SITE.email}`}
+              className="inline-flex items-center gap-2 mt-4 text-sm text-on-surface-variant hover:text-primary transition-colors duration-200 w-fit"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                mail
+              </span>
+              {SITE.email}
+            </a>
           </div>
 
           {/* Links Columns */}
-          <div className="col-span-6 md:col-span-2">
-            <h5 className="text-on-surface font-semibold text-sm tracking-wider uppercase mb-4">Platform</h5>
-            <ul className="flex flex-col gap-2.5">
-              {platformLinks.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm text-on-surface-variant hover:text-primary transition-colors duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="col-span-6 md:col-span-2">
-            <h5 className="text-on-surface font-semibold text-sm tracking-wider uppercase mb-4">Company</h5>
-            <ul className="flex flex-col gap-2.5">
-              {companyLinks.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm text-on-surface-variant hover:text-primary transition-colors duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="col-span-6 md:col-span-2">
-            <h5 className="text-on-surface font-semibold text-sm tracking-wider uppercase mb-4">Support</h5>
-            <ul className="flex flex-col gap-2.5">
-              {supportLinks.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm text-on-surface-variant hover:text-primary transition-colors duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="col-span-6 md:col-span-2">
-            <h5 className="text-on-surface font-semibold text-sm tracking-wider uppercase mb-4">Legal</h5>
-            <ul className="flex flex-col gap-2.5">
-              {legalLinks.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm text-on-surface-variant hover:text-primary transition-colors duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {columns.map((col) => (
+            <div key={col.title} className="col-span-6 md:col-span-2">
+              <h5 className="text-on-surface font-semibold text-sm tracking-wider uppercase mb-4">
+                {col.title}
+              </h5>
+              <ul className="flex flex-col gap-2.5">
+                {col.links.map((link) => (
+                  <li key={link.name}>
+                    <FooterLink link={link} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         {/* Divider */}
@@ -157,9 +129,12 @@ export default function Footer() {
 
         {/* Bottom Section */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">
-          <div></div>
+          <p className="text-sm text-on-surface-variant/70 text-center md:text-left">
+            {SITE.legalName} &middot; Registered in the {SITE.country} &middot; Company No.{" "}
+            {SITE.companyNumber}
+          </p>
           <p className="text-sm text-on-surface-variant/70">
-            &copy; 2025 Arishu Creators Hub. All rights reserved.
+            &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
           </p>
         </div>
       </div>

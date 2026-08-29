@@ -559,12 +559,12 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     </button>
                   </form>
                   <p className="text-center font-body-md text-[12px] text-on-surface-variant mt-6">
-                    By registering, you agree to our{" "}
-                    <Link href="#" className="text-primary hover:underline">
-                      Industry Terms
+                    By registering, you confirm you are 18 or over and agree to our{" "}
+                    <Link href="/terms" className="text-primary hover:underline">
+                      Terms &amp; Conditions
                     </Link>{" "}
                     &amp;{" "}
-                    <Link href="#" className="text-primary hover:underline">
+                    <Link href="/privacy" className="text-primary hover:underline">
                       Privacy Policy
                     </Link>
                     .

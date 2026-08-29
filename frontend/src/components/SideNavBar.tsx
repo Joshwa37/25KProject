@@ -131,7 +131,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
       {/* Footer Links */}
       <div className="mt-auto flex flex-col gap-1 border-t border-white/5 pt-4">
         <Link
-          href="#"
+          href="/help"
           className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
         >
           <span className="material-symbols-outlined">help_center</span>

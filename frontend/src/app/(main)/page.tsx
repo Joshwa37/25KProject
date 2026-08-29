@@ -302,7 +302,7 @@ export default function HomePage() {
                 <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
                   Create your film project and share your story with the world.
                 </p>
-                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
                   Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </Link>
               </div>
@@ -317,7 +317,7 @@ export default function HomePage() {
                 <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
                   Get discovered, build momentum and reach the right audience.
                 </p>
-                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
                   Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </Link>
               </div>
@@ -332,7 +332,7 @@ export default function HomePage() {
                 <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
                   Receive support from fans, backers and film lovers worldwide.
                 </p>
-                <Link href="#" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
+                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
                   Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </Link>
               </div>

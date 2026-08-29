@@ -10,6 +10,24 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
+// Security headers. This API returns JSON only — it renders no HTML and is never
+// framed — so the policy can be maximally restrictive.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  // Payment and account responses must never be cached by a proxy or browser.
+  res.setHeader("Cache-Control", "no-store");
+  res.removeHeader("X-Powered-By");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  }
+  next();
+});
+app.disable("x-powered-by");
+
 // CORS: restrict to known origins when ALLOWED_ORIGINS is configured (comma-separated).
 // Falls back to permissive mode when unset so local development keeps working.
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
@@ -37,11 +55,64 @@ if (allowedOrigins.length > 0) {
 // object, which makes constructEvent() throw and every event fail with a 400.
 // So the JSON parser must skip the webhook path entirely.
 const RAW_BODY_PATHS = new Set(["/api/payments/stripe/webhook"]);
-const jsonParser = express.json();
+// Cap the body size. No endpoint here legitimately receives a large payload —
+// media goes straight to Supabase Storage from the browser — so an oversized
+// body is either a mistake or an attempt to exhaust memory.
+const jsonParser = express.json({ limit: "64kb" });
 app.use((req, res, next) => {
   if (RAW_BODY_PATHS.has(req.path)) return next();
   return jsonParser(req, res, next);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GENERIC RATE LIMITER
+//
+// Protects the endpoints that cost money or create records. Keyed by client IP,
+// held in process memory: on serverless each instance keeps its own counters, so
+// this raises the cost of an attack rather than making it impossible. The OTP
+// limits are enforced against the database instead, because those must hold
+// across instances.
+// ─────────────────────────────────────────────────────────────────────────────
+const rateBuckets = new Map();
+
+function clientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.length) return fwd.split(",")[0].trim();
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+function rateLimit({ windowMs, max, name }) {
+  return (req, res, next) => {
+    const key = `${name}:${clientIp(req)}`;
+    const now = Date.now();
+    const hits = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+    hits.push(now);
+    rateBuckets.set(key, hits);
+
+    // Opportunistic sweep so the map cannot grow without bound.
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets) {
+        if (!v.length || now - v[v.length - 1] > windowMs) rateBuckets.delete(k);
+      }
+    }
+
+    if (hits.length > max) {
+      const retryAfter = Math.ceil((windowMs - (now - hits[0])) / 1000);
+      res.setHeader("Retry-After", String(retryAfter));
+      console.warn(`Rate limit hit on ${name} from ${clientIp(req)}`);
+      return res.status(429).json({ error: "Too many requests. Please try again shortly." });
+    }
+    return next();
+  };
+}
+
+// Creating a checkout session writes a database row and calls Stripe.
+const checkoutLimiter = rateLimit({ windowMs: 60 * 1000, max: 10, name: "checkout" });
+// Sending an OTP costs money at Twilio; the DB limiter handles per-phone abuse,
+// this one handles a single host cycling through many numbers.
+const otpLimiter = rateLimit({ windowMs: 60 * 1000, max: 10, name: "otp" });
+// Verification is the brute-force surface.
+const verifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, name: "verify" });
 
 // Initialize Supabase Admin Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -223,7 +294,7 @@ async function rotatePasswordForSignIn(userId) {
 }
 
 // Endpoint: Send OTP to WhatsApp
-app.post("/api/auth/send-otp", async (req, res) => {
+app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
   const { phone, isRegistering, email } = req.body;
 
   if (!phone) {
@@ -409,7 +480,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
 });
 
 // Endpoint: Verify OTP and Register/Login
-app.post("/api/auth/verify-otp", async (req, res) => {
+app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
   const { phone, otp, fullName, email, role, isRegistering } = req.body;
 
   if (!phone || !otp) {
@@ -887,7 +958,7 @@ app.get("/api/health", async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Endpoint 1: Create Stripe Checkout Session for Campaign Backing ───────────
-app.post("/api/payments/stripe/create-checkout-session", async (req, res) => {
+app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async (req, res) => {
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured. Add Stripe credentials." });
   }
@@ -1095,7 +1166,7 @@ app.post("/api/payments/stripe/create-checkout-session", async (req, res) => {
 
 
 // ── Endpoint 2: Create Stripe Checkout Session for Membership Subscription ────
-app.post("/api/payments/stripe/create-membership-session", async (req, res) => {
+app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, async (req, res) => {
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured. Add Stripe credentials." });
   }
