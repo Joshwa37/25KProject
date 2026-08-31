@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft, getProgress } from "@/lib/campaign";
-import { formatMoney } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 
@@ -15,6 +15,7 @@ type CampaignWithCreator = Campaign & {
 };
 
 export default function CampaignsPage() {
+  const { format } = useCurrency();
   const [campaigns, setCampaigns] = useState<CampaignWithCreator[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -23,20 +24,19 @@ export default function CampaignsPage() {
     const fetchCampaigns = async () => {
       try {
         // The creator's name is joined from profiles — the card used to read a
-        // campaigns.creator_name column that has never existed, so the byline
-        // silently never rendered.
+        // nonexistent `creator_name` column on campaigns directly, so the
+        // author line was always blank.
         const { data, error } = await supabase
           .from("campaigns")
           .select("*, profiles:creator_id ( full_name )")
           .order("created_at", { ascending: false });
 
         if (error) throw error;
-        setCampaigns(
-          (data || []).map((c) => ({
-            ...c,
-            creator_name: c.profiles?.full_name ?? null,
-          }))
-        );
+        const normalized = (data || []).map((row) => ({
+          ...row,
+          creator_name: row.profiles?.full_name ?? null,
+        }));
+        setCampaigns(normalized);
       } catch (err) {
         console.error("Failed to fetch campaigns:", errorMessage(err));
         setCampaigns([]);
@@ -60,9 +60,6 @@ export default function CampaignsPage() {
     : activeCampaignsOnly.filter((c) =>
         (c.genre || []).some((g: string) => g.toLowerCase().includes(activeFilter.toLowerCase()))
       );
-
-
-
 
   return (
     <div className="flex-grow pb-24">
@@ -148,42 +145,35 @@ export default function CampaignsPage() {
                 const progress = getProgress(camp.raised_amount, camp.goal_amount);
                 return (
                   <Link
-                    href={`/campaigns/${camp.id}`}
                     key={camp.id}
-                    className="group glass-panel border border-white/5 hover:border-primary/15 rounded-2xl overflow-hidden flex flex-col hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 relative cursor-pointer"
+                    href={`/campaigns/${camp.id}`}
+                    className="group glass-panel rounded-xl overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col h-full border border-white/5 hover:shadow-[0_0_30px_rgba(242,202,80,0.1)] block"
                   >
-                    {/* Card Image */}
-                    <div className="relative w-full aspect-[4/3] md:aspect-[1.4] overflow-hidden">
-                      <div className="absolute top-3 left-3 z-10 bg-background/80 border border-primary/30 text-primary rounded-full px-3 py-1 flex items-center gap-1 shadow-md backdrop-blur-sm">
-                        <span className="material-symbols-outlined text-xs">schedule</span>
-                        <span className="font-label-caps text-[9px] font-bold tracking-wider">
-                          {getDaysLeft(camp)} Days Left
-                        </span>
-
-                      </div>
-                      <div className="absolute top-3 right-3 z-10 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors shadow-md">
-                        <span className="material-symbols-outlined text-[16px]">bookmark</span>
-                      </div>
+                    {/* Media Thumbnail */}
+                    <div className="aspect-video w-full relative overflow-hidden bg-[#1c1d22]">
                       {camp.cover_image_url ? (
-                        <div
-                          className="w-full h-full bg-cover bg-center group-hover:scale-102 transition-transform duration-500 opacity-80 group-hover:opacity-100"
-                          style={{ backgroundImage: `url('${camp.cover_image_url}')` }}
+                        <img
+                          src={camp.cover_image_url}
+                          alt={camp.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary/10 to-surface-container flex items-center justify-center">
+                        <div className="w-full h-full flex items-center justify-center bg-surface-container-high/30">
                           <span className="material-symbols-outlined text-4xl text-on-surface-variant/30">movie</span>
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/20 to-transparent"></div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent"></div>
+                      <span className="absolute top-3 left-3 bg-surface/80 backdrop-blur-md text-[10px] font-label-caps text-primary px-2 py-0.5 rounded border border-primary/20">
+                        {camp.project_type || "Film"}
+                      </span>
                     </div>
 
-                    {/* Card Body */}
-                    <div className="p-5 flex-grow flex flex-col justify-between">
+                    {/* Body */}
+                    <div className="p-5 flex flex-col justify-between flex-1">
                       <div>
-                        {/* Genre tags */}
-                        <div className="flex gap-2 mb-3 flex-wrap">
+                        <div className="flex flex-wrap gap-1.5 mb-2">
                           {(camp.genre || []).slice(0, 2).map((g: string) => (
-                            <span key={g} className="bg-surface/50 border border-primary/20 rounded px-2 py-0.5 font-label-caps text-[9px] text-primary tracking-wider font-bold">
+                            <span key={g} className="text-[9px] font-label-caps text-on-surface-variant/70 bg-white/5 px-2 py-0.5 rounded border border-white/5">
                               {g}
                             </span>
                           ))}
@@ -197,16 +187,11 @@ export default function CampaignsPage() {
                             <span className="material-symbols-outlined text-primary text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
                           </div>
                         )}
-                        {camp.description && (
-                          <p className="font-body-md text-xs text-on-surface-variant/80 mt-3 line-clamp-2 leading-relaxed">
-                            {camp.description}
-                          </p>
-                        )}
                       </div>
 
                       <div className="mt-6">
                         <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
-                          <span>{formatMoney(camp.raised_amount)} raised</span>
+                          <span>{format(camp.raised_amount)} raised</span>
                           <span className="text-primary">{progress}% funded</span>
                         </div>
                         <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
@@ -229,7 +214,7 @@ export default function CampaignsPage() {
 
                           <div className="flex flex-col items-center gap-1.5 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatMoney(camp.goal_amount)}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{format(camp.goal_amount)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
                           </div>
                         </div>

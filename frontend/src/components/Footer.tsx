@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
+import CurrencySelector from "@/components/CurrencySelector";
 
 export default function Footer() {
   // Every entry below must resolve to a real destination. Links that had no
@@ -28,9 +29,8 @@ export default function Footer() {
   const legalLinks = [
     { name: "Terms & Conditions", href: "/terms" },
     { name: "Privacy Policy", href: "/privacy" },
-    { name: "Refunds & Disputes", href: "/terms#refunds-disputes-and-chargebacks" },
-    { name: "Cookies", href: "/privacy#cookies-and-browser-storage" },
-    { name: "Community Guidelines", href: "/terms#prohibited-activities" },
+    { name: "Refund Policy", href: "/terms#refunds-and-cancellations" },
+    { name: "Complaints", href: "/terms#complaints-and-disputes" },
   ];
 
   // mailto: and other non-route destinations need a plain anchor.
@@ -58,7 +58,7 @@ export default function Footer() {
   return (
     <footer className="w-full bg-[#050608] border-t border-white/10 relative overflow-hidden mt-auto">
       {/* Film Reel Watermark */}
-      <svg viewBox="0 0 200 200" className="absolute right-0 bottom-0 w-80 h-80 text-primary/5 pointer-events-none z-0 translate-x-24 translate-y-24 select-none">
+      <svg viewBox="0 0 200 200" className="absolute right-0 bottom-0 w-80 h-80 text-primary/5 pointer-events-none z-0 translate-x-24 translate-y-24 select-none" aria-hidden="true">
         <circle cx="100" cy="100" r="80" stroke="currentColor" strokeWidth="6" fill="none" />
         <circle cx="100" cy="100" r="30" stroke="currentColor" strokeWidth="4" fill="none" />
         <line x1="100" y1="20" x2="100" y2="180" stroke="currentColor" strokeWidth="4" />
@@ -80,7 +80,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="col-span-12 md:col-span-4 flex flex-col gap-4">
             <Link href="/" className="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" className="w-6 h-6 text-primary flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" className="w-6 h-6 text-primary flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="2" y="6" width="20" height="14" rx="2" />
                 <path d="M2 10h20" />
                 <path d="m6 6 4 4" />
@@ -88,11 +88,11 @@ export default function Footer() {
                 <path d="m18 6 4 4" />
               </svg>
               <span className="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">
-                Arishu Creators Hub
+                {SITE.name}
               </span>
             </Link>
             <p className="font-body-md text-body-md text-on-surface-variant/80 max-w-sm leading-relaxed mt-2">
-              Empowering creators. Funding stories. Building the future of cinema.
+              Empowering creators. Backing stories. Building the future of independent cinema.
             </p>
             {/* Contact — replaces social icons that pointed nowhere. Add them back
                 here once the real account URLs are known. */}
@@ -133,9 +133,12 @@ export default function Footer() {
             {SITE.legalName} &middot; Registered in the {SITE.country} &middot; Company No.{" "}
             {SITE.companyNumber}
           </p>
-          <p className="text-sm text-on-surface-variant/70">
-            &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
-          </p>
+          <div className="flex items-center gap-4">
+            <CurrencySelector compact />
+            <p className="text-sm text-on-surface-variant/70">
+              &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
+            </p>
+          </div>
         </div>
       </div>
     </footer>

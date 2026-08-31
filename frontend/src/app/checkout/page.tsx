@@ -6,16 +6,19 @@ import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
-import { LOCALE, CURRENCY } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
+import { CurrencyCode, MEMBERSHIP_TIERS, formatInCurrency } from "@/lib/money";
 
 type Step = 1 | 2 | 3;
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { currency: contextCurrency } = useCurrency();
   const [step, setStep] = useState<Step>(1);
   const [user, setUser] = useState<User | null>(null);
   const [tierName, setTierName] = useState("Premium Monthly");
-  const [amount, setAmount] = useState(50);
+  const [activeCurrency, setActiveCurrency] = useState<CurrencyCode>("INR");
+  const [amount, setAmount] = useState(200);
   const [returnUrl, setReturnUrl] = useState("/creator/portfolio");
   const [cardName, setCardName] = useState("");
   const [cardNumber, setCardNumber] = useState("");
@@ -90,18 +93,23 @@ export default function CheckoutPage() {
 
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      const currencyParam = (params.get("currency")?.toUpperCase() as CurrencyCode) || contextCurrency || "INR";
+      const validCurrency: CurrencyCode = MEMBERSHIP_TIERS[currencyParam] ? currencyParam : "INR";
+      setActiveCurrency(validCurrency);
+
       const tierParam = params.get("tier");
+      const tiers = MEMBERSHIP_TIERS[validCurrency];
       if (tierParam === "premium_yearly" || tierParam === "Premium Yearly") {
-        setAmount(600);
+        setAmount(tiers.yearly.price);
         setTierName("Premium Yearly");
       } else {
-        setAmount(50);
+        setAmount(tiers.monthly.price);
         setTierName("Premium Monthly");
       }
       const returnParam = params.get("returnTo");
       if (returnParam) setReturnUrl(returnParam);
     }
-  }, [router]);
+  }, [router, contextCurrency]);
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +121,7 @@ export default function CheckoutPage() {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
       // The backend identifies the subscriber from this token and prices the tier
-      // itself, so userId, email and amount are no longer sent from the browser.
+      // itself in the requested currency
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         throw new Error("Your session has expired. Please sign in again.");
@@ -127,6 +135,7 @@ export default function CheckoutPage() {
         },
         body: JSON.stringify({
           tier: tierName,
+          currency: activeCurrency.toLowerCase(),
           name: cardName,
           returnTo: returnUrl,
           origin: window.location.origin,
@@ -146,9 +155,8 @@ export default function CheckoutPage() {
     }
   };
 
-
-  const formatAmount = (val: number | null | undefined) =>
-    new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(Number(val) || 0);
+  const formatDisplayAmount = (val: number | null | undefined) =>
+    formatInCurrency(val, activeCurrency);
 
   return (
     <div className="min-h-screen bg-background text-on-surface antialiased flex flex-col items-center justify-center py-margin-desktop px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto relative overflow-hidden">
@@ -200,7 +208,7 @@ export default function CheckoutPage() {
             <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 mb-6">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-on-surface">{tierName}</span>
-                <span className="text-2xl font-bold text-primary">{formatAmount(amount)}</span>
+                <span className="text-2xl font-bold text-primary">{formatDisplayAmount(amount)}</span>
               </div>
               <p className="text-xs text-on-surface-variant/70">
                 {tierName === "Premium Yearly" ? "Billed annually — 2 months free" : "Billed monthly, cancel anytime"}
@@ -228,8 +236,9 @@ export default function CheckoutPage() {
           <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
               <h2 className="font-headline-sm text-headline-sm text-on-surface text-base font-bold">Checkout Summary</h2>
-              <span className="text-primary font-bold">{formatAmount(amount)}</span>
+              <span className="text-primary font-bold">{formatDisplayAmount(amount)}</span>
             </div>
+
 
             {error && (
               <div className="mb-6 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
@@ -267,7 +276,7 @@ export default function CheckoutPage() {
                 <button type="submit" disabled={submitting}
                   className="bg-primary text-[#0F1115] font-bold px-8 py-3.5 rounded-lg hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50">
                   <span className="material-symbols-outlined text-sm">{submitting ? "hourglass_empty" : "lock"}</span>
-                  {submitting ? "Opening Stripe..." : `Pay ${formatAmount(amount)} with Stripe`}
+                  {submitting ? "Opening Stripe..." : `Pay ${formatDisplayAmount(amount)} with Stripe`}
                 </button>
               </div>
             </form>
@@ -293,7 +302,7 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between pt-2 border-t border-white/5">
                 <span className="text-on-surface-variant">Amount paid</span>
-                <span className="text-primary font-bold">{formatAmount(amount)}</span>
+                <span className="text-primary font-bold">{formatDisplayAmount(amount)}</span>
               </div>
             </div>
             <Link

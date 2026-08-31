@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
-import { formatMoney, MEMBERSHIP, yearlySaving, yearlyMonthsFree } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export default function PremiumMembershipPage() {
   const router = useRouter();
+  const { currency, pricing, savings, formatDirect } = useCurrency();
   const [checking, setChecking] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -105,7 +106,7 @@ export default function PremiumMembershipPage() {
 
       {/* What you get */}
       <div className="max-w-xl mx-auto mb-10">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What&rsquo;s included</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What's included</p>
         <ul className="space-y-3">
           {features.map((f, i) => (
             <li key={i} className="flex items-center gap-3 bg-surface-container/30 border border-white/5 px-4 py-3 rounded-lg">
@@ -122,7 +123,7 @@ export default function PremiumMembershipPage() {
         <div className="glass-panel rounded-2xl p-8 flex flex-col border border-white/10 hover:border-white/20 transition-all duration-300 bg-surface-container/10">
           <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 font-semibold">Monthly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-6">
-            <span className="text-4xl font-bold text-on-surface">{formatMoney(MEMBERSHIP.monthly.price)}</span>
+            <span className="text-4xl font-bold text-on-surface">{formatDirect(pricing.monthly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/month</span>
           </div>
           <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
@@ -134,7 +135,7 @@ export default function PremiumMembershipPage() {
             </button>
           ) : (
             <Link
-              href={`/checkout?tier=premium_monthly${returnToSuffix}`}
+              href={`/checkout?tier=premium_monthly&currency=${currency}${returnToSuffix}`}
               className="w-full py-3.5 px-6 rounded-lg border border-primary/40 text-primary font-button-text text-button-text font-semibold hover:bg-primary/10 hover:border-primary transition-all duration-300 flex items-center justify-center text-center"
             >
               Subscribe Monthly
@@ -149,13 +150,12 @@ export default function PremiumMembershipPage() {
           </div>
           <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Yearly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-1">
-            <span className="text-4xl font-bold text-on-surface">{formatMoney(MEMBERSHIP.yearly.price)}</span>
+            <span className="text-4xl font-bold text-on-surface">{formatDirect(pricing.yearly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/year</span>
           </div>
-          {yearlySaving() > 0 && (
-            <p className="text-xs text-primary/70 mb-4">
-              Save {formatMoney(yearlySaving())} vs monthly — {yearlyMonthsFree()} month
-              {yearlyMonthsFree() === 1 ? "" : "s"} free
+          {savings.savingAmount > 0 && (
+            <p className="text-xs text-primary/80 mb-4 font-semibold">
+              Save {savings.formattedSaving} vs monthly — {savings.monthsFree} months free
             </p>
           )}
           <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
@@ -167,7 +167,7 @@ export default function PremiumMembershipPage() {
             </button>
           ) : (
             <Link
-              href={`/checkout?tier=premium_yearly${returnToSuffix}`}
+              href={`/checkout?tier=premium_yearly&currency=${currency}${returnToSuffix}`}
               className="w-full py-3.5 px-6 rounded-lg bg-gradient-to-r from-[#e9c349] to-[#ffe088] text-[#0F1115] font-button-text text-button-text font-bold hover:brightness-110 hover:shadow-[0_0_20px_rgba(242,202,80,0.3)] transition-all duration-300 flex items-center justify-center text-center shadow-lg"
             >
               Subscribe Yearly
@@ -178,4 +178,5 @@ export default function PremiumMembershipPage() {
     </div>
   );
 }
+
 

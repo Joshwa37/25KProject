@@ -147,30 +147,28 @@ if (twilioAccountSid && twilioAuthToken) {
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-// Platform currency and contribution limits are fixed server-side — never taken
-// from the client, so a tampered request cannot change what is actually charged.
-// Arishu Films Ltd is UK-registered and trades in sterling. Keep this in step
-// with CURRENCY in frontend/src/lib/money.ts — the backend pins what is actually
-// charged, the frontend only decides how it is displayed.
-const PLATFORM_CURRENCY = (process.env.PLATFORM_CURRENCY || "GBP").toUpperCase();
-const PLATFORM_LOCALE = process.env.PLATFORM_LOCALE || "en-GB";
-// Limits in whole units of PLATFORM_CURRENCY. The floor keeps us above Stripe's
-// minimum charge (£0.30 for GBP); the ceiling is a fraud guard, not a product
-// limit, and can be raised per environment.
-const MIN_CONTRIBUTION = Number(process.env.MIN_CONTRIBUTION || 1);
-const MAX_CONTRIBUTION = Number(process.env.MAX_CONTRIBUTION || 10000);
+// Multi-Currency configuration for global creators and supporters
+const SUPPORTED_CURRENCIES = new Set(["INR", "GBP", "USD", "EUR"]);
+const DEFAULT_CURRENCY = (process.env.PLATFORM_CURRENCY || "INR").toUpperCase();
+const PLATFORM_CURRENCY = SUPPORTED_CURRENCIES.has(DEFAULT_CURRENCY) ? DEFAULT_CURRENCY : "INR";
+const PLATFORM_LOCALE = process.env.PLATFORM_LOCALE || "en-IN";
 
-// Campaign statuses that may receive funding. Anything else is rejected.
-// Only a reviewed, live campaign may receive money. "Pre-Production" and
-// "Development" used to be accepted here, which meant a campaign nobody had
-// approved could take contributions. See migration 0005 for the full lifecycle.
-// Format an amount in the platform currency for user-facing messages and logs.
-const moneyFormatter = new Intl.NumberFormat(PLATFORM_LOCALE, {
-  style: "currency",
-  currency: PLATFORM_CURRENCY,
-  maximumFractionDigits: 2,
-});
-const formatMoney = (n) => moneyFormatter.format(Number(n) || 0);
+const CURRENCY_LIMITS = {
+  INR: { min: 100, max: 1000000, locale: "en-IN" },
+  GBP: { min: 1, max: 10000, locale: "en-GB" },
+  USD: { min: 1, max: 15000, locale: "en-US" },
+  EUR: { min: 1, max: 12000, locale: "de-DE" },
+};
+
+const formatMoney = (n, curr = PLATFORM_CURRENCY) => {
+  const c = SUPPORTED_CURRENCIES.has(curr?.toUpperCase()) ? curr.toUpperCase() : PLATFORM_CURRENCY;
+  const cfg = CURRENCY_LIMITS[c] || CURRENCY_LIMITS.INR;
+  return new Intl.NumberFormat(cfg.locale, {
+    style: "currency",
+    currency: c,
+    maximumFractionDigits: 2,
+  }).format(Number(n) || 0);
+};
 
 const FUNDABLE_STATUSES = new Set(["Funding Live"]);
 
@@ -179,28 +177,27 @@ const REVIEW_STATUSES = new Set([
   "Under Review", "Approved", "Rejected", "Funding Live", "Funded", "Closed",
 ]);
 
-// Membership prices live on the server. The client may choose a tier by name but
-// never the price, so a tampered request cannot buy a membership for the price of one.
-// Membership tiers, priced server-side. `interval` makes these real recurring
-// subscriptions: Stripe bills the saved card automatically each period, which is
-// what "membership auto deducted" requires. Declaring the recurrence inline via
-// price_data means no Product or Price has to be pre-created in the Stripe
-// dashboard — the tier table here stays the single source of truth.
-// Membership pricing, in whole units of PLATFORM_CURRENCY.
-//
-// These are the authoritative prices — the client sends only a tier NAME, never
-// an amount, so a tampered request cannot change what is charged.
-//
-// PLACEHOLDER PRICING: the previous values (50 / 600) were rupee amounts. They
-// are restated here as sterling at a plausible price point, with the yearly tier
-// genuinely worth two months as the marketing copy claims — 12 x 5 = 60, so 50
-// saves 10. Confirm these figures before taking live payments; override without
-// a deploy using MEMBERSHIP_MONTHLY_PRICE / MEMBERSHIP_YEARLY_PRICE.
-const MEMBERSHIP_TIERS = {
-  "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE || 5), interval: "month" },
-  "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE || 50), interval: "year" },
+// Authoritative multi-currency membership tiers (Fair baseline ₹200/mo, ₹2000/yr)
+const MEMBERSHIP_TIERS_BY_CURRENCY = {
+  INR: {
+    "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_INR || 200), interval: "month" },
+    "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_INR || 2000), interval: "year" },
+  },
+  GBP: {
+    "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_GBP || 1.85), interval: "month" },
+    "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_GBP || 18.50), interval: "year" },
+  },
+  USD: {
+    "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_USD || 2.40), interval: "month" },
+    "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_USD || 24.00), interval: "year" },
+  },
+  EUR: {
+    "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_EUR || 2.20), interval: "month" },
+    "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_EUR || 22.00), interval: "year" },
+  },
 };
 const DEFAULT_MEMBERSHIP_TIER = "Premium Monthly";
+
 
 let stripe;
 if (stripeSecretKey && !stripeSecretKey.includes("REPLACE")) {
@@ -995,7 +992,8 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
   try {
     const {
       campaignId,
-      amount,           // in INR (rupees)
+      amount,
+      currency: requestedCurrency,
       donorName,
       donorEmail,
       donorCountry,
@@ -1005,9 +1003,11 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       supporterMessage = "",
       origin: clientOrigin,
     } = req.body;
-    // NOTE: currency is deliberately NOT read from the request body. It is fixed
-    // server-side to PLATFORM_CURRENCY so a tampered client cannot change the
-    // unit in which the charge is denominated.
+
+    const currency = SUPPORTED_CURRENCIES.has(requestedCurrency?.toUpperCase())
+      ? requestedCurrency.toUpperCase()
+      : PLATFORM_CURRENCY;
+    const limits = CURRENCY_LIMITS[currency] || CURRENCY_LIMITS.INR;
 
     // ── Validation ──
     if (!campaignId) return res.status(400).json({ error: "campaignId is required." });
@@ -1019,19 +1019,18 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
     if (!amount || !Number.isFinite(parsedAmount)) {
       return res.status(400).json({ error: "A valid contribution amount is required." });
     }
-    if (parsedAmount < MIN_CONTRIBUTION) {
-      return res.status(400).json({ error: `The minimum contribution is ${formatMoney(MIN_CONTRIBUTION)}.` });
+    if (parsedAmount < limits.min) {
+      return res.status(400).json({ error: `The minimum contribution is ${formatMoney(limits.min, currency)}.` });
     }
-    if (parsedAmount > MAX_CONTRIBUTION) {
+    if (parsedAmount > limits.max) {
       return res.status(400).json({
-        error: `The maximum contribution per transaction is ${formatMoney(MAX_CONTRIBUTION)}.`,
+        error: `The maximum contribution per transaction is ${formatMoney(limits.max, currency)}.`,
       });
     }
 
-    // Work in paise (integer) from here on, so no float rounding can drift.
-    const amountInPaise = Math.round(parsedAmount * 100);
-    const numericAmount = amountInPaise / 100;
-    const currency = PLATFORM_CURRENCY;
+    // Work in smallest currency subunit (cents/pence/paise integer)
+    const amountInSubunits = Math.round(parsedAmount * 100);
+    const numericAmount = amountInSubunits / 100;
 
     // ── Validate campaign exists and is accepting donations ──
     const { data: campaign, error: campaignErr } = await supabaseAdmin
@@ -1058,22 +1057,6 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       return res.status(400).json({ error: "This campaign has ended." });
     }
 
-    // Do not accept more than the campaign still needs.
-    const goal = Number(campaign.goal_amount) || 0;
-    const raised = Number(campaign.raised_amount) || 0;
-    if (goal > 0) {
-      const remaining = Math.max(0, Math.round((goal - raised) * 100) / 100);
-      if (remaining <= 0) {
-        return res.status(400).json({ error: "This campaign has already reached its funding goal." });
-      }
-      if (numericAmount > remaining) {
-        return res.status(400).json({
-          error: `This campaign only needs ${formatMoney(remaining)} more. Please lower your amount.`,
-          remaining,
-        });
-      }
-    }
-
     // ── Get donor_id from JWT (optional — guest donations allowed) ──
     let donorId = null;
     const authHeader = req.headers.authorization;
@@ -1083,11 +1066,11 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       if (user) donorId = user.id;
     }
 
-    // ── Calculate financials in integer paise, then convert once ──
+    // ── Calculate financials in integer subunits, then convert once ──
     // 1% platform fee. Doing this on integers avoids float drift on money.
-    const platformFeePaise = Math.round(amountInPaise / 100);
-    const platformFee      = platformFeePaise / 100;
-    const amountToCreator  = (amountInPaise - platformFeePaise) / 100;
+    const platformFeeSubunits = Math.round(amountInSubunits / 100);
+    const platformFee         = platformFeeSubunits / 100;
+    const amountToCreator     = (amountInSubunits - platformFeeSubunits) / 100;
 
     // ── Generate receipt reference ──
     const receipt = `ARISHU-${campaignId.slice(0, 8).toUpperCase()}-${Date.now()}`;
@@ -1138,7 +1121,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
               name: `Support Campaign: ${campaign.title}`,
               description: `Donation to "${campaign.title}" on Arishu Creators Hub`,
             },
-            unit_amount: amountInPaise, // smallest currency unit, already an integer
+            unit_amount: amountInSubunits, // smallest currency unit, already an integer
           },
           quantity: 1,
         },
@@ -1159,6 +1142,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
         anonymous: anonymous ? "true" : "false",
         supporterMessage: supporterMessage || "",
         amount: String(numericAmount),
+        currency: currency.toUpperCase(),
         receipt,
       },
       success_url: `${origin}/campaigns/${campaignId}/fund?session_id={CHECKOUT_SESSION_ID}&status=success`,
@@ -1171,7 +1155,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       .update({ gateway_order_id: session.id })
       .eq("id", txn.id);
 
-    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | ${formatMoney(numericAmount)}`);
+    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | ${formatMoney(numericAmount, currency)}`);
 
     return res.status(200).json({
       success:       true,
@@ -1199,16 +1183,13 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
   try {
     const {
       tier = "Premium Monthly",
+      currency: requestedCurrency,
       name,
       returnTo = "/creator/portfolio",
       origin: clientOrigin,
     } = req.body;
-    // NOTE: userId, userEmail and amount are NOT taken from the request body.
-    // The user is identified from their session token, and the price comes from
-    // the server-side tier table — otherwise any caller could start a session
-    // for someone else's account, at a price of their own choosing.
 
-    // ── Identify the subscriber from their session, not from the payload ──
+    // ── Identify the subscriber from their session ──
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ error: "You must be signed in to start a membership." });
@@ -1220,11 +1201,15 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
     const userId = user.id;
     const userEmail = user.email;
 
-    // ── Server-side tier pricing ──
-    const selectedTier = MEMBERSHIP_TIERS[tier] ? tier : DEFAULT_MEMBERSHIP_TIER;
-    const tierPlan = MEMBERSHIP_TIERS[selectedTier];
-    const amountInPaise = Math.round(tierPlan.amount * 100);
-    const numericAmount = amountInPaise / 100;
+    // ── Multi-Currency Server-side tier pricing ──
+    const currency = SUPPORTED_CURRENCIES.has(requestedCurrency?.toUpperCase())
+      ? requestedCurrency.toUpperCase()
+      : PLATFORM_CURRENCY;
+    const currencyTiers = MEMBERSHIP_TIERS_BY_CURRENCY[currency] || MEMBERSHIP_TIERS_BY_CURRENCY.INR;
+    const selectedTier = currencyTiers[tier] ? tier : DEFAULT_MEMBERSHIP_TIER;
+    const tierPlan = currencyTiers[selectedTier];
+    const amountInSubunits = Math.round(tierPlan.amount * 100);
+    const numericAmount = amountInSubunits / 100;
 
     // Only allow relative in-app return paths, so this cannot be used as an open redirect.
     const safeReturnTo = typeof returnTo === "string" && /^\/[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]*$/.test(returnTo)
@@ -1238,12 +1223,12 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
       line_items: [
         {
           price_data: {
-            currency: PLATFORM_CURRENCY.toLowerCase(),
+            currency: currency.toLowerCase(),
             product_data: {
               name: `Arishu Membership: ${selectedTier}`,
               description: `Recurring ${tierPlan.interval}ly subscription to ${selectedTier} on Arishu Creators Hub`,
             },
-            unit_amount: amountInPaise,
+            unit_amount: amountInSubunits,
             // Makes this a subscription price rather than a one-off charge.
             recurring: { interval: tierPlan.interval },
           },
@@ -1253,30 +1238,29 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
       mode: "subscription",
       customer_email: userEmail || undefined,
       client_reference_id: userId,
-      // Metadata set on the Checkout Session is not copied onto the Subscription,
-      // and renewal events arrive against the subscription — not the session — so
-      // it has to be stamped on both to stay traceable.
       subscription_data: {
         metadata: {
           type: "membership",
           userId: userId,
           tier: selectedTier,
+          currency: currency.toUpperCase(),
         },
       },
       metadata: {
         type: "membership",
         userId: userId,
         tier: selectedTier,
+        currency: currency.toUpperCase(),
         returnTo: safeReturnTo,
         name: name || "",
         amount: String(numericAmount),
         interval: tierPlan.interval,
       },
-      success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}&status=success&tier=${encodeURIComponent(selectedTier)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
-      cancel_url: `${origin}/checkout?status=cancelled&tier=${encodeURIComponent(selectedTier)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
+      success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}&status=success&tier=${encodeURIComponent(selectedTier)}&currency=${encodeURIComponent(currency)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
+      cancel_url: `${origin}/checkout?status=cancelled&tier=${encodeURIComponent(selectedTier)}&currency=${encodeURIComponent(currency)}&returnTo=${encodeURIComponent(safeReturnTo)}`,
     });
 
-    console.log(`Stripe membership session created: ${session.id} | user: ${userId} | tier: ${selectedTier}`);
+    console.log(`Stripe membership session created: ${session.id} | user: ${userId} | tier: ${selectedTier} | currency: ${currency}`);
 
     return res.status(200).json({
       success:   true,
@@ -1289,6 +1273,7 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
     return res.status(500).json({ error: "Failed to create membership session: " + err.message });
   }
 });
+
 
 
 // ─────────────────────────────────────────────────────────────────────────────

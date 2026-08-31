@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft, getProgress } from "@/lib/campaign";
-import { formatMoney } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 
 export default function CampaignDetailPage() {
   const params = useParams();
   const id = params?.id as string;
+  const { format } = useCurrency();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,109 +44,92 @@ export default function CampaignDetailPage() {
     fetchCampaign();
   }, [id]);
 
-
-
-  // Compute live days remaining from deadline column (falls back to stored days_left)
-
   if (loading) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
-        <p className="text-on-surface-variant text-sm">Loading campaign...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary mb-4"></div>
+        <p className="text-on-surface-variant text-sm font-label-caps">Loading campaign...</p>
       </div>
     );
   }
 
   if (error || !campaign) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-8">
-        <span className="material-symbols-outlined text-5xl text-error mb-4">movie_off</span>
-        <h2 className="font-headline-md text-on-surface mb-2">Campaign Unavailable</h2>
-        <p className="text-on-surface-variant max-w-md mb-8">{error || "This campaign is no longer active."}</p>
-        <Link href="/campaigns" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded">
-          Browse Campaigns
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
+        <span className="material-symbols-outlined text-5xl text-on-surface-variant/40 mb-4">movie_off</span>
+        <h1 className="font-headline-sm text-on-surface mb-2">{error || "Campaign not found"}</h1>
+        <p className="text-sm text-on-surface-variant max-w-sm mb-6">
+          This campaign may have been removed or the link might be incorrect.
+        </p>
+        <Link
+          href="/campaigns"
+          className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-2.5 rounded hover:bg-surface-tint transition-all"
+        >
+          Browse All Campaigns
         </Link>
       </div>
     );
   }
 
-  const progress = getProgress(campaign.raised_amount, campaign.goal_amount);
   const daysLeft = getDaysLeft(campaign);
+  const progress = getProgress(campaign.raised_amount, campaign.goal_amount);
   const isClosed = campaign.status === "Closed" || daysLeft === 0;
 
   return (
-    <div className="flex-grow pt-4">
-      {/* Top Banner / Hero Section */}
-      <div className="w-full relative border-b border-white/5 bg-[#090A0C] overflow-hidden">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12 md:py-20 grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
-          {/* Left Column */}
-          <div className="col-span-12 md:col-span-6 flex flex-col items-start text-left">
-            <span className="inline-block px-3 py-1 border border-primary/40 text-primary rounded-full text-[10px] font-label-caps tracking-widest uppercase mb-6 bg-primary/5">
-              {campaign.status || "Active Campaign"}
-            </span>
-            <h1 className="font-headline-md text-headline-md md:text-5xl text-on-surface mb-4 leading-tight">
-              {campaign.title}
-            </h1>
-            {campaign.description && (
-              <p className="font-body-md text-on-surface-variant mb-6 text-sm md:text-base leading-relaxed max-w-xl">
-                {campaign.description}
-              </p>
-            )}
-            {/* Genre tags */}
-            {(campaign.genre || []).length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                {(campaign.genre ?? []).map((tag: string) => (
-                  <span key={tag} className="px-2.5 py-1 border border-white/5 bg-white/[0.03] text-on-surface text-[10px] font-label-caps rounded-sm">
-                    {tag}
+    <div className="flex-grow pb-24 text-left">
+      {/* Back Link */}
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-4">
+        <Link
+          href="/campaigns"
+          className="inline-flex items-center gap-2 text-sm font-label-caps text-on-surface-variant hover:text-primary transition-colors"
+        >
+          <span className="material-symbols-outlined text-sm">arrow_back</span>
+          All Campaigns
+        </Link>
+      </div>
+
+      {/* Campaign Hero Banner */}
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4">
+        <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 md:p-8">
+          {/* Left: Info */}
+          <div className="lg:col-span-7 flex flex-col justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <span className="bg-primary/10 border border-primary/20 text-primary text-[10px] font-label-caps px-2.5 py-1 rounded">
+                  {campaign.project_type || "Film"}
+                </span>
+                {(campaign.genre || []).map((g: string) => (
+                  <span key={g} className="bg-white/5 border border-white/10 text-on-surface-variant text-[10px] font-label-caps px-2.5 py-1 rounded">
+                    {g}
                   </span>
                 ))}
-              </div>
-            )}
-            {/* Meta row */}
-            <div className="flex flex-wrap gap-6 text-on-surface-variant text-xs mb-8">
-              {campaign.location && (
-                <span className="flex items-center gap-1.5 font-label-caps">
-                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">location_on</span>
-                  {campaign.location}
-                </span>
-              )}
-              {campaign.status && (
-                <span className="flex items-center gap-1.5 font-label-caps">
-                  <span className="w-2 h-2 rounded-full bg-primary inline-block"></span>
+                <span className="text-[10px] font-label-caps text-on-surface-variant/70 ml-auto">
                   {campaign.status}
                 </span>
+              </div>
+              <h1 className="font-display-lg text-2xl md:text-4xl text-on-surface font-bold uppercase tracking-tight mb-4">
+                {campaign.title}
+              </h1>
+              {campaign.description && (
+                <p className="font-body-md text-on-surface-variant leading-relaxed text-sm md:text-base mb-6">
+                  {campaign.description}
+                </p>
               )}
             </div>
-            {/* Action buttons */}
-            <div className="flex gap-4 flex-wrap">
-              {/* A "Watch Teaser" link used to sit here, gated on campaign.teaser_url.
-                  No such column exists on public.campaigns and no form field ever
-                  set it, so the button could never render. Removed rather than
-                  left as dead code — trailer support needs a column, an upload
-                  field and a migration to actually work. */}
-              {isClosed ? (
-                <span className="flex items-center gap-2 bg-surface-variant/30 border border-white/10 text-on-surface-variant px-6 py-3 rounded font-button-text text-button-text cursor-not-allowed">
-                  <span className="material-symbols-outlined text-[18px]">lock</span>
-                  {campaign.status === "Closed" ? "Campaign Closed" : "Campaign Ended"}
-                </span>
-              ) : (
-                <Link
-                  href={`/campaigns/${campaign.id}/fund`}
-                  className="flex items-center gap-2 bg-primary text-[#0F1115] hover:bg-surface-tint px-6 py-3 rounded font-button-text text-button-text font-bold active:scale-95 transition-all"
-                >
-                  <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
-                  Back This Film
-                </Link>
-              )}
-            </div>
+
+            {campaign.location && (
+              <div className="flex items-center gap-2 text-xs font-label-caps text-on-surface-variant/70 border-t border-white/5 pt-4">
+                <span className="material-symbols-outlined text-sm text-primary">location_on</span>
+                {campaign.location}
+              </div>
+            )}
           </div>
 
-          {/* Right Column: Campaign Cover */}
-          <div className="col-span-12 md:col-span-6 relative w-full h-[300px] md:h-[450px] rounded-xl overflow-hidden border border-white/5 group shadow-2xl">
-            <div className="absolute inset-0 bg-gradient-to-r from-[#090A0C] via-transparent to-transparent z-10 pointer-events-none"></div>
+          {/* Right: Cover Image */}
+          <div className="lg:col-span-5 aspect-video lg:aspect-auto rounded-xl overflow-hidden bg-[#1c1d22] relative min-h-[220px]">
             {campaign.cover_image_url ? (
               <img
-                className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-95 transition-opacity duration-500"
+                className="w-full h-full object-cover"
                 alt={campaign.title}
                 src={campaign.cover_image_url}
               />
@@ -162,7 +146,7 @@ export default function CampaignDetailPage() {
       <div className="bg-surface-container/30 border-b border-white/5">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatMoney(campaign.raised_amount)}</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{format(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
           </div>
           <div className="text-center">
@@ -191,8 +175,8 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{formatMoney(campaign.raised_amount)} raised</span>
-            <span>Goal: {formatMoney(campaign.goal_amount)}</span>
+            <span>{format(campaign.raised_amount)} raised</span>
+            <span>Goal: {format(campaign.goal_amount)}</span>
           </div>
         </div>
       </div>

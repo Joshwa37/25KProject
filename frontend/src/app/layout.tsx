@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Montserrat, Inter, JetBrains_Mono } from "next/font/google";
+import { CurrencyProvider } from "@/context/CurrencyContext";
 import "./globals.css";
 
 // The three text faces go through next/font: it self-hosts the files from our
@@ -56,8 +57,11 @@ export default function RootLayout({
       </head>
 
       <body className="min-h-full bg-background text-on-background font-body-md antialiased selection:bg-primary selection:text-on-primary flex flex-col">
-        {children}
+        <CurrencyProvider>
+          {children}
+        </CurrencyProvider>
       </body>
     </html>
   );
 }
+

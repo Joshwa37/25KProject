@@ -9,7 +9,7 @@ import { ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 import { getProgress } from "@/lib/campaign";
-import { formatMoney, CURRENCY_SYMBOL, MIN_CONTRIBUTION } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -26,6 +26,7 @@ const STEPS = [
 export default function CampaignFundPage() {
   const params = useParams();
   const id = params?.id as string;
+  const { currency, config, formatDirect, format } = useCurrency();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -149,15 +150,13 @@ export default function CampaignFundPage() {
     init();
   }, [id]);
 
-  
-
   // ── Open Stripe Checkout ──────────────────────────────────────────────────
   const openStripeCheckout = async () => {
     setSubmitting(true);
     setStripeError("");
 
-    if (!donationAmount || isNaN(donationAmount) || donationAmount < 1) {
-      setStripeError(`Minimum contribution is ${formatMoney(MIN_CONTRIBUTION)}. Please enter a valid amount.`);
+    if (!donationAmount || isNaN(donationAmount) || donationAmount < config.minContribution) {
+      setStripeError(`Minimum contribution is ${formatDirect(config.minContribution)}. Please enter a valid amount.`);
       setSubmitting(false);
       return;
     }
@@ -173,6 +172,7 @@ export default function CampaignFundPage() {
         body: JSON.stringify({
           campaignId: id,
           amount: donationAmount,
+          currency: currency.toLowerCase(),
           donorName,
           donorEmail,
           donorCountry,
@@ -180,8 +180,6 @@ export default function CampaignFundPage() {
           donorCity,
           anonymous,
           supporterMessage,
-          // Currency is deliberately not sent — the backend pins it to
-          // PLATFORM_CURRENCY so a tampered request cannot change what is charged.
           origin: window.location.origin,
         }),
       });
@@ -200,6 +198,7 @@ export default function CampaignFundPage() {
       setSubmitting(false);
     }
   };
+
 
   if (loading) {
     return (
@@ -352,7 +351,7 @@ export default function CampaignFundPage() {
                     </div>
                     <div className="flex justify-between text-[10px] text-on-surface-variant">
                       <span className="font-bold text-primary">{progress}% funded</span>
-                      <span>Goal: {formatMoney(Number(campaign.goal_amount))}</span>
+                      <span>Goal: {format(Number(campaign.goal_amount))}</span>
                     </div>
                   </div>
                 </div>
@@ -370,7 +369,7 @@ export default function CampaignFundPage() {
               {[
                 "1% platform fee — the rest goes directly to the creator",
                 "Secure donation — no hidden charges",
-                "Supports independent Indian cinema & creative projects",
+                "Supports independent cinema & creative projects",
               ].map((item) => (
                 <div key={item} className="flex items-start gap-2 text-sm text-on-surface-variant">
                   <span
@@ -403,19 +402,19 @@ export default function CampaignFundPage() {
               Your Donation
             </h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Enter how much you&rsquo;d like to donate. We charge a 1% platform fee.
+              Enter how much you&rsquo;d like to donate ({config.code}). We charge a 1% platform fee.
             </p>
 
             {/* Amount input */}
             <div className="relative mb-4">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-on-surface-variant">{CURRENCY_SYMBOL}</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-on-surface-variant">{config.symbol}</span>
               <input
                 type="number"
-                min="1"
+                min={config.minContribution}
                 value={donationInput}
                 onChange={(e) => setDonationInput(e.target.value)}
                 className="w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-4 pl-9 pr-4 text-2xl font-bold text-on-surface outline-none transition-all"
-                placeholder="0"
+                placeholder={String(config.minContribution)}
               />
             </div>
 
@@ -424,18 +423,18 @@ export default function CampaignFundPage() {
               <div className="bg-surface-container/50 border border-white/5 rounded-xl p-4 mb-5 space-y-2 text-sm animate-fade-in">
                 <div className="flex justify-between text-on-surface-variant">
                   <span>Your donation</span>
-                  <span className="font-medium text-on-surface">{formatMoney(donationAmount)}</span>
+                  <span className="font-medium text-on-surface">{formatDirect(donationAmount)}</span>
                 </div>
                 <div className="flex justify-between text-on-surface-variant">
                   <span className="flex items-center gap-1">
                     Platform fee (1%)
                     <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-on-surface-variant/60">Arishu</span>
                   </span>
-                  <span className="text-error/80">− {formatMoney(platformFee)}</span>
+                  <span className="text-error/80">− {formatDirect(platformFee)}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-white/5 font-bold">
                   <span className="text-on-surface">Goes to creator</span>
-                  <span className="text-primary">{formatMoney(amountToCreator)}</span>
+                  <span className="text-primary">{formatDirect(amountToCreator)}</span>
                 </div>
               </div>
             )}
@@ -588,7 +587,7 @@ export default function CampaignFundPage() {
 
             <button
               onClick={openStripeCheckout}
-              disabled={donationAmount < 1 || (!anonymous && !donorName.trim()) || submitting}
+              disabled={donationAmount < config.minContribution || (!anonymous && !donorName.trim()) || submitting}
               className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? (
@@ -596,7 +595,7 @@ export default function CampaignFundPage() {
               ) : (
                 <span className="material-symbols-outlined text-sm">lock</span>
               )}
-              Pay {donationAmount >= 1 ? formatMoney(donationAmount) : ""} with Stripe
+              Pay {donationAmount >= config.minContribution ? formatDirect(donationAmount) : ""} with Stripe
             </button>
 
             {stripeError && (
@@ -616,7 +615,7 @@ export default function CampaignFundPage() {
               <h2 className="text-base font-bold text-on-surface">Ready to Pay</h2>
               <div className="text-right">
                 <p className="text-xs text-on-surface-variant">Donating</p>
-                <p className="text-primary font-bold">{formatMoney(donationAmount)}</p>
+                <p className="text-primary font-bold">{formatDirect(donationAmount)}</p>
               </div>
             </div>
 
@@ -632,15 +631,15 @@ export default function CampaignFundPage() {
               </div>
               <div className="flex justify-between text-on-surface-variant">
                 <span>Platform fee (1%)</span>
-                <span className="text-error/70">− {formatMoney(platformFee)}</span>
+                <span className="text-error/70">− {formatDirect(platformFee)}</span>
               </div>
               <div className="flex justify-between font-bold border-t border-white/5 pt-2 mt-1">
                 <span>Goes to creator</span>
-                <span className="text-primary">{formatMoney(amountToCreator)}</span>
+                <span className="text-primary">{formatDirect(amountToCreator)}</span>
               </div>
               <div className="flex justify-between font-bold">
                 <span>You pay</span>
-                <span className="text-on-surface">{formatMoney(donationAmount)}</span>
+                <span className="text-on-surface">{formatDirect(donationAmount)}</span>
               </div>
             </div>
 
@@ -681,7 +680,7 @@ export default function CampaignFundPage() {
                 ) : (
                   <span className="material-symbols-outlined text-sm">lock</span>
                 )}
-                Pay {formatMoney(donationAmount)} with Stripe
+                Pay {formatDirect(donationAmount)} with Stripe
               </button>
             </div>
           </div>
@@ -705,8 +704,8 @@ export default function CampaignFundPage() {
             <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Thank you!</h2>
             <p className="text-sm text-on-surface-variant max-w-xs mb-2">
               Your contribution of{" "}
-              <strong className="text-on-surface">{formatMoney(donationAmount)}</strong> is on its way.{" "}
-              <strong className="text-primary">{formatMoney(amountToCreator)}</strong> will go directly to the creator.
+              <strong className="text-on-surface">{formatDirect(donationAmount)}</strong> is on its way.{" "}
+              <strong className="text-primary">{formatDirect(amountToCreator)}</strong> will go directly to the creator.
             </p>
             {paymentId && (
               <p className="text-[10px] text-on-surface-variant/50 mb-5">
@@ -717,15 +716,15 @@ export default function CampaignFundPage() {
             <div className="bg-surface-container/50 border border-white/5 rounded-xl p-4 w-full max-w-xs mb-6 text-left text-sm space-y-2">
               <div className="flex justify-between">
                 <span className="text-on-surface-variant">Donated</span>
-                <span className="text-on-surface font-medium">{formatMoney(donationAmount)}</span>
+                <span className="text-on-surface font-medium">{formatDirect(donationAmount)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-on-surface-variant">Platform fee (1%)</span>
-                <span className="text-on-surface/60">− {formatMoney(platformFee)}</span>
+                <span className="text-on-surface/60">− {formatDirect(platformFee)}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-white/5 font-bold">
                 <span className="text-on-surface-variant">Goes to creator</span>
-                <span className="text-primary">{formatMoney(amountToCreator)}</span>
+                <span className="text-primary">{formatDirect(amountToCreator)}</span>
               </div>
               {donorCountry && (
                 <div className="flex justify-between pt-2 border-t border-white/5">
@@ -734,6 +733,7 @@ export default function CampaignFundPage() {
                 </div>
               )}
             </div>
+
 
             <Link
               href={`/campaigns/${id}`}

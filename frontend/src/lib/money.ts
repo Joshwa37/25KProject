@@ -1,120 +1,197 @@
-// Currency formatting for the platform.
+// Multi-currency formatting and pricing engine for Arishu Creators Hub.
 //
-// Arishu Films Ltd is registered in the United Kingdom and trades in pounds
-// sterling, so GBP/en-GB is the platform currency. This used to be INR/en-IN
-// hardcoded into four separate copies of a `formatINR` helper, which meant a
-// currency change had to be made in a dozen places and was easy to get half
-// right. Everything money-shaped now goes through here.
-//
-// The backend pins the charge currency independently in server.js
-// (PLATFORM_CURRENCY) — the client is never trusted to state it. Keep the two
-// in step: if one changes, change the other.
+// Supports country/region automatic localization and manual switching between:
+// - GBP (£) — Base platform reference
+// - INR (₹) — India
+// - USD ($) — United States & Global
+// - EUR (€) — Eurozone
 
-export const CURRENCY = "GBP";
-export const LOCALE = "en-GB";
+export type CurrencyCode = "INR" | "GBP" | "USD" | "EUR";
 
-/** Smallest unit multiplier — GBP is 100 pence to the pound. */
-export const MINOR_UNITS = 100;
-
-/**
- * Bare currency symbol, for input adornments and field labels where a full
- * formatted amount would not fit. Derived from the locale rather than hardcoded,
- * so it follows CURRENCY automatically.
- */
-export const CURRENCY_SYMBOL =
-  new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY })
-    .formatToParts(0)
-    .find((part) => part.type === "currency")?.value ?? "£";
-
-/**
- * Contribution floor shown in client-side validation messages.
- * The backend enforces the real limits (MIN_CONTRIBUTION / MAX_CONTRIBUTION in
- * server.js) and rejects anything outside them — this only keeps the form
- * message honest, so keep the two in step.
- */
-export const MIN_CONTRIBUTION = 1;
-
-/**
- * Format an amount as currency, e.g. £1,250.
- * Amounts are whole units (pounds), not minor units.
- */
-export function formatMoney(
-  value?: number | null,
-  maximumFractionDigits = 0
-): string {
-  return new Intl.NumberFormat(LOCALE, {
-    style: "currency",
-    currency: CURRENCY,
-    maximumFractionDigits,
-  }).format(Number(value) || 0);
+export interface CurrencyConfig {
+  code: CurrencyCode;
+  symbol: string;
+  label: string;
+  flag: string;
+  locale: string;
+  exchangeRateFromGbp: number; // e.g. 1 GBP = ~108.5 INR
+  minContribution: number;
+  maxContribution: number;
 }
 
-/** Like formatMoney but always shows pence — for receipts and exact figures. */
-export function formatMoneyExact(value?: number | null): string {
-  return new Intl.NumberFormat(LOCALE, {
+export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
+  INR: {
+    code: "INR",
+    symbol: "₹",
+    label: "INR (₹)",
+    flag: "🇮🇳",
+    locale: "en-IN",
+    exchangeRateFromGbp: 108.5,
+    minContribution: 100,
+    maxContribution: 1000000,
+  },
+  GBP: {
+    code: "GBP",
+    symbol: "£",
+    label: "GBP (£)",
+    flag: "🇬🇧",
+    locale: "en-GB",
+    exchangeRateFromGbp: 1.0,
+    minContribution: 1,
+    maxContribution: 10000,
+  },
+  USD: {
+    code: "USD",
+    symbol: "$",
+    label: "USD ($)",
+    flag: "🇺🇸",
+    locale: "en-US",
+    exchangeRateFromGbp: 1.30,
+    minContribution: 1.5,
+    maxContribution: 13000,
+  },
+  EUR: {
+    code: "EUR",
+    symbol: "€",
+    label: "EUR (€)",
+    flag: "🇪🇺",
+    locale: "de-DE",
+    exchangeRateFromGbp: 1.18,
+    minContribution: 1.2,
+    maxContribution: 12000,
+  },
+};
+
+export const DEFAULT_CURRENCY: CurrencyCode = "INR";
+
+/**
+ * Membership tier pricing matrix by currency.
+ * Exactly equal value calibrated around ₹200 / £1.85 / $2.40 / €2.20 per month.
+ * Yearly tier grants 2 full months free.
+ */
+export const MEMBERSHIP_TIERS: Record<CurrencyCode, {
+  monthly: { name: string; price: number };
+  yearly: { name: string; price: number };
+}> = {
+  INR: {
+    monthly: { name: "Premium Monthly", price: 200 },
+    yearly: { name: "Premium Yearly", price: 2000 },
+  },
+  GBP: {
+    monthly: { name: "Premium Monthly", price: 1.85 },
+    yearly: { name: "Premium Yearly", price: 18.50 },
+  },
+  USD: {
+    monthly: { name: "Premium Monthly", price: 2.40 },
+    yearly: { name: "Premium Yearly", price: 24.00 },
+  },
+  EUR: {
+    monthly: { name: "Premium Monthly", price: 2.20 },
+    yearly: { name: "Premium Yearly", price: 22.00 },
+  },
+};
+
+/** Calculate annual savings for a currency */
+export function getYearlySavings(currency: CurrencyCode = "INR"): {
+  savingAmount: number;
+  monthsFree: number;
+  formattedSaving: string;
+} {
+  const tier = MEMBERSHIP_TIERS[currency] || MEMBERSHIP_TIERS.INR;
+  const fullYear = tier.monthly.price * 12;
+  const saving = Math.max(0, fullYear - tier.yearly.price);
+  const monthsFree = Math.round(saving / tier.monthly.price);
+  return {
+    savingAmount: saving,
+    monthsFree,
+    formattedSaving: formatInCurrency(saving, currency),
+  };
+}
+
+/** Convert a base GBP amount to the target currency */
+export function convertFromGbp(amountInGbp: number, targetCurrency: CurrencyCode): number {
+  const config = CURRENCIES[targetCurrency] || CURRENCIES.INR;
+  const converted = (amountInGbp || 0) * config.exchangeRateFromGbp;
+  // Round sensibly for currency: integers for INR, 2 decimal places or rounded whole for others
+  if (targetCurrency === "INR") {
+    return Math.round(converted);
+  }
+  return Math.round(converted * 100) / 100;
+}
+
+/**
+ * Format a number in a specific currency.
+ */
+export function formatInCurrency(
+  value?: number | null,
+  currency: CurrencyCode = "INR",
+  maximumFractionDigits?: number
+): string {
+  const config = CURRENCIES[currency] || CURRENCIES.INR;
+  const num = Number(value) || 0;
+  const maxDigits = maximumFractionDigits !== undefined 
+    ? maximumFractionDigits 
+    : (currency === "INR" || num >= 100 ? 0 : 2);
+
+  return new Intl.NumberFormat(config.locale, {
     style: "currency",
-    currency: CURRENCY,
+    currency: config.code,
+    maximumFractionDigits: maxDigits,
+  }).format(num);
+}
+
+/** Like formatInCurrency but always shows exact cents/pence */
+export function formatInCurrencyExact(
+  value?: number | null,
+  currency: CurrencyCode = "INR"
+): string {
+  const config = CURRENCIES[currency] || CURRENCIES.INR;
+  return new Intl.NumberFormat(config.locale, {
+    style: "currency",
+    currency: config.code,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 }
 
-/** Bare grouped number with no symbol, for inputs and compact labels. */
-export function formatAmount(value?: number | null): string {
-  return new Intl.NumberFormat(LOCALE).format(Number(value) || 0);
+/** Legacy-compatible default formatters (uses GBP or fallback) */
+export const CURRENCY = "GBP";
+export const CURRENCY_SYMBOL = "₹";
+export const LOCALE = "en-GB";
+export const MIN_CONTRIBUTION = 1;
+
+export function formatMoney(value?: number | null, maximumFractionDigits = 0): string {
+  return formatInCurrency(value, "GBP", maximumFractionDigits);
 }
 
-/** Short date in platform locale, e.g. 29 Aug 2026. */
-export function formatDate(iso?: string | null): string {
+export function formatMoneyExact(value?: number | null): string {
+  return formatInCurrencyExact(value, "GBP");
+}
+
+export function formatAmount(value?: number | null, locale = "en-GB"): string {
+  return new Intl.NumberFormat(locale).format(Number(value) || 0);
+}
+
+export function formatDate(iso?: string | null, locale = "en-GB"): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(LOCALE, {
+  return d.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
 
-/** Day and month only, for chart axes. */
-export function formatDayMonth(iso: string | Date): string {
+export function formatDayMonth(iso: string | Date, locale = "en-GB"): string {
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
-/**
- * Membership pricing, for display only.
- *
- * The backend holds the authoritative prices (MEMBERSHIP_TIERS in server.js) and
- * ignores any amount sent by the client, so these values cannot be used to
- * change what is charged — but they must be kept in step or the page will quote
- * a price the checkout does not match.
- *
- * PLACEHOLDER: restated from the previous rupee figures at a plausible sterling
- * price point. Confirm before taking live payments.
- */
-export const MEMBERSHIP = {
-  monthly: { name: "Premium Monthly", price: 5 },
-  yearly: { name: "Premium Yearly", price: 50 },
-} as const;
-
-/** Months of the yearly plan effectively given free, derived rather than claimed. */
-export function yearlyMonthsFree(): number {
-  const full = MEMBERSHIP.monthly.price * 12;
-  if (full <= 0) return 0;
-  return Math.round((full - MEMBERSHIP.yearly.price) / MEMBERSHIP.monthly.price);
-}
-
-/** Absolute saving on the yearly plan versus paying monthly. */
-export function yearlySaving(): number {
-  return Math.max(0, MEMBERSHIP.monthly.price * 12 - MEMBERSHIP.yearly.price);
-}
-
-/** Time of day, for "last updated" stamps. */
-export function formatTime(iso?: string | null): string {
+export function formatTime(iso?: string | null, locale = "en-GB"): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString(LOCALE);
+  return d.toLocaleTimeString(locale);
 }
