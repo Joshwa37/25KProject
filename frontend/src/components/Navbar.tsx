@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
-import CurrencySelector from "@/components/CurrencySelector";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -102,9 +101,8 @@ export default function Navbar() {
           })}
         </div>
 
-        {/* Actions, Currency Selector & Avatar */}
+        {/* Actions & Avatar */}
         <div className="hidden md:flex items-center space-x-4">
-          <CurrencySelector />
           {user ? (
             <div className="flex items-center space-x-4">
               <span className="font-body-md text-body-md text-on-surface font-semibold">
@@ -134,9 +132,8 @@ export default function Navbar() {
           )}
         </div>
  
-        {/* Mobile Hamburger & Quick Currency */}
+        {/* Mobile Hamburger */}
         <div className="flex items-center gap-2 md:hidden">
-          <CurrencySelector compact />
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className="text-on-surface focus:outline-none p-1"
@@ -147,6 +144,7 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
  
       {/* Mobile Drawer */}
       {mobileOpen && (

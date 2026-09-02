@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
-import CurrencySelector from "@/components/CurrencySelector";
 
 export default function Footer() {
   // Every entry below must resolve to a real destination. Links that had no
@@ -133,14 +132,12 @@ export default function Footer() {
             {SITE.legalName} &middot; Registered in the {SITE.country} &middot; Company No.{" "}
             {SITE.companyNumber}
           </p>
-          <div className="flex items-center gap-4">
-            <CurrencySelector compact />
-            <p className="text-sm text-on-surface-variant/70">
-              &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
-            </p>
-          </div>
+          <p className="text-sm text-on-surface-variant/70">
+            &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>
+
   );
 }
