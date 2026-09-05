@@ -344,16 +344,16 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
           {/* Event Card 1 */}
-          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] group border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
+          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
             <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
               <img
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-full object-cover"
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNHms0rNuqKFIkDbJqrSJYnCEqvAas52ZKhBQ4e5ADE2gyqaqvXC0ln-O8hD3kkpOv8tr2RPjvKEQQZ2dx4Z-2Q4QMBUs_HnqfsMn8grLvJUBY-_5VYZJF-yMoAKD5soGPUqyOVpK5q2H6UVsoWYcgK8L0p-rwHxbwwa-NB3Oe1aKAN7lq-dmq11Vzdgiiio0v8ixk4TEE8lx2TNQ3_DEbpV71T0tZvJQoivnTMbkzrsR0nAtK9khZvXXrHeVbDTvCVX8aVEFCrE"
                 alt="Short Spotlight Second Edition"
                 loading="lazy"
               />
-              <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3.5 py-1 rounded-full border border-gold-accent/30 text-gold-accent font-label-caps text-xs">
-                Submissions Open
+              <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
+                Submissions Closed
               </div>
             </div>
             <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
@@ -367,7 +367,7 @@ export default function HomePage() {
                   <span className="text-gold-accent">SECOND EDITION</span>
                 </h3>
                 <p className="font-body-md text-on-surface-variant/80 mb-6 text-sm leading-relaxed">
-                  Submissions are now open for Short Spotlight – Second Edition. Join us for another grand celebration of independent short films.
+                  Submissions are officially closed for Short Spotlight – Second Edition. Thank you to all independent filmmakers who shared their work.
                 </p>
                 <div className="flex items-center gap-2 text-on-surface-variant/60 font-label-caps text-xs">
                   <span className="material-symbols-outlined text-base text-gold-accent">location_on</span>
@@ -376,32 +376,26 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
-                <Link
-                  href="/festival"
-                  className="inline-flex items-center gap-2 text-white group-hover:text-gold-accent transition-colors text-sm font-semibold"
-                >
-                  Explore Festival <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-                <Link
-                  href="/festival"
-                  className="text-gold-accent text-xs tracking-[0.15em] uppercase border border-gold-accent/30 px-4 py-2 rounded-full hover:bg-gold-accent hover:text-black font-bold transition-all"
-                >
-                  Submit Now
-                </Link>
+                <span className="text-xs text-white/50 font-label-caps uppercase tracking-wider font-semibold">
+                  Submissions Closed
+                </span>
+                <span className="text-xs text-white/40 font-label-caps uppercase font-bold">
+                  Edition Concluded
+                </span>
               </div>
             </div>
           </div>
 
           {/* Event Card 2 */}
-          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] group border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
+          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
             <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
               <img
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-full object-cover"
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLS6uG5g4udfBrbGLvaX7IIiOzC3Iq8iprehi_ox3-Crt8tOxwUhXbJNs7HUnKffvi0oj0XZjJ5AiQNMGL-iwBtgL5Xtz2EJSVjTxsUmxPT_JHdj30bhC7l8oR3DOM8Uso2NAoIpNUc5JvEUpeTXy3-85520zfFhIgSYMgPqJrz6bmf8K0UTMlXBGgV7c-KLK5gtwuB1eIEWCxFPBReuyvFpImNs7QoO54w6cRuhEB0ITUJ9JbMCRkX3KlLNXS_Y1Lu8fe-S3g0bg"
                 alt="Short Spotlights Film Festival"
                 loading="lazy"
               />
-              <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
+              <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
                 Inaugural Edition
               </div>
             </div>
@@ -425,18 +419,12 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
-                <Link
-                  href="/festival"
-                  className="inline-flex items-center gap-2 text-white group-hover:text-gold-accent transition-colors text-sm font-semibold"
-                >
-                  Explore Festival <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-                <Link
-                  href="/festival"
-                  className="text-gold-accent text-xs tracking-[0.15em] uppercase border border-gold-accent/30 px-4 py-2 rounded-full hover:bg-gold-accent hover:text-black font-bold transition-all"
-                >
-                  Details
-                </Link>
+                <span className="text-xs text-white/50 font-label-caps uppercase tracking-wider font-semibold">
+                  Archived Edition
+                </span>
+                <span className="text-xs text-white/40 font-label-caps uppercase font-bold">
+                  Past Showcase
+                </span>
               </div>
             </div>
           </div>

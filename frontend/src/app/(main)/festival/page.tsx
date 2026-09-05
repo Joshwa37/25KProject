@@ -58,19 +58,17 @@ export default function FilmFestivalPage() {
             <p className="text-white/75 text-base sm:text-lg leading-relaxed mb-8 font-body-md">
               A curated global celebration of independent short films, designed to champion bold storytellers and connect directors with receptive audiences.
             </p>
-            <div className="flex flex-wrap gap-4">
-              <a
-                href="#submit"
-                className="px-8 py-3.5 bg-gold-accent text-black font-label-caps text-xs tracking-widest uppercase font-bold rounded-full hover:brightness-110 active:scale-95 transition-all shadow-lg"
-              >
-                Submit Your Film
-              </a>
+            <div className="flex flex-wrap gap-4 items-center">
               <a
                 href="#editions"
                 className="px-8 py-3.5 border border-white/20 text-white font-label-caps text-xs tracking-widest uppercase font-bold rounded-full hover:border-gold-accent hover:text-gold-accent transition-all"
               >
                 View Editions
               </a>
+              <span className="px-6 py-3.5 rounded-full bg-white/5 border border-white/10 text-white/60 font-label-caps text-xs tracking-widest uppercase font-semibold inline-flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-white/40"></span>
+                Submissions Closed
+              </span>
             </div>
           </div>
         </div>
@@ -95,8 +93,8 @@ export default function FilmFestivalPage() {
                   alt="Second Edition Poster"
                   className="w-full h-full object-cover"
                 />
-                <span className="absolute top-4 left-4 bg-gold-accent text-black font-label-caps text-xs font-bold px-3 py-1 rounded-full uppercase">
-                  Submissions Open
+                <span className="absolute top-4 left-4 bg-black/70 backdrop-blur-md text-white/70 border border-white/20 font-label-caps text-xs font-bold px-3.5 py-1 rounded-full uppercase">
+                  Submissions Closed
                 </span>
               </div>
               <div className="p-8 flex-1 flex flex-col justify-between">
@@ -118,13 +116,10 @@ export default function FilmFestivalPage() {
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
-                  <span className="text-xs text-white/70 font-semibold">Late Submissions: Aug 2026</span>
-                  <a
-                    href="mailto:contact@arishufilms.com?subject=Film%20Submission%20-%20Short%20Spotlight%20Second%20Edition"
-                    className="bg-gold-accent text-black px-4 py-2 rounded-full font-label-caps text-xs font-bold uppercase hover:brightness-110 transition-all"
-                  >
-                    Submit Film
-                  </a>
+                  <span className="text-xs text-white/50 font-semibold font-label-caps uppercase tracking-wider">Submissions Closed</span>
+                  <span className="text-xs font-label-caps uppercase text-white/40 font-bold">
+                    Edition Concluded
+                  </span>
                 </div>
               </div>
             </div>
@@ -170,38 +165,21 @@ export default function FilmFestivalPage() {
           </div>
         </div>
 
-        {/* Submission Section */}
+        {/* Submissions Notice: Closed */}
         <div
           id="submit"
-          className="rounded-[28px] bg-[#111216] border border-gold-accent/20 p-8 sm:p-12 mb-20 relative overflow-hidden"
+          className="rounded-[28px] bg-[#111216] border border-white/10 p-8 sm:p-12 mb-20 relative overflow-hidden text-center"
         >
-          <div className="max-w-2xl">
-            <span className="text-gold-accent font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
-              Calling All Filmmakers
+          <div className="max-w-2xl mx-auto">
+            <span className="text-white/50 font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
+              Festival Notice
             </span>
-            <h2 className="font-display-lg text-3xl sm:text-4xl text-white font-extrabold uppercase mb-4">
-              Submit to The Short Spotlight
+            <h2 className="font-display-lg text-2xl sm:text-4xl text-white font-extrabold uppercase mb-4">
+              Submissions Are Closed
             </h2>
-            <p className="text-on-surface-variant/80 text-sm sm:text-base leading-relaxed mb-6">
-              Have a short film you want to share with the world? Send us your film details, screener link (Vimeo / YouTube unlisted), and director bio directly.
+            <p className="text-on-surface-variant/70 text-sm sm:text-base leading-relaxed">
+              Submissions for The Short Spotlight are officially closed for this edition. We are not accepting film entries at this time. Stay tuned for future edition announcements and screening schedules.
             </p>
-            <div className="flex flex-wrap gap-4 items-center">
-              <a
-                href="mailto:contact@arishufilms.com?subject=Film%20Festival%20Submission"
-                className="bg-gold-accent text-black px-8 py-3.5 rounded-full font-label-caps text-xs font-bold uppercase hover:brightness-110 transition-all shadow-lg inline-flex items-center gap-2"
-              >
-                <span className="material-symbols-outlined text-base">mail</span>
-                Email Submission Package
-              </a>
-              <a
-                href="https://wa.me/447365331346"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="border border-white/20 text-white px-6 py-3.5 rounded-full font-label-caps text-xs font-bold uppercase hover:border-gold-accent hover:text-gold-accent transition-all inline-flex items-center gap-2"
-              >
-                WhatsApp Inquiries
-              </a>
-            </div>
           </div>
         </div>
 
