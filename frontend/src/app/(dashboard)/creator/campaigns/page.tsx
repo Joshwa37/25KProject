@@ -31,23 +31,15 @@ const GENRE_OPTIONS = [
   "Biography", "Historical", "Musical",
 ];
 
-// A creator can only park a campaign as a Draft or hand it in for review.
-// Every other status ("Under Review", "Approved", "Funding Live", …) is a
-// reviewer decision — the database rejects a creator writing those directly,
-// so offering them here would only produce an error.
+// Creators can either launch their campaign live immediately or save as a draft.
 const CREATOR_STATUS_OPTIONS = [
   { value: "Funding Live", label: "Funding Live — actively accepting contributions" },
   { value: "Draft", label: "Draft — keep editing, not public yet" },
-  { value: "Submitted", label: "Submitted — in review queue" },
 ];
 
 /** How each lifecycle status should read to the creator, and how to colour it. */
 const STATUS_PRESENTATION: Record<string, { label: string; className: string }> = {
   "Draft":        { label: "Draft",         className: "bg-white/5 text-on-surface-variant" },
-  "Submitted":    { label: "Submitted",     className: "bg-blue-500/20 text-blue-300" },
-  "Under Review": { label: "Under Review",  className: "bg-blue-500/20 text-blue-300" },
-  "Approved":     { label: "Approved",      className: "bg-primary/20 text-primary" },
-  "Rejected":     { label: "Changes Needed",className: "bg-error/20 text-error" },
   "Funding Live": { label: "Funding Live",  className: "bg-green-500/20 text-green-400" },
   "Funded":       { label: "Funded",        className: "bg-green-500/20 text-green-400" },
   "Closed":       { label: "Closed",        className: "bg-error/20 text-error" },
