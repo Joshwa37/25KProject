@@ -147,11 +147,6 @@ ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 -- No browser policies: Only backend service_role accesses admin_users
 
 -- Seed founder/admin record
-INSERT INTO public.admin_users (user_id, note)
-SELECT id, 'founder'
-FROM public.profiles
-WHERE email = 'kathiravanr@flexilant.net'
-ON CONFLICT (user_id) DO NOTHING;
 
 
 -- ── 5. RLS & PRIVILEGE HARDENING ─────────────────────────────────────────────
@@ -188,8 +183,11 @@ CREATE POLICY "Creator update campaign"
   USING (auth.uid() = creator_id)
   WITH CHECK (auth.uid() = creator_id);
 
--- Payments: Protect donor PII
 DROP POLICY IF EXISTS "Public read payments" ON public.payments;
+DROP POLICY IF EXISTS "Public read successful payments" ON public.payments;
+CREATE POLICY "Public read successful payments"
+  ON public.payments FOR SELECT
+  USING (status = 'success');
 
 DROP POLICY IF EXISTS "Donors read own payments" ON public.payments;
 CREATE POLICY "Donors read own payments"
@@ -201,11 +199,16 @@ CREATE POLICY "Creators read payments for their campaigns"
   ON public.payments FOR SELECT
   USING (auth.uid() = creator_id);
 
+-- Restrict anon users to only safe, non-sensitive columns (donor_email and donor_phone remain private)
+REVOKE SELECT ON public.payments FROM anon;
+GRANT SELECT (id, campaign_id, creator_id, donor_name, amount, currency, supporter_message, anonymous, status, created_at) ON public.payments TO anon;
+
 REVOKE INSERT, UPDATE, DELETE ON public.payments FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.payment_transactions FROM anon, authenticated;
 
--- Public Supporter Wall (curated projection without PII)
-CREATE OR REPLACE VIEW public.campaign_supporters AS
+-- Public Supporter Wall (curated projection with security_invoker = true to satisfy Supabase security linter)
+CREATE OR REPLACE VIEW public.campaign_supporters
+WITH (security_invoker = true) AS
   SELECT
     p.id,
     p.campaign_id,

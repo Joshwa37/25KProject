@@ -94,6 +94,10 @@ CREATE POLICY "Creator update campaign"
 -- the public anon key, which ships in the browser bundle. The `anonymous` flag
 -- was presentational only, so "anonymous" donors were trivially identifiable.
 DROP POLICY IF EXISTS "Public read payments" ON public.payments;
+DROP POLICY IF EXISTS "Public read successful payments" ON public.payments;
+CREATE POLICY "Public read successful payments"
+  ON public.payments FOR SELECT
+  USING (status = 'success');
 
 CREATE POLICY "Donors read own payments"
   ON public.payments FOR SELECT
@@ -103,13 +107,15 @@ CREATE POLICY "Creators read payments for their campaigns"
   ON public.payments FOR SELECT
   USING (auth.uid() = creator_id);
 
+REVOKE SELECT ON public.payments FROM anon;
+GRANT SELECT (id, campaign_id, creator_id, donor_name, amount, currency, supporter_message, anonymous, status, created_at) ON public.payments TO anon;
+
 -- The browser must never write the ledger.
 REVOKE INSERT, UPDATE, DELETE ON public.payments FROM anon, authenticated;
 
--- Public supporter wall, without the personal data. A view is not subject to the
--- base table's RLS, so this is a deliberate, curated projection: display name,
--- amount, message. No email, no city, no donor id.
-CREATE OR REPLACE VIEW public.campaign_supporters AS
+-- Public supporter wall, without the personal data.
+CREATE OR REPLACE VIEW public.campaign_supporters
+WITH (security_invoker = true) AS
   SELECT
     p.id,
     p.campaign_id,
