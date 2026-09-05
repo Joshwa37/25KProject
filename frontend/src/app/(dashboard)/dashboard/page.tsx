@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft } from "@/lib/campaign";
 import { formatMoney, formatDate } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 
 type Payment = {
   id: string;
@@ -35,6 +36,7 @@ type Campaign = {
 
 
 export default function UserDashboardPage() {
+  const { currency } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [fullName, setFullName] = useState("");
@@ -109,10 +111,10 @@ export default function UserDashboardPage() {
   const largest = succeeded.length ? Math.max(...succeeded.map((p) => Number(p.amount) || 0)) : 0;
 
   const kpis = [
-    { icon: "volunteer_activism", label: "Total Contributed", value: formatMoney(totalContributed), sub: `${succeeded.length} contribution${succeeded.length === 1 ? "" : "s"}` },
+    { icon: "volunteer_activism", label: "Total Contributed", value: formatMoney(totalContributed, 0, currency), sub: `${succeeded.length} contribution${succeeded.length === 1 ? "" : "s"}` },
     { icon: "movie", label: "Projects Supported", value: String(supportedCampaignIds.length), sub: "unique campaigns" },
-    { icon: "emoji_events", label: "Largest Contribution", value: largest > 0 ? formatMoney(largest) : "—", sub: "single contribution" },
-    { icon: "receipt_long", label: "Refunds", value: String(refunded.length), sub: refunded.length ? formatMoney(refunded.reduce((a, p) => a + (Number(p.amount) || 0), 0)) : "none" },
+    { icon: "emoji_events", label: "Largest Contribution", value: largest > 0 ? formatMoney(largest, 0, currency) : "—", sub: "single contribution" },
+    { icon: "receipt_long", label: "Refunds", value: String(refunded.length), sub: refunded.length ? formatMoney(refunded.reduce((a, p) => a + (Number(p.amount) || 0), 0), 0, currency) : "none" },
   ];
 
   return (
@@ -201,7 +203,7 @@ export default function UserDashboardPage() {
                     return (
                       <div key={cid} className="bg-[#1C1F26]/40 border border-white/5 rounded-xl p-6">
                         <p className="text-on-surface-variant text-sm mb-1">Campaign no longer available</p>
-                        <p className="text-primary font-bold">{formatMoney(myTotal)} contributed</p>
+                        <p className="text-primary font-bold">{formatMoney(myTotal, 0, currency)} contributed</p>
                       </div>
                     );
                   }
@@ -236,20 +238,20 @@ export default function UserDashboardPage() {
 
                         <div>
                           <div className="flex justify-between text-xs mb-1.5">
-                            <span className="text-on-surface">{formatMoney(c.raised_amount)}</span>
+                            <span className="text-on-surface">{formatMoney(c.raised_amount, 0, currency)}</span>
                             <span className="text-on-surface-variant">{pct}%</span>
                           </div>
                           <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                             <div className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full transition-all duration-700" style={{ width: `${pct}%` }} />
                           </div>
                           <p className="text-[10px] text-on-surface-variant/50 mt-1">
-                            of {formatMoney(c.goal_amount)} · {c.backers_count} backers · {daysLeft} days left
+                            of {formatMoney(c.goal_amount, 0, currency)} · {c.backers_count} backers · {daysLeft} days left
                           </p>
                         </div>
 
                         <div className="mt-auto pt-3 border-t border-white/5 flex justify-between items-center">
                           <span className="text-[10px] font-label-caps uppercase tracking-widest text-on-surface-variant">You gave</span>
-                          <span className="text-primary font-bold">{formatMoney(myTotal)}</span>
+                          <span className="text-primary font-bold">{formatMoney(myTotal, 0, currency)}</span>
                         </div>
                       </div>
                     </Link>
@@ -295,7 +297,7 @@ export default function UserDashboardPage() {
                           <span className="block text-[10px] text-on-surface-variant/50">given anonymously</span>
                         )}
                       </td>
-                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatMoney(Number(p.amount))}</td>
+                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatMoney(Number(p.amount), 0, p.currency || currency)}</td>
                       <td className="p-4">
                         <span className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
                           p.status === "success" ? "bg-green-500/10 border-green-500/30 text-green-400"

@@ -6,10 +6,12 @@ import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile, Payment } from "@/lib/types";
 import { formatMoney, LOCALE } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 
 type VelocityRange = "7D" | "30D" | "ALL";
 
 export default function CreatorAnalyticsPage() {
+  const { currency, config, formatDirect } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -148,7 +150,7 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "monetization_on",
             label: "Total Funds Raised",
-            value: formatMoney(totalFunds),
+            value: formatDirect(totalFunds),
             sub: `${payments.length} payment${payments.length !== 1 ? "s" : ""}`,
           },
           {
@@ -160,13 +162,13 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "avg_pace",
             label: "Avg Donation",
-            value: avgDonation > 0 ? formatMoney(avgDonation) : "—",
+            value: avgDonation > 0 ? formatDirect(avgDonation) : "—",
             sub: "per backer",
           },
           {
             icon: "emoji_events",
             label: "Largest Donation",
-            value: maxDonation > 0 ? formatMoney(maxDonation) : "—",
+            value: maxDonation > 0 ? formatDirect(maxDonation) : "—",
             sub: "single contribution",
           },
         ].map((kpi) => (
@@ -235,7 +237,7 @@ export default function CreatorAnalyticsPage() {
                       {/* Hover tooltip */}
                       {day.total > 0 && (
                         <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
-                          {formatMoney(day.total)}
+                          {formatDirect(day.total)}
                         </div>
                       )}
                       <div
@@ -288,7 +290,7 @@ export default function CreatorAnalyticsPage() {
                 <div key={country}>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-on-surface font-medium">{country}</span>
-                    <span className="text-primary font-bold">{formatMoney(amount)}</span>
+                    <span className="text-primary font-bold">{formatDirect(amount)}</span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div
@@ -359,10 +361,10 @@ export default function CreatorAnalyticsPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0)}</span>
+                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0, tx.currency || currency)}</span>
                       {(tx.platform_fee ?? 0) > 0 && (
                         <span className="block text-[10px] text-on-surface-variant/50">
-                          fee: {formatMoney(tx.platform_fee)}
+                          fee: {formatMoney(tx.platform_fee, 0, tx.currency || currency)}
                         </span>
                       )}
                     </td>

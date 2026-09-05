@@ -12,7 +12,7 @@ import type { Campaign } from "@/lib/types";
 export default function CampaignDetailPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { format } = useCurrency();
+  const { formatDirect } = useCurrency();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +146,7 @@ export default function CampaignDetailPage() {
       <div className="bg-surface-container/30 border-b border-white/5">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{format(campaign.raised_amount)}</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatDirect(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
           </div>
           <div className="text-center">
@@ -175,8 +175,8 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{format(campaign.raised_amount)} raised</span>
-            <span>Goal: {format(campaign.goal_amount)}</span>
+            <span>{formatDirect(campaign.raised_amount)} raised</span>
+            <span>Goal: {formatDirect(campaign.goal_amount)}</span>
           </div>
         </div>
       </div>

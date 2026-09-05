@@ -10,6 +10,7 @@ import { getDaysLeft } from "@/lib/campaign";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL } from "@/lib/money";
+import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
 
 
@@ -108,6 +109,7 @@ const EMPTY_FORM = {
 
 export default function CreatorCampaignsPage() {
   const router = useRouter();
+  const { currency, config, formatDirect } = useCurrency();
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -638,7 +640,7 @@ export default function CreatorCampaignsPage() {
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal ({CURRENCY_SYMBOL}) *</label>
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal ({config?.symbol || "₹"}) *</label>
                   <input
                     type="number" min="1" required value={form.goal_amount}
                     onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
@@ -884,7 +886,7 @@ export default function CreatorCampaignsPage() {
                 {/* Goal */}
                 <div className="flex items-center justify-between text-xs mb-3">
                   <span className="text-on-surface-variant">Goal</span>
-                  <span className="text-primary font-bold">{formatMoney(c.goal_amount)}</span>
+                  <span className="text-primary font-bold">{formatMoney(c.goal_amount, 0, currency)}</span>
                 </div>
 
                 {/* Reviewer feedback — the creator needs to see why a campaign

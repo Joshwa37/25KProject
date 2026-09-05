@@ -154,18 +154,46 @@ export function formatInCurrencyExact(
   }).format(Number(value) || 0);
 }
 
-/** Legacy-compatible default formatters (uses GBP or fallback) */
-export const CURRENCY = "GBP";
-export const CURRENCY_SYMBOL = "₹";
-export const LOCALE = "en-GB";
-export const MIN_CONTRIBUTION = 1;
-
-export function formatMoney(value?: number | null, maximumFractionDigits = 0): string {
-  return formatInCurrency(value, "GBP", maximumFractionDigits);
+export function getActiveCurrency(): CurrencyCode {
+  if (typeof window !== "undefined") {
+    try {
+      const saved = localStorage.getItem("arishu_currency") as CurrencyCode;
+      if (saved && CURRENCIES[saved]) return saved;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (tz.includes("Kolkata") || tz.includes("Calcutta")) return "INR";
+      if (tz.includes("London")) return "GBP";
+    } catch {
+      // ignore
+    }
+  }
+  return DEFAULT_CURRENCY;
 }
 
-export function formatMoneyExact(value?: number | null): string {
-  return formatInCurrencyExact(value, "GBP");
+/** Default formatters (respects active currency and transaction currency) */
+export const CURRENCY = "INR";
+export const CURRENCY_SYMBOL = "₹";
+export const LOCALE = "en-IN";
+export const MIN_CONTRIBUTION = 100;
+
+export function formatMoney(
+  value?: number | null,
+  maximumFractionDigits = 0,
+  currencyOverride?: CurrencyCode | string | null
+): string {
+  const code: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
+    ? (currencyOverride.toUpperCase() as CurrencyCode)
+    : getActiveCurrency();
+  return formatInCurrency(value, code, maximumFractionDigits);
+}
+
+export function formatMoneyExact(
+  value?: number | null,
+  currencyOverride?: CurrencyCode | string | null
+): string {
+  const code: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
+    ? (currencyOverride.toUpperCase() as CurrencyCode)
+    : getActiveCurrency();
+  return formatInCurrencyExact(value, code);
 }
 
 export function formatAmount(value?: number | null, locale = "en-GB"): string {

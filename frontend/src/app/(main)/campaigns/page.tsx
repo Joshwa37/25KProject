@@ -15,7 +15,7 @@ type CampaignWithCreator = Campaign & {
 };
 
 export default function CampaignsPage() {
-  const { format } = useCurrency();
+  const { formatDirect } = useCurrency();
   const [campaigns, setCampaigns] = useState<CampaignWithCreator[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -191,7 +191,7 @@ export default function CampaignsPage() {
 
                       <div className="mt-6">
                         <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
-                          <span>{format(camp.raised_amount)} raised</span>
+                          <span>{formatDirect(camp.raised_amount)} raised</span>
                           <span className="text-primary">{progress}% funded</span>
                         </div>
                         <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
@@ -214,7 +214,7 @@ export default function CampaignsPage() {
 
                           <div className="flex flex-col items-center gap-1.5 pl-1">
                             <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{format(camp.goal_amount)}</span>
+                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatDirect(camp.goal_amount)}</span>
                             <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
                           </div>
                         </div>

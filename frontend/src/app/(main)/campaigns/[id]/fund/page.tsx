@@ -26,7 +26,7 @@ const STEPS = [
 export default function CampaignFundPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { currency, config, formatDirect, format } = useCurrency();
+  const { currency, config, formatDirect } = useCurrency();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -353,7 +353,7 @@ export default function CampaignFundPage() {
                     </div>
                     <div className="flex justify-between text-[10px] text-on-surface-variant">
                       <span className="font-bold text-primary">{progress}% funded</span>
-                      <span>Goal: {format(Number(campaign.goal_amount))}</span>
+                      <span>Goal: {formatDirect(Number(campaign.goal_amount))}</span>
                     </div>
                   </div>
                 </div>
