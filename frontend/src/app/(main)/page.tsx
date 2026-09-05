@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import { useCurrency } from "@/context/CurrencyContext";
+import type { Campaign } from "@/lib/types";
+import { getProgress, getDaysLeft } from "@/lib/campaign";
 
 interface ProjectDetail {
   id: string;
@@ -167,6 +171,34 @@ const PROJECTS: ProjectDetail[] = [
 
 export default function HomePage() {
   const [selectedProject, setSelectedProject] = useState<ProjectDetail | null>(null);
+  const [liveCampaigns, setLiveCampaigns] = useState<(Campaign & { profiles?: { full_name: string } | null })[]>([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const { formatDirect } = useCurrency();
+
+  useEffect(() => {
+    let active = true;
+    const fetchCampaigns = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("campaigns")
+          .select("*, profiles:creator_id ( full_name )")
+          .neq("status", "Draft")
+          .order("created_at", { ascending: false })
+          .limit(3);
+
+        if (!error && active && data) {
+          setLiveCampaigns(data as (Campaign & { profiles?: { full_name: string } | null })[]);
+        }
+      } catch (err) {
+        console.error("Failed to fetch live campaigns on homepage:", err);
+      } finally {
+        if (active) setCampaignsLoading(false);
+      }
+    };
+
+    fetchCampaigns();
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased overflow-x-hidden selection:bg-gold-accent selection:text-black">
@@ -327,6 +359,158 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── 3.5. Active Indie Campaigns (Dynamic Crowdfunding) ── */}
+      {(!campaignsLoading || liveCampaigns.length > 0) && (
+        <section id="live-campaigns" className="py-24 md:py-32 bg-[#080809] border-b border-white/5 relative overflow-hidden">
+          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-10 right-10 w-80 h-80 bg-gold-accent/5 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto relative z-10">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 md:mb-16">
+              <div>
+                <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+                  Support Independent Cinema
+                </span>
+                <h2 className="font-display-lg text-3xl md:text-5xl text-white uppercase font-extrabold">
+                  Active Indie <span className="text-gold-accent">Campaigns</span>
+                </h2>
+                <p className="text-on-surface-variant/70 text-sm md:text-base max-w-xl mt-3 leading-relaxed">
+                  Directly fund independent filmmakers, creators, and cinema visionaries. Back real projects and bring stories to life.
+                </p>
+              </div>
+              <Link
+                href="/campaigns"
+                className="text-on-surface-variant/70 font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-gold-accent transition-all duration-300 pb-2 border-b border-white/10 mt-6 md:mt-0 group inline-flex items-center"
+              >
+                EXPLORE ALL CAMPAIGNS
+                <span className="material-symbols-outlined align-middle ml-2 group-hover:translate-x-2 transition-transform text-sm">
+                  arrow_forward
+                </span>
+              </Link>
+            </div>
+
+            {campaignsLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="bg-surface-container/20 border border-white/5 rounded-2xl h-96 animate-pulse" />
+                ))}
+              </div>
+            ) : liveCampaigns.length === 0 ? (
+              <div className="glass-card rounded-2xl border border-white/10 p-12 text-center max-w-xl mx-auto">
+                <span className="material-symbols-outlined text-4xl text-gold-accent/60 mb-3">movie</span>
+                <h3 className="text-white font-bold text-lg mb-2">Be The First Creator</h3>
+                <p className="text-on-surface-variant/70 text-sm mb-6">
+                  No active crowdfunding campaigns at this moment. Launch your project and get discovered by backers worldwide.
+                </p>
+                <Link
+                  href="/creator/campaigns"
+                  className="bg-primary text-[#0F1115] font-bold px-6 py-2.5 rounded-lg text-sm hover:brightness-110 transition-all inline-flex items-center gap-2"
+                >
+                  Start A Campaign →
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {liveCampaigns.map((camp) => {
+                  const progress = getProgress(camp.raised_amount, camp.goal_amount);
+                  const daysLeft = getDaysLeft(camp);
+                  const creatorName = camp.profiles?.full_name || "Independent Filmmaker";
+
+                  return (
+                    <div
+                      key={camp.id}
+                      className="group flex flex-col glass-card rounded-[22px] overflow-hidden border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_12px_40px_rgba(0,0,0,0.8)]"
+                    >
+                      {/* Image Thumbnail */}
+                      <Link href={`/campaigns/${camp.id}`} className="block relative aspect-[16/10] overflow-hidden bg-surface-container">
+                        {camp.cover_image_url ? (
+                          <img
+                            src={camp.cover_image_url}
+                            alt={camp.title}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-surface-container">
+                            <span className="material-symbols-outlined text-4xl text-primary/30">movie</span>
+                          </div>
+                        )}
+                        <div className="absolute top-3 left-3 flex items-center gap-2">
+                          <span className="bg-black/70 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/20 text-gold-accent font-label-caps text-[10px] font-bold uppercase tracking-wider">
+                            {camp.project_type || "Film"}
+                          </span>
+                        </div>
+                        <div className="absolute top-3 right-3">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-label-caps font-bold uppercase tracking-wider backdrop-blur-md border ${
+                            daysLeft === 0
+                              ? "bg-error/20 text-error border-error/30"
+                              : "bg-black/70 text-white/80 border-white/20"
+                          }`}>
+                            {daysLeft === 0 ? "Ended" : `${daysLeft}d left`}
+                          </span>
+                        </div>
+                      </Link>
+
+                      {/* Content */}
+                      <div className="p-6 flex flex-col justify-between flex-1">
+                        <div>
+                          <p className="text-[11px] font-label-caps text-gold-accent uppercase tracking-widest mb-1.5 font-semibold">
+                            by {creatorName}
+                          </p>
+                          <Link href={`/campaigns/${camp.id}`}>
+                            <h3 className="font-headline-sm text-lg text-white font-bold tracking-tight line-clamp-1 group-hover:text-gold-accent transition-colors">
+                              {camp.title}
+                            </h3>
+                          </Link>
+                          <p className="text-on-surface-variant/80 text-xs mt-2 line-clamp-2 leading-relaxed">
+                            {camp.description || "Support this independent cinema production and bring bold artistic visions to the screen."}
+                          </p>
+                        </div>
+
+                        {/* Progress and Financials */}
+                        <div className="mt-6 pt-4 border-t border-white/5 space-y-3">
+                          <div className="flex justify-between items-center text-xs font-label-caps">
+                            <span className="text-white font-bold">{formatDirect(camp.raised_amount)}</span>
+                            <span className="text-gold-accent font-bold">{progress}% funded</span>
+                          </div>
+                          <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-700"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                          <div className="flex justify-between items-center text-[10px] text-on-surface-variant/60 font-label-caps">
+                            <span>Goal: {formatDirect(camp.goal_amount)}</span>
+                            <span>{camp.backers_count ?? 0} backers</span>
+                          </div>
+
+                          {/* CTA Row */}
+                          <div className="pt-3 grid grid-cols-2 gap-2">
+                            <Link
+                              href={`/campaigns/${camp.id}/fund`}
+                              className="bg-primary text-[#0F1115] hover:brightness-110 font-bold text-xs py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1.5"
+                            >
+                              <span className="material-symbols-outlined text-sm">volunteer_activism</span>
+                              Back Film
+                            </Link>
+                            <Link
+                              href={`/campaigns/${camp.id}`}
+                              className="border border-white/10 hover:border-gold-accent text-white hover:text-gold-accent font-medium text-xs py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1"
+                            >
+                              Details →
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ── 4. Film Festival Section ── */}
       <section id="film-festival" className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">

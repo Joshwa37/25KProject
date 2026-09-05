@@ -6,15 +6,35 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft, getProgress } from "@/lib/campaign";
 import { useCurrency } from "@/context/CurrencyContext";
+import { formatMoney, formatDate } from "@/lib/money";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
+
+type CampaignWithCreator = Campaign & {
+  profiles?: {
+    id: string;
+    full_name: string;
+    role: string | null;
+    bio: string | null;
+  } | null;
+};
+
+type SupporterNote = {
+  id: string;
+  donor_name: string;
+  amount: number;
+  currency: string;
+  supporter_message: string | null;
+  created_at: string;
+};
 
 export default function CampaignDetailPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { formatDirect } = useCurrency();
+  const { formatDirect, currency } = useCurrency();
 
-  const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const [campaign, setCampaign] = useState<CampaignWithCreator | null>(null);
+  const [backers, setBackers] = useState<SupporterNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,7 +44,7 @@ export default function CampaignDetailPage() {
       try {
         const { data, error: err } = await supabase
           .from("campaigns")
-          .select("*")
+          .select("*, profiles:creator_id ( id, full_name, role, bio )")
           .eq("id", id)
           .maybeSingle();
 
@@ -32,7 +52,21 @@ export default function CampaignDetailPage() {
         if (!data) {
           setError("Campaign not found or has been removed.");
         } else {
-          setCampaign(data);
+          setCampaign(data as CampaignWithCreator);
+        }
+
+        // Fetch recent public backers
+        const { data: backerRows } = await supabase
+          .from("payments")
+          .select("id, donor_name, amount, currency, supporter_message, created_at")
+          .eq("campaign_id", id)
+          .eq("status", "success")
+          .eq("anonymous", false)
+          .order("created_at", { ascending: false })
+          .limit(8);
+
+        if (backerRows) {
+          setBackers(backerRows as SupporterNote[]);
         }
       } catch (e) {
         console.error("Failed to fetch campaign:", errorMessage(e));
@@ -190,6 +224,86 @@ export default function CampaignDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Creator Spotlight */}
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-8">
+        <div className="glass-panel rounded-2xl p-8 border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex items-start md:items-center gap-4">
+            <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xl uppercase font-label-caps shrink-0">
+              {campaign.profiles?.full_name ? campaign.profiles.full_name.substring(0, 2) : "CR"}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-headline-sm text-lg text-white font-bold">
+                  {campaign.profiles?.full_name || "Independent Filmmaker"}
+                </h3>
+                <span className="bg-primary/10 text-primary border border-primary/30 text-[10px] font-label-caps px-2 py-0.5 rounded uppercase">
+                  {campaign.profiles?.role || "Director"}
+                </span>
+              </div>
+              <p className="text-on-surface-variant text-xs md:text-sm max-w-xl leading-relaxed">
+                {campaign.profiles?.bio || "Passionate filmmaker sharing untold stories through independent cinema on Arishu Creators Hub."}
+              </p>
+            </div>
+          </div>
+          {campaign.profiles?.id && (
+            <Link
+              href={`/talent/${campaign.profiles.id}`}
+              className="border border-white/10 hover:border-primary text-on-surface hover:text-primary font-label-caps text-xs px-5 py-2.5 rounded-lg transition-all flex items-center gap-1.5 shrink-0"
+            >
+              <span className="material-symbols-outlined text-sm">badge</span>
+              View Creator Profile
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Community Backers Wall */}
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-12">
+        <div className="glass-panel rounded-2xl p-8 border border-white/5">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+            <div>
+              <span className="text-gold-accent font-label-caps tracking-widest text-[10px] font-bold uppercase block mb-1">
+                Supporters &amp; Patrons
+              </span>
+              <h3 className="font-headline-sm text-xl text-white font-bold">
+                Community Backers Wall
+              </h3>
+            </div>
+            <span className="text-xs text-on-surface-variant font-label-caps">
+              {backers.length} public supporter{backers.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {backers.length === 0 ? (
+            <div className="py-8 text-center text-on-surface-variant/60">
+              <span className="material-symbols-outlined text-3xl mb-2 text-primary/40 block">volunteer_activism</span>
+              <p className="text-sm font-body-md">Be the first to back this vision and leave your note on the community wall!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {backers.map((b) => (
+                <div key={b.id} className="bg-surface-container/30 border border-white/5 rounded-xl p-4 flex flex-col justify-between hover:border-primary/20 transition-all">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-sm text-white line-clamp-1">{b.donor_name}</span>
+                      <span className="text-xs text-primary font-bold">{formatMoney(b.amount, 0, b.currency || currency)}</span>
+                    </div>
+                    {b.supporter_message && (
+                      <p className="text-xs text-on-surface-variant italic line-clamp-3 mb-3">
+                        &ldquo;{b.supporter_message}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-on-surface-variant/50 font-label-caps block pt-2 border-t border-white/5">
+                    {formatDate(b.created_at)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Back CTA */}
       <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-16">

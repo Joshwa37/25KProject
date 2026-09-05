@@ -302,3 +302,73 @@ CREATE INDEX IF NOT EXISTS idx_payment_transactions_order ON public.payment_tran
 CREATE INDEX IF NOT EXISTS idx_payment_transactions_campaign ON public.payment_transactions (campaign_id);
 CREATE INDEX IF NOT EXISTS idx_actor_payout_details_profile ON public.actor_payout_details (profile_id);
 
+
+-- 10. Subscription Columns on Profiles
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
+  ADD COLUMN IF NOT EXISTS subscription_status TEXT DEFAULT 'inactive',
+  ADD COLUMN IF NOT EXISTS subscription_tier TEXT,
+  ADD COLUMN IF NOT EXISTS subscription_period_end TIMESTAMPTZ;
+
+
+-- 11. Membership Payments Table
+CREATE TABLE IF NOT EXISTS public.membership_payments (
+  id                      UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id                 UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+  stripe_session_id       TEXT UNIQUE,
+  stripe_subscription_id  TEXT,
+  stripe_customer_id      TEXT,
+  amount                  NUMERIC(10,2) NOT NULL,
+  currency                TEXT NOT NULL DEFAULT 'INR',
+  tier                    TEXT NOT NULL,
+  billing_cycle           TEXT NOT NULL,
+  status                  TEXT NOT NULL DEFAULT 'pending',
+  created_at              TIMESTAMPTZ DEFAULT now(),
+  updated_at              TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.membership_payments ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can view own membership payments"
+  ON public.membership_payments FOR SELECT
+  USING (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_membership_payments_user ON public.membership_payments (user_id);
+CREATE INDEX IF NOT EXISTS idx_membership_payments_session ON public.membership_payments (stripe_session_id);
+
+
+-- 12. Admin Users Table
+CREATE TABLE IF NOT EXISTS public.admin_users (
+  id          UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id     UUID REFERENCES public.profiles(id) ON DELETE CASCADE UNIQUE NOT NULL,
+  email       TEXT UNIQUE NOT NULL,
+  role        TEXT NOT NULL DEFAULT 'admin',
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins can view admin users"
+  ON public.admin_users FOR SELECT
+  USING (auth.uid() = user_id);
+
+
+-- 13. Atomic Campaign Funding Increment RPC
+CREATE OR REPLACE FUNCTION public.increment_campaign_funding(
+  p_campaign_id UUID,
+  p_amount NUMERIC,
+  p_backers INT DEFAULT 1
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  UPDATE public.campaigns
+  SET
+    raised_amount = COALESCE(raised_amount, 0) + p_amount,
+    backers_count = COALESCE(backers_count, 0) + p_backers,
+    updated_at = now()
+  WHERE id = p_campaign_id;
+END;
+$$;
+
