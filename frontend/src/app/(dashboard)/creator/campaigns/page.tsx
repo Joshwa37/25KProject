@@ -35,8 +35,9 @@ const GENRE_OPTIONS = [
 // reviewer decision — the database rejects a creator writing those directly,
 // so offering them here would only produce an error.
 const CREATOR_STATUS_OPTIONS = [
+  { value: "Funding Live", label: "Funding Live — actively accepting contributions" },
   { value: "Draft", label: "Draft — keep editing, not public yet" },
-  { value: "Submitted", label: "Submit for review — ask to go live" },
+  { value: "Submitted", label: "Submitted — in review queue" },
 ];
 
 /** How each lifecycle status should read to the creator, and how to colour it. */
@@ -92,7 +93,7 @@ const EMPTY_FORM = {
   long_description: "",
   project_type: "Short Film",
   genre: [] as string[],
-  status: "Draft",
+  status: "Funding Live",
   country: "United Kingdom",
   state: "England",
   customCountry: "",
@@ -131,6 +132,7 @@ export default function CreatorCampaignsPage() {
   const [extendDays, setExtendDays] = useState("30");
   const [extendSaving, setExtendSaving] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
+  const [activatingId, setActivatingId] = useState<string | null>(null);
 
   // ── Payout Details Gate ─────────────────────────────────────────────────
   // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
@@ -316,7 +318,7 @@ export default function CreatorCampaignsPage() {
       long_description: c.long_description || "",
       project_type: c.project_type || "Short Film",
       genre: c.genre || [],
-      status: c.status === "Submitted" ? "Submitted" : "Draft",
+      status: c.status || "Funding Live",
       country: isCustomCountry ? "Others" : countryVal,
       state: isCustomState ? "Others" : stateVal,
       customCountry: isCustomCountry ? countryVal : "",
@@ -500,6 +502,26 @@ export default function CreatorCampaignsPage() {
       setError("Failed to close: " + errorMessage(err));
     } finally {
       setClosingId(null);
+    }
+  };
+
+  const handleGoLive = async (c: Campaign) => {
+    if (!user) return;
+    setActivatingId(c.id);
+    setError("");
+    try {
+      const { error: err } = await supabase
+        .from("campaigns")
+        .update({ status: "Funding Live" })
+        .eq("id", c.id)
+        .eq("creator_id", user.id);
+      if (err) throw err;
+      setSuccess(`"${c.title}" is now Funding Live!`);
+      fetchCampaigns(user.id);
+    } catch (err) {
+      setError("Failed to set live: " + errorMessage(err));
+    } finally {
+      setActivatingId(null);
     }
   };
 
@@ -894,6 +916,16 @@ export default function CreatorCampaignsPage() {
                 </div>
 
                 {/* Actions */}
+                {c.status !== "Funding Live" && c.status !== "Closed" && (
+                  <button
+                    onClick={() => handleGoLive(c)}
+                    disabled={activatingId === c.id}
+                    className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
+                    {activatingId === c.id ? "Activating..." : "Make Funding Live"}
+                  </button>
+                )}
                 <div className="flex gap-2 flex-wrap">
                   <Link
                     href={`/campaigns/${c.id}`}
