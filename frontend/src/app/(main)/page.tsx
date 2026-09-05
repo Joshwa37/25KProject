@@ -1,524 +1,681 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { getDaysLeft, getProgress } from "@/lib/campaign";
-import { formatMoney } from "@/lib/money";
-import type { Campaign } from "@/lib/types";
+import { useState } from "react";
 
-interface FAQItem {
-  question: string;
-  answer: string;
+interface ProjectDetail {
+  id: string;
+  title: string;
+  badge: string;
+  genre: string;
+  year: string;
+  tagline: string;
+  shortDesc: string;
+  poster: string;
+  director: string;
+  fullStory: string[];
+  quote: string;
+  cast: { role: string; name: string }[];
+  crew: { role: string; name: string }[];
+  watchUrl?: string;
+  statusText?: string;
+  gallery: { url: string; caption: string }[];
 }
 
-const disciplines = [
+const PROJECTS: ProjectDetail[] = [
   {
-    name: "Actor / Actress",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
-      </svg>
-    ),
+    id: "four-days-left",
+    title: "Four Days Left",
+    badge: "Featured",
+    genre: "Drama · Short Film",
+    year: "2025",
+    tagline: "A deeply personal story about silence, emotional pressure, and resilience.",
+    shortDesc:
+      "A deeply personal story about silence, emotional pressure, resilience, and the difficult choices that quietly shape our lives.",
+    poster: "https://i.postimg.cc/qM5QTMhL/C86E4E99-A1AC-407B-A6E9-AE4D7611A12C.png",
+    director: "Written & Directed by Hariprasath Venkatesan",
+    fullStory: [
+      "Four Days Left is a film born from real emotion — the kind that builds slowly, quietly, under the surface of everyday life.",
+      "It's about the feeling of being stuck between two worlds. The pressure of timelines, rules, and choices that no one prepares you for. The loneliness that comes with keeping it all together while everything feels like it's falling apart.",
+      "I made this film for those navigating uncertain paths. For those who've had to make life-changing decisions with no clear right answer. And for those who understand that sometimes, strength is quiet.",
+    ],
+    quote:
+      "This isn't a film filled with spectacle. It's filled with silence, hesitation, unspoken love, and the weight of decisions made in small rooms.",
+    cast: [
+      { role: "Illa", name: "Ahamed Azharudeen Rafeeq Abdulkhader" },
+      { role: "Ms Emily", name: "Max Day" },
+      { role: "Karen", name: "Karen Elizabeth Bucknall" },
+      { role: "Ravi", name: "Shamas Munzoor Khan" },
+      { role: "Maran", name: "Surj Kumar" },
+    ],
+    crew: [
+      { role: "Producer", name: "Arishu Films" },
+      { role: "Assistant Director", name: "Aishwarya Kumana Kumar" },
+      { role: "Director of Photography", name: "James Peakman" },
+      { role: "Sound Recordist & Mixer", name: "Andrew Simpson" },
+      { role: "Editor", name: "Jimu Zhang" },
+      { role: "Production Assistant", name: "Danyan Zhang" },
+      { role: "Music", name: "Pixabay" },
+    ],
+    watchUrl: "https://youtu.be/O0oVAz4v6BE?si=MOI9C1E_RpVDeBJ6",
+    gallery: [
+      { url: "https://i.postimg.cc/8zTv92tQ/image.png", caption: "Frame 01 · Quiet tension" },
+      { url: "https://i.postimg.cc/ZKSvvGGG/image.png", caption: "Frame 02 · Late night" },
+      { url: "https://i.postimg.cc/nLgCFgYn/image.png", caption: "Frame 03 · The weight" },
+    ],
   },
   {
-    name: "Director",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9h16.5M7.5 3.75L9.75 9M13.5 3.75L15.75 9M7.5 9l-2.25 5M13.5 9l-2.25 5" />
-      </svg>
-    ),
+    id: "if-you-say-yes",
+    title: "If You Say Yes",
+    badge: "Released",
+    genre: "Screenlife Romantic Drama",
+    year: "2025",
+    tagline: "A modern romance unfolding through screens, where every message carries weight.",
+    shortDesc:
+      "A modern romance unfolding through screens, where every message carries the weight of a lifetime.",
+    poster: "https://i.postimg.cc/ZKCFVt7v/image.png",
+    director: "Written & Directed by Hariprasath Venkatesan",
+    fullStory: [
+      "If You Say Yes is a screenlife romantic short film that unfolds entirely through video calls, chats, and glowing laptop screens. When Sam finally confesses his love to his best friend Max, what starts as a simple text spirals into a tense, funny, and deeply intimate night of waiting.",
+      "As Sam anxiously replays every moment and Max wrestles with her feelings, their friends become silent witnesses to a modern love story shaped by distance, memory, and vulnerability.",
+      "Quiet, heartfelt, and relatable, If You Say Yes captures how today's relationships live and breathe through screens, yet still carry the same timeless emotions.",
+    ],
+    quote:
+      "Told in real time through digital windows, the film explores the fragile space between friendship and love — the fear of rejection, the comfort of familiarity, and the courage it takes to say yes.",
+    cast: [
+      { role: "Henry", name: "Sam Cooper" },
+      { role: "Max", name: "Max Day" },
+      { role: "Sam", name: "Shamas Munzoor Khan" },
+      { role: "Demi", name: "Demi Savva" },
+    ],
+    crew: [
+      { role: "Written & Directed", name: "Hariprasath Venkatesan" },
+      { role: "First Assistant Director", name: "Aishwarya Kumana Kumar" },
+      { role: "Cinematographer", name: "James Peakman" },
+      { role: "Composer", name: "Joshua Graesser" },
+      { role: "Sound Recordist & Mixer", name: "Andrew Simpson" },
+    ],
+    watchUrl: "https://www.youtube.com/watch?v=v7Mzvcw1Agc&t=190s",
+    gallery: [
+      { url: "https://i.postimg.cc/rFjs0KCb/image.png", caption: "Screenlife Frame" },
+      { url: "https://i.postimg.cc/mrHTwDCx/image.png", caption: "Late Night Chat" },
+      { url: "https://i.postimg.cc/ZKbKSJt9/image.png", caption: "Emotional Moment" },
+      { url: "https://i.postimg.cc/RCbbMT2t/image.png", caption: "Official Certificate" },
+      { url: "https://i.postimg.cc/J4FncSvt/Untitled-design-(50).png", caption: "Award Badge" },
+    ],
   },
   {
-    name: "Cinematographer",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.25 7.75h10.5A1.5 1.5 0 0 1 15.25 9.25v5.5a1.5 1.5 0 0 1-1.5 1.5H3.25a1.5 1.5 0 0 1-1.5-1.5v-5.5a1.5 1.5 0 0 1 1.5-1.5z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.25 10.25l4.5-2.5v8.5l-4.5-2.5" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 16.25v2.5M6 18.75h6" />
-      </svg>
-    ),
+    id: "just-a-ride",
+    title: "Just a Ride",
+    badge: "In Dev",
+    genre: "Drama",
+    year: "2026",
+    tagline: "A raw, emotional journey of self-discovery set against a cross-country road trip.",
+    shortDesc:
+      "A raw, emotional journey of self-discovery set against the backdrop of a cross-country road trip.",
+    poster: "https://i.postimg.cc/bJy1nKSw/image.png",
+    director: "by Hariprasath Venkatesan",
+    fullStory: [
+      "Just a Ride is a quiet reflection on connection, discomfort, and the quiet power of conversation. It's about what happens when two people from different worlds share a few moments of honesty on a silent night.",
+      "No drama. No preaching. Just a reminder: we're all trying to find our way. And sometimes, the road teaches us more than the destination ever could.",
+    ],
+    quote: "Some journeys don't need distance — just a change in perspective.",
+    cast: [
+      { role: "Cast", name: "To Be Announced" },
+    ],
+    crew: [
+      { role: "Writer & Director", name: "Hariprasath Venkatesan" },
+      { role: "Production", name: "Arishu Films" },
+      { role: "Status", name: "In Development" },
+      { role: "Release", name: "To Be Announced" },
+    ],
+    statusText: "In Development",
+    gallery: [
+      { url: "https://i.postimg.cc/bJy1nKSw/image.png", caption: "Teaser Poster" },
+    ],
   },
   {
-    name: "Screenwriter",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12" />
-      </svg>
-    ),
+    id: "behind-the-actor",
+    title: "Behind the Actor",
+    badge: "Coming Soon",
+    genre: "Short Film · Upcoming",
+    year: "2026",
+    tagline: "Every performance has a story beyond the camera. A journey of passion and dedication.",
+    shortDesc:
+      "Every performance has a story beyond the camera. A journey of passion, collaboration, and dedication.",
+    poster: "https://i.postimg.cc/8cxs9bmP/55059DDE-D327-49EC-BCF4-5E0A3BAEAA7A.png",
+    director: "Produced by Arishu Films",
+    fullStory: [
+      "Behind the Actor strips away the lights and makeup to reveal the vulnerability, perseverance, and truth of stepping into someone else's life.",
+      "An introspective short documentary and narrative hybrid exploring the unseen sacrifices behind compelling screen craft.",
+    ],
+    quote: "The camera captures the character, but the soul belongs to the actor.",
+    cast: [
+      { role: "Cast", name: "Featured Actors & Creators" },
+    ],
+    crew: [
+      { role: "Production", name: "Arishu Films" },
+      { role: "Format", name: "Cinematic Short / Doc Hybrid" },
+      { role: "Status", name: "Pre-Production" },
+    ],
+    statusText: "Coming Soon",
+    gallery: [
+      { url: "https://i.postimg.cc/8cxs9bmP/55059DDE-D327-49EC-BCF4-5E0A3BAEAA7A.png", caption: "Behind the Scenes" },
+    ],
   },
-  {
-    name: "Producer",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9.75" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="12" r="3.75" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="7.5" r="1" fill="currentColor" />
-        <circle cx="12" cy="16.5" r="1" fill="currentColor" />
-        <circle cx="7.5" cy="12" r="1" fill="currentColor" />
-        <circle cx="16.5" cy="12" r="1" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    name: "Film Editor",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <circle cx="6" cy="6" r="3" />
-        <circle cx="6" cy="18" r="3" />
-        <path d="M20 4L8.5 11M8.5 13L20 20M8.12 12h7.88" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    name: "Sound Designer",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h2M7 8v8M11 5v14M15 9v6M19 12h2" />
-      </svg>
-    ),
-  },
-  {
-    name: "VFX Supervisor",
-    icon: (
-      <svg className="w-5 h-5 text-primary group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 21l5.096-.813a10.05 10.05 0 005.096-2.548l3.185-3.185a1.5 1.5 0 00-2.122-2.122l-3.185 3.185a10.05 10.05 0 00-2.548 5.096zM15 3h6m-3-3v6M4 8h3" />
-      </svg>
-    ),
-  }
 ];
 
 export default function HomePage() {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  const [featuredCampaigns, setFeaturedCampaigns] = useState<Campaign[]>([]);
-  const [campaignsLoading, setCampaignsLoading] = useState(true);
-
-  // Compute live days remaining from deadline (or created_at + days_left)
-
-  useEffect(() => {
-    const fetchFeatured = async () => {
-      try {
-        const { data } = await supabase
-          .from("campaigns")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        // Filter out closed or expired campaigns
-        const activeOnly = (data || []).filter((c) => c.status !== "Closed" && getDaysLeft(c) > 0);
-        setFeaturedCampaigns(activeOnly.slice(0, 3));
-      } catch {
-        setFeaturedCampaigns([]);
-      } finally {
-        setCampaignsLoading(false);
-      }
-    };
-    fetchFeatured();
-  }, []);
-
-
-
-
-  const toggleFaq = (index: number) => {
-    setOpenFaqIndex(openFaqIndex === index ? null : index);
-  };
-
-  // These answers must describe what the platform actually does. The previous
-  // set promised an "Invest" button, reward tiers, film-roll credits, fiscal
-  // sponsorship and — most seriously — that funds are "held in escrow and only
-  // charged once the project reaches its minimum funding goal". None of that is
-  // implemented: contributions are charged immediately through Stripe Checkout,
-  // there is no all-or-nothing funding and there are no reward tiers. Describing
-  // contributions as investments also contradicts the Terms, which state plainly
-  // that a contribution is not an investment and carries no return.
-  const faqs: FAQItem[] = [
-    {
-      question: "How do I contribute to a campaign?",
-      answer:
-        "Open any live campaign and choose Back This Film. Enter the amount you would like to contribute along with your details, and you will be taken to our payment provider's secure checkout to pay by card.",
-    },
-    {
-      question: "Am I investing in the film?",
-      answer:
-        "No. A contribution supports the project — it is not an investment. It gives you no ownership, equity, shares, share of profits, interest or guaranteed return of any kind. Please read the Terms & Conditions before contributing.",
-    },
-    {
-      question: "When is my card charged?",
-      answer:
-        "Immediately, when you complete checkout. Contributions are not held back until a campaign reaches its target, so a campaign can end under its goal and your contribution still stands. Only contributions confirmed by our payment provider count towards a campaign total.",
-    },
-    {
-      question: "Can I contribute anonymously?",
-      answer:
-        "Yes. Tick the anonymous option at checkout and your name will not be shown publicly alongside your contribution. Your email address and location are never shown publicly either way. You can also leave a message of support for the creator.",
-    },
-    {
-      question: "How will my contribution be used?",
-      answer:
-        "Campaigns may only raise funds for legitimate filmmaking costs — development, pre-production, production, cast and crew, equipment, post-production, festivals and distribution for that film. Every campaign is reviewed before it can accept money, and creators are responsible for using funds as described.",
-    },
-    {
-      question: "Can I get a refund?",
-      answer:
-        "Get in touch with your receipt reference and we will look into it. Refunds and disputes may also be assessed by the payment provider. Bear in mind that films can be delayed or left unfinished, so please only contribute what you are comfortable contributing.",
-    },
-  ];
+  const [selectedProject, setSelectedProject] = useState<ProjectDetail | null>(null);
 
   return (
-    <div className="w-full text-on-surface antialiased flex flex-col items-center">
-      {/* 1. Hero Section (Full-width cinematic background without card container) */}
-      <section className="w-full relative overflow-hidden py-24 md:py-36 flex flex-col items-center justify-center text-center">
-        <div className="absolute inset-0 w-full h-full">
-          <img
-            className="object-cover object-center w-full h-full opacity-60"
-            alt="A cinematic wide-angle shot of a film set"
-            src="/hero-bg.png"
+    <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased overflow-x-hidden selection:bg-gold-accent selection:text-black">
+      {/* ── 1. Hero Section ── */}
+      <header className="relative min-h-[90vh] md:min-h-[100vh] w-full overflow-hidden flex items-center justify-start px-margin-mobile md:px-margin-desktop pt-28 pb-16">
+        <div className="absolute inset-0 z-0">
+          <div
+            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.4]"
+            style={{
+              backgroundImage:
+                "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDsFlPiotni8UbOi4L_4kK250zakg-hw0-qbATsf7BwoqpNoRNa5Csp3pQ5l5JS3e5uMtBptn8x81vrEEEno4OqSo8x6CSfQmkkFZs0Yw3a8XLhje4R1GHtn1BEQ9ImD11H8kfuZenZGALDJA2ekvNcKR5TFayY9c9zAyXU60kjxZDBAe2DB7806X7Bt_BTEbiw446p9NAu_sYY9m5ujfiSYj368vSKBpxXsLRaTX6bC4OAoUXzYQm-19khyefFBKEMlzP7yUStASI')",
+            }}
           />
-          {/* Subtle gradient to fade into background at top and bottom */}
-          <div className="absolute inset-0 bg-gradient-to-b from-background via-black/40 to-background"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#090909] via-transparent to-transparent" />
         </div>
-        
-        <div className="relative z-10 max-w-4xl px-margin-mobile md:px-margin-desktop flex flex-col items-center gap-6">
-          <div className="text-primary font-label-caps text-label-caps tracking-widest bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-2">
-            ⭐ HELP CINEMA THRIVE
-          </div>
-          
-          <h1 className="font-display-lg-mobile text-[40px] leading-[48px] md:text-[72px] md:leading-[80px] text-white font-extrabold tracking-wider text-center flex flex-col uppercase">
-            <span>FIND TALENT.</span>
-            <span className="text-primary text-glow">FUND PROJECTS.</span>
-            <span>CREATE CINEMA.</span>
+
+        <div className="relative z-10 max-w-5xl">
+          <span className="text-gold-accent font-label-caps tracking-[0.35em] md:tracking-[0.45em] uppercase mb-6 block text-xs md:text-sm font-semibold">
+            Independent Film Studio • Creativity without border
+          </span>
+
+          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-6 md:mb-8 flex flex-col tracking-tight uppercase">
+            <span>WHERE</span>
+            <span className="text-stroke">STORIES</span>
+            <span>COME ALIVE.</span>
           </h1>
 
-          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed mt-2">
-            A global platform where filmmakers, actors, and creators connect, collaborate, and bring powerful stories to life through talent discovery and crowdfunding.
+          <p className="max-w-xl text-base md:text-lg text-white/75 leading-relaxed mb-10 md:mb-12 font-body-md">
+            We create original short films, host creative events, and celebrate independent filmmakers through storytelling, collaboration, and unforgettable cinematic experiences.
           </p>
 
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link
-              href="/talent"
-              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg shadow-lg inline-flex items-center gap-2 font-bold"
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-8">
+            <a
+              href="#featured-projects"
+              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-4 bg-white text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-lg"
             >
-              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-              Discover Talent
-            </Link>
-            <Link
-              href="/login"
-              className="bg-transparent border border-outline text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-all font-button-text text-button-text px-8 py-4 rounded-lg inline-flex items-center gap-2"
+              Explore Films
+            </a>
+            <a
+              href="#film-festival"
+              className="flex items-center gap-4 group cursor-pointer justify-center sm:justify-start"
             >
-              <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
-              Start a Project
-            </Link>
+              <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-white/20 flex items-center justify-center transition-all duration-500 group-hover:border-gold-accent group-hover:bg-gold-accent/10">
+                <span className="material-symbols-outlined text-gold-accent text-lg md:text-xl transition-transform duration-500 group-hover:translate-x-1">
+                  play_arrow
+                </span>
+              </div>
+              <span className="font-label-caps tracking-[0.2em] uppercase text-white/70 text-xs md:text-sm font-semibold transition-all duration-500 group-hover:text-white">
+                Our Events
+              </span>
+            </a>
           </div>
         </div>
+      </header>
 
-        {/* Infinite Scrolling Discipline Slideshow */}
-        <div className="w-full relative z-10 mt-16 md:mt-24 overflow-hidden py-4 border-y border-white/5 bg-black/10">
-          <style dangerouslySetInnerHTML={{__html: `
-            @keyframes marquee {
-              0% { transform: translateX(0%); }
-              100% { transform: translateX(-50%); }
-            }
-            .animate-marquee {
-              display: flex;
-              width: max-content;
-              animation: marquee 35s linear infinite;
-            }
-            .animate-marquee:hover {
-              animation-play-state: paused;
-            }
-          `}} />
-          
-          <div className="text-center mb-6">
-            <span className="font-label-caps text-label-caps text-on-surface-variant opacity-60 tracking-widest text-[10px] md:text-xs">
-              EXPLORE CREATIVE DISCIPLINES
+      {/* ── 2. About Section: Artistry in Motion ── */}
+      <section className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+        <div className="lg:col-span-5">
+          <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-[20px] overflow-hidden border border-white/10 relative shadow-2xl group">
+            <img
+              className="w-full h-full object-cover grayscale brightness-75 group-hover:grayscale-0 group-hover:brightness-100 transition-all duration-700 ease-out"
+              src="https://i.postimg.cc/6p6ybdBz/image.png"
+              alt="Vintage 35mm film reel"
+            />
+            <div className="absolute inset-0 border-[12px] md:border-[16px] border-black/30 pointer-events-none" />
+          </div>
+        </div>
+        <div className="lg:col-span-7">
+          <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-6 block uppercase text-xs font-bold">
+            Artistry in Motion
+          </span>
+          <h2 className="font-headline-lg text-3xl md:text-5xl mb-8 italic text-white font-bold leading-tight">
+            &ldquo;Cinema is a mirror that can focus on the soul.&rdquo;
+          </h2>
+          <p className="font-body-lg text-on-surface-variant/80 max-w-2xl mb-8 md:mb-10 text-base md:text-lg leading-relaxed">
+            Driven by an independent spirit and a commitment to uncompromising quality, Arishu Films bridges the gap between avant-garde vision and universal emotion. We treat every frame as a canvas, every sound as a whisper from the heart.
+          </p>
+          <div className="flex items-center gap-6">
+            <div className="w-16 md:w-20 h-[2px] bg-gold-accent" />
+            <span className="font-label-caps text-gold-accent uppercase tracking-[0.25em] text-xs font-bold">
+              The Visionaries
             </span>
           </div>
-
-          <div className="relative w-full overflow-hidden">
-            {/* Gradient masks to fade out the edges for a premium cinematic transition */}
-            <div className="absolute left-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none"></div>
-            <div className="absolute right-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none"></div>
-            
-            <div className="animate-marquee flex items-center">
-              {/* Loop 1 */}
-              {disciplines.map((item, idx) => (
-                <Link
-                  key={`marq-1-${idx}`}
-                  href={`/talent`}
-                  className="glass-panel group flex items-center gap-4 py-3.5 px-6 rounded-xl border border-white/5 hover:border-primary/30 hover:bg-white/5 active:scale-95 transition-all shrink-0 mx-3 min-w-[220px] cursor-pointer"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all duration-300">
-                    {item.icon}
-                  </div>
-                  <div className="text-left">
-                    <div className="font-headline-sm text-sm text-on-surface font-semibold group-hover:text-primary transition-colors">
-                      {item.name}
-                    </div>
-                    <div className="text-[9px] text-on-surface-variant font-label-caps tracking-wider opacity-60 mt-0.5">
-                      EXPLORE TALENT
-                    </div>
-                  </div>
-                </Link>
-              ))}
-              
-              {/* Loop 2 */}
-              {disciplines.map((item, idx) => (
-                <Link
-                  key={`marq-2-${idx}`}
-                  href={`/talent`}
-                  className="glass-panel group flex items-center gap-4 py-3.5 px-6 rounded-xl border border-white/5 hover:border-primary/30 hover:bg-white/5 active:scale-95 transition-all shrink-0 mx-3 min-w-[220px] cursor-pointer"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all duration-300">
-                    {item.icon}
-                  </div>
-                  <div className="text-left">
-                    <div className="font-headline-sm text-sm text-on-surface font-semibold group-hover:text-primary transition-colors">
-                      {item.name}
-                    </div>
-                    <div className="text-[9px] text-on-surface-variant font-label-caps tracking-wider opacity-60 mt-0.5">
-                      EXPLORE TALENT
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* 2. How It Works Section */}
-      <section className="w-full bg-surface-container-lowest/50 py-20 px-margin-mobile md:px-margin-desktop border-y border-white/5">
-        <div className="max-w-container-max mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
-              <span className="material-symbols-outlined text-[14px]">movie</span>
-              How It Works
+      {/* ── 3. Featured Projects / Filmography ── */}
+      <section id="featured-projects" className="py-24 md:py-36 bg-[#0c0c0c] border-y border-white/5">
+        <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 md:mb-20">
+            <div>
+              <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+                Our Filmography
+              </span>
+              <h2 className="font-display-lg text-3xl md:text-5xl text-white uppercase font-extrabold">
+                Featured <span className="text-gold-accent">Films</span>
+              </h2>
             </div>
-            <h2 className="font-display-lg-mobile md:font-display-lg text-3xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase">
-              LAUNCH, <span className="text-primary">FUND</span> & GROW
-            </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant/80 mt-4 max-w-2xl mx-auto leading-relaxed">
-              From vision to reality — we help creators launch their projects, reach the right audience and raise the support they deserve.
-            </p>
-          </div>
-
-          <div className="relative">
-            {/* Dotted lines with center gold dots (desktop only) */}
-            <div className="hidden md:block absolute top-[64px] left-[16.666%] right-[16.666%] h-[1px] border-t-2 border-dashed border-primary/20 z-0">
-              <div className="absolute top-1/2 left-[25%] -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-primary shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
-              <div className="absolute top-1/2 left-[75%] -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-primary shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
-              {/* Step 1 */}
-              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
-                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">01</span>
-                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                  <span className="material-symbols-outlined text-3xl">rocket_launch</span>
-                </div>
-                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">LAUNCH PROJECT</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
-                  Create your film project and share your story with the world.
-                </p>
-                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
-                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-              </div>
-
-              {/* Step 2 */}
-              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
-                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">02</span>
-                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                  <span className="material-symbols-outlined text-3xl">campaign</span>
-                </div>
-                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">PROMOTE CAMPAIGN</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
-                  Get discovered, build momentum and reach the right audience.
-                </p>
-                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
-                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-              </div>
-
-              {/* Step 3 */}
-              <div className="glass-panel rounded-2xl p-8 border border-white/5 hover:border-primary/20 hover:shadow-[0_4px_24px_rgba(242,202,80,0.05)] transition-all duration-300 flex flex-col items-center text-center gap-4 relative overflow-hidden group">
-                <span className="absolute top-6 left-8 font-bold text-primary opacity-60 text-lg">03</span>
-                <div className="w-16 h-16 rounded-full border border-primary/40 flex items-center justify-center bg-primary/5 text-primary mb-2 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                  <span className="material-symbols-outlined text-3xl">movie</span>
-                </div>
-                <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-bold tracking-wider uppercase">FUND PRODUCTION</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant/80 text-sm leading-relaxed max-w-[240px] flex-grow">
-                  Receive support from fans, backers and film lovers worldwide.
-                </p>
-                <Link href="/how-it-works" className="font-button-text text-button-text text-primary hover:text-white transition-colors flex items-center gap-1 mt-2">
-                  Learn More <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Featured Campaigns Section */}
-      <section className="w-full py-20 px-margin-mobile md:px-margin-desktop">
-        <div className="max-w-container-max mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
-              <span className="material-symbols-outlined text-[14px]">star</span>
-              Featured Campaigns
-            </div>
-            <h2 className="font-display-lg-mobile md:font-display-lg text-3xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase">
-              PROJECTS SEEKING <span className="text-primary">SUPPORT</span>
-            </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant/80 mt-4 max-w-2xl mx-auto leading-relaxed">
-              Explore creative projects from talented filmmakers and help bring their stories to life.
-            </p>
-          </div>
-
-          {/* Loading */}
-          {campaignsLoading && (
-            <div className="flex justify-center py-16">
-              <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary"></div>
-            </div>
-          )}
-
-          {/* Empty state */}
-          {!campaignsLoading && featuredCampaigns.length === 0 && (
-            <div className="text-center py-24 bg-surface-container/10 rounded-2xl border border-white/5">
-              <span className="material-symbols-outlined text-5xl text-on-surface-variant mb-4 block">movie_creation</span>
-              <h3 className="font-headline-sm text-on-surface mb-2">No Campaigns Yet</h3>
-              <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-8">
-                Be the first to launch a film campaign and get backed by supporters who believe in your story.
-              </p>
-              <Link href="/login" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded hover:bg-surface-tint transition-all inline-flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">add</span>
-                Launch Your Campaign
-              </Link>
-            </div>
-          )}
-
-          {/* Real campaign cards */}
-          {!campaignsLoading && featuredCampaigns.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {featuredCampaigns.map((camp) => {
-                const progress = getProgress(camp.raised_amount, camp.goal_amount);
-                return (
-                  <div key={camp.id} className="glass-panel rounded-2xl overflow-hidden border border-white/5 flex flex-col hover:border-primary/15 transition-all duration-300 group">
-                    <div className="h-56 relative overflow-hidden">
-                      {camp.cover_image_url ? (
-                        <img
-                          className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-102 transition-all duration-500"
-                          alt={camp.title}
-                          src={camp.cover_image_url}
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary/10 to-surface-container flex items-center justify-center">
-                          <span className="material-symbols-outlined text-4xl text-on-surface-variant/20">movie</span>
-                        </div>
-                      )}
-                      {camp.status && (
-                        <div className="absolute top-4 left-4 border border-primary/40 bg-background/80 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] font-bold">
-                          {camp.status}
-                        </div>
-                      )}
-                      <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md text-primary w-8 h-8 rounded-full flex items-center justify-center border border-white/10 hover:text-white cursor-pointer transition-colors z-20">
-                        <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                      </div>
-                    </div>
-                    <Link href={`/campaigns/${camp.id}`} className="p-6 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 uppercase font-bold group-hover:text-primary transition-colors">{camp.title}</h3>
-                        {camp.description && (
-                          <span className="font-body-md text-xs text-on-surface-variant/80 line-clamp-2">{camp.description}</span>
-                        )}
-                      </div>
-                      <div className="mt-6">
-                        <div className="flex justify-between font-label-caps text-label-caps text-on-surface-variant text-[11px] mb-2 font-bold uppercase">
-                          <span>{formatMoney(camp.raised_amount)} RAISED</span>
-                          <span className="text-primary">{progress}% FUNDED</span>
-                        </div>
-                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mb-6 border border-white/5">
-                          <div className="h-full bg-gradient-to-r from-secondary to-primary" style={{ width: `${progress}%` }}></div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
-                          <div className="flex flex-col items-center gap-1 pr-1 border-r border-white/10">
-                            <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{getDaysLeft(camp)}</span>
-
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">DAYS LEFT</span>
-                          </div>
-                          <div className="flex flex-col items-center gap-1 px-1 border-r border-white/10">
-                            <span className="material-symbols-outlined text-primary text-[18px]">group</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.backers_count ?? 0}</span>
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">BACKERS</span>
-                          </div>
-                          <div className="flex flex-col items-center gap-1 pl-1">
-                            <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{formatMoney(camp.goal_amount)}</span>
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">GOAL</span>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* View All */}
-          <div className="flex justify-center mt-16">
             <Link
-              href="/campaigns"
-              className="px-8 py-3.5 border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 font-button-text text-button-text font-bold rounded-lg flex items-center gap-2"
+              href="/projects"
+              className="text-on-surface-variant/70 font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-gold-accent transition-all duration-300 pb-2 border-b border-white/10 mt-6 md:mt-0 group inline-flex items-center"
             >
-              VIEW ALL CAMPAIGNS
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              BROWSE ALL WORKS
+              <span className="material-symbols-outlined align-middle ml-2 group-hover:translate-x-2 transition-transform text-sm">
+                arrow_forward
+              </span>
             </Link>
           </div>
-        </div>
-      </section>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+            {PROJECTS.map((project) => (
+              <div
+                key={project.id}
+                onClick={() => setSelectedProject(project)}
+                className="group block cursor-pointer"
+              >
+                <div className="relative overflow-hidden rounded-[20px] aspect-[10/14] mb-6 perspective-grid bg-surface-container border border-white/5 transition-all duration-500 group-hover:border-gold-accent/40 group-hover:shadow-[0_10px_40px_rgba(212,175,55,0.15)]">
+                  <img
+                    src={project.poster}
+                    alt={project.title}
+                    className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105 brightness-90 group-hover:brightness-100"
+                  />
+                  {/* Hover Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30 opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center text-center backdrop-blur-sm p-6">
+                    <span className="material-symbols-outlined text-gold-accent text-5xl mb-4 group-hover:scale-110 transition-transform">
+                      play_circle
+                    </span>
+                    <h4 className="text-white text-xl font-bold mb-2">View Project</h4>
+                    <div className="w-12 h-[2px] bg-gold-accent mb-3" />
+                    <p className="text-white/70 text-xs max-w-xs leading-relaxed">
+                      Explore the story, cast, crew &amp; behind the scenes of <strong className="text-white">{project.title}</strong>.
+                    </p>
+                  </div>
+                </div>
 
-
-
-      {/* 5. Frequently Asked Questions */}
-      <section className="w-full py-20 px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="font-headline-md text-headline-md text-on-surface">
-            Frequently Asked <span className="text-primary">Questions.</span>
-          </h2>
-        </div>
-
-        <div className="flex flex-col border-t border-white/10">
-          {faqs.map((faq, i) => {
-            const isOpen = openFaqIndex === i;
-            return (
-              <div key={i} className="border-b border-white/10 w-full py-4 transition-all duration-300">
-                <button
-                  onClick={() => toggleFaq(i)}
-                  className="w-full flex justify-between items-center text-left py-2 font-headline-sm text-base md:text-lg text-on-surface hover:text-primary transition-colors focus:outline-none"
-                >
-                  <span>{faq.question}</span>
-                  <span className="material-symbols-outlined text-primary text-xl ml-4 font-light">
-                    {isOpen ? "remove" : "add"}
-                  </span>
-                </button>
-                <div
-                  className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                    isOpen ? "max-h-40 mt-3 opacity-100" : "max-h-0 opacity-0"
-                  }`}
-                >
-                  <p className="font-body-md text-body-md text-on-surface-variant text-sm md:text-base leading-relaxed pl-1 pb-2">
-                    {faq.answer}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-headline-sm text-lg md:text-xl text-white font-bold tracking-tight group-hover:text-gold-accent transition-colors">
+                      {project.title}
+                    </h3>
+                    <span className="text-gold-accent text-[11px] font-label-caps uppercase tracking-[0.15em] bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
+                      {project.badge}
+                    </span>
+                  </div>
+                  <p className="font-label-caps text-xs text-on-surface-variant/60 uppercase tracking-[0.15em]">
+                    {project.genre} • {project.year}
                   </p>
+                  <p className="text-on-surface-variant/80 text-sm leading-relaxed line-clamp-2">
+                    {project.tagline}
+                  </p>
+                  <div className="pt-2 inline-flex items-center gap-2 text-gold-accent group-hover:text-white transition-colors text-xs font-semibold uppercase tracking-wider">
+                    Read More <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                  </div>
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </section>
+
+      {/* ── 4. Film Festival Section ── */}
+      <section id="film-festival" className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+        <div className="text-center mb-16 md:mb-20">
+          <span className="text-gold-accent font-label-caps tracking-[0.4em] md:tracking-[0.5em] mb-4 block uppercase text-xs font-bold">
+            Global Stage
+          </span>
+          <h2 className="font-display-lg text-3xl md:text-5xl text-white font-extrabold uppercase tracking-tight">
+            THE SHORT <span className="text-gold-accent">SPOTLIGHT</span>
+          </h2>
+          <p className="text-on-surface-variant/70 text-sm md:text-base max-w-xl mx-auto mt-4">
+            Celebrating visionary independent short films from across the globe through public screenings and filmmaker networking.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
+          {/* Event Card 1 */}
+          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] group border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
+            <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
+              <img
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNHms0rNuqKFIkDbJqrSJYnCEqvAas52ZKhBQ4e5ADE2gyqaqvXC0ln-O8hD3kkpOv8tr2RPjvKEQQZ2dx4Z-2Q4QMBUs_HnqfsMn8grLvJUBY-_5VYZJF-yMoAKD5soGPUqyOVpK5q2H6UVsoWYcgK8L0p-rwHxbwwa-NB3Oe1aKAN7lq-dmq11Vzdgiiio0v8ixk4TEE8lx2TNQ3_DEbpV71T0tZvJQoivnTMbkzrsR0nAtK9khZvXXrHeVbDTvCVX8aVEFCrE"
+                alt="Short Spotlight Second Edition"
+                loading="lazy"
+              />
+              <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3.5 py-1 rounded-full border border-gold-accent/30 text-gold-accent font-label-caps text-xs">
+                Submissions Open
+              </div>
+            </div>
+            <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
+              <div>
+                <div className="flex items-center gap-2 text-gold-accent mb-3">
+                  <span className="material-symbols-outlined text-base">calendar_today</span>
+                  <span className="font-label-caps text-xs tracking-[0.15em] font-bold">FRI 18 SEPT</span>
+                </div>
+                <h3 className="font-headline-md text-xl sm:text-2xl mb-3 text-white font-bold leading-snug">
+                  SHORT SPOTLIGHT<br />
+                  <span className="text-gold-accent">SECOND EDITION</span>
+                </h3>
+                <p className="font-body-md text-on-surface-variant/80 mb-6 text-sm leading-relaxed">
+                  Submissions are now open for Short Spotlight – Second Edition. Join us for another grand celebration of independent short films.
+                </p>
+                <div className="flex items-center gap-2 text-on-surface-variant/60 font-label-caps text-xs">
+                  <span className="material-symbols-outlined text-base text-gold-accent">location_on</span>
+                  <span className="tracking-widest font-semibold">MIDLANDS ARTS CENTRE</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
+                <Link
+                  href="/festival"
+                  className="inline-flex items-center gap-2 text-white group-hover:text-gold-accent transition-colors text-sm font-semibold"
+                >
+                  Explore Festival <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                </Link>
+                <Link
+                  href="/festival"
+                  className="text-gold-accent text-xs tracking-[0.15em] uppercase border border-gold-accent/30 px-4 py-2 rounded-full hover:bg-gold-accent hover:text-black font-bold transition-all"
+                >
+                  Submit Now
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Event Card 2 */}
+          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] group border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
+            <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
+              <img
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLS6uG5g4udfBrbGLvaX7IIiOzC3Iq8iprehi_ox3-Crt8tOxwUhXbJNs7HUnKffvi0oj0XZjJ5AiQNMGL-iwBtgL5Xtz2EJSVjTxsUmxPT_JHdj30bhC7l8oR3DOM8Uso2NAoIpNUc5JvEUpeTXy3-85520zfFhIgSYMgPqJrz6bmf8K0UTMlXBGgV7c-KLK5gtwuB1eIEWCxFPBReuyvFpImNs7QoO54w6cRuhEB0ITUJ9JbMCRkX3KlLNXS_Y1Lu8fe-S3g0bg"
+                alt="Short Spotlights Film Festival"
+                loading="lazy"
+              />
+              <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
+                Inaugural Edition
+              </div>
+            </div>
+            <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
+              <div>
+                <div className="flex items-center gap-2 text-gold-accent mb-3">
+                  <span className="material-symbols-outlined text-base">calendar_today</span>
+                  <span className="font-label-caps text-xs tracking-[0.15em] font-bold">TUE 11 FEB</span>
+                </div>
+                <h3 className="font-headline-md text-xl sm:text-2xl mb-3 text-white font-bold leading-snug">
+                  SHORT SPOTLIGHTS<br />
+                  <span className="text-gold-accent">FILM FESTIVAL</span>
+                </h3>
+                <p className="font-body-md text-on-surface-variant/80 mb-6 text-sm leading-relaxed">
+                  Arishu Short Film Spotlight is the signature edition created to showcase independent short films, discover bold directors, and spark collaboration.
+                </p>
+                <div className="flex items-center gap-2 text-on-surface-variant/60 font-label-caps text-xs">
+                  <span className="material-symbols-outlined text-base text-gold-accent">location_on</span>
+                  <span className="tracking-widest font-semibold">BIRMINGHAM</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
+                <Link
+                  href="/festival"
+                  className="inline-flex items-center gap-2 text-white group-hover:text-gold-accent transition-colors text-sm font-semibold"
+                >
+                  Explore Festival <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                </Link>
+                <Link
+                  href="/festival"
+                  className="text-gold-accent text-xs tracking-[0.15em] uppercase border border-gold-accent/30 px-4 py-2 rounded-full hover:bg-gold-accent hover:text-black font-bold transition-all"
+                >
+                  Details
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 5. Editorial Gallery: Cinema Stills ── */}
+      <section className="py-24 md:py-36 bg-black overflow-hidden border-t border-white/5">
+        <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+          <div className="mb-16 md:mb-20">
+            <span className="text-gold-accent font-label-caps tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+              Editorial Gallery
+            </span>
+            <h2 className="font-display-lg text-3xl md:text-5xl text-white font-extrabold uppercase">
+              CINEMA STILLS <span className="text-stroke">VOL. 01</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+            {/* Main Featured Stills */}
+            <div className="md:col-span-8 gallery-item">
+              <div className="h-[350px] sm:h-[450px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+                <img
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  src="https://i.postimg.cc/G3Nf6b33/image.png"
+                  alt="Behind the scenes"
+                />
+                <div className="absolute bottom-6 left-6 z-10">
+                  <span className="text-gold-accent font-label-caps tracking-widest mb-1 block text-xs font-bold">
+                    ON SET
+                  </span>
+                  <h4 className="font-headline-md text-white text-xl sm:text-2xl font-bold">
+                    THE ART OF PRODUCTION
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+              </div>
+            </div>
+
+            {/* Secondary Still 1 */}
+            <div className="md:col-span-4 gallery-item">
+              <div className="h-[280px] sm:h-[350px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+                <img
+                  className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                  src="https://i.postimg.cc/Bvn94NrS/FD11AC44-6712-4EC3-BB23-1710445E1C05.png"
+                  alt="Prism refraction"
+                />
+                <div className="absolute top-6 left-6 bg-black/60 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
+                  <span className="text-white/80 font-label-caps text-[10px] font-bold">#MACRO_042</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Callout Box: Collaborate */}
+            <div className="md:col-span-6 gallery-item">
+              <div className="h-[320px] sm:h-[380px] rounded-[20px] overflow-hidden relative group bg-[#111] flex flex-col items-center justify-center p-8 text-center border border-white/10 shadow-2xl">
+                <h5 className="font-display-lg text-2xl sm:text-3xl mb-4 text-white font-extrabold uppercase">
+                  COLLABORATE WITH US
+                </h5>
+                <p className="font-body-md text-on-surface-variant/70 text-sm max-w-sm mb-8 leading-relaxed">
+                  Bringing your premium brand stories to the cinematic screen with unparalleled visual quality and creative vision.
+                </p>
+                <a
+                  className="font-label-caps text-gold-accent border-b-2 border-gold-accent pb-1 tracking-[0.2em] hover:text-white hover:border-white transition-all text-xs font-bold"
+                  href="https://wa.me/447365331346"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GET IN TOUCH VIA WHATSAPP →
+                </a>
+              </div>
+            </div>
+
+            {/* Secondary Still 2 */}
+            <div className="md:col-span-6 gallery-item">
+              <div className="h-[320px] sm:h-[380px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+                <img
+                  alt="Lighting Setup"
+                  className="w-full h-full object-cover brightness-50 group-hover:brightness-75 transition-all duration-700"
+                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_YukGkFH9kPr050MVGb30JLHcnf4sumeKLdmxyQtIpHQbTgJHt47HN3qsOmA9NbRcHGsJOzSYhBUov1qy04RI26guh31n6397D59YhzMrRLXMn_u_2UVoS_rWZjYui2oM4Da-oOGsHHJl7LMEpbTD-iBCrc5bnJcsOpGZHO81e0usZSxAHWMrvNRXSExelmdUSHXF1msNnip7hWpuf3MrXzHT1dmSo1_PdQVQ46QGKc0kvEBgqTvmrxOl6TCXZwFQlsf6HBpm4_4"
+                />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-white/20 flex items-center justify-center backdrop-blur-xl group-hover:border-gold-accent group-hover:scale-110 transition-all">
+                    <span className="material-symbols-outlined text-white text-2xl">play_arrow</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6. Project Detail Modal ── */}
+      {selectedProject && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8 animate-fade-in"
+          onClick={() => setSelectedProject(null)}
+        >
+          <div
+            className="bg-[#101115] border border-gold-accent/20 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 md:p-10 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              onClick={() => setSelectedProject(null)}
+              className="absolute top-6 right-6 text-on-surface-variant hover:text-gold-accent p-2 rounded-full border border-white/10 hover:border-gold-accent/30 transition-colors"
+            >
+              <span className="material-symbols-outlined text-xl block">close</span>
+            </button>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+              {/* Left Column: Poster & Quick Info */}
+              <div className="md:col-span-5 flex flex-col gap-4">
+                <div className="rounded-xl overflow-hidden aspect-[10/14] border border-white/10 bg-black/40">
+                  <img
+                    src={selectedProject.poster}
+                    alt={selectedProject.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                {selectedProject.watchUrl ? (
+                  <a
+                    href={selectedProject.watchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-gold-accent text-black font-label-caps text-xs tracking-wider uppercase font-bold py-3.5 px-6 rounded-xl text-center hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    <span className="material-symbols-outlined text-lg">play_circle</span>
+                    Watch Full Movie
+                  </a>
+                ) : (
+                  <div className="bg-surface-container border border-white/10 text-on-surface-variant/60 font-label-caps text-xs tracking-wider uppercase font-semibold py-3.5 px-6 rounded-xl text-center flex items-center justify-center gap-2">
+                    <span className="material-symbols-outlined text-lg">schedule</span>
+                    {selectedProject.statusText || "In Development"}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Story, Cast & Crew */}
+              <div className="md:col-span-7 flex flex-col gap-6">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-gold-accent text-xs font-label-caps uppercase tracking-widest bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
+                      {selectedProject.badge}
+                    </span>
+                    <span className="text-xs text-on-surface-variant/60 font-label-caps">
+                      {selectedProject.genre} • {selectedProject.year}
+                    </span>
+                  </div>
+                  <h2 className="font-headline-md text-2xl sm:text-3xl text-white font-bold tracking-tight">
+                    {selectedProject.title}
+                  </h2>
+                  <p className="text-xs text-gold-accent font-semibold mt-1">
+                    {selectedProject.director}
+                  </p>
+                </div>
+
+                {/* Synopsis */}
+                <div className="space-y-3 text-sm text-on-surface-variant/80 leading-relaxed">
+                  {selectedProject.fullStory.map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
+
+                {/* Quote */}
+                {selectedProject.quote && (
+                  <div className="border-l-2 border-gold-accent pl-4 py-1 italic text-sm text-white/90">
+                    &ldquo;{selectedProject.quote}&rdquo;
+                  </div>
+                )}
+
+                {/* Cast */}
+                {selectedProject.cast && selectedProject.cast.length > 0 && (
+                  <div>
+                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      Cast
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {selectedProject.cast.map((c, i) => (
+                        <div
+                          key={i}
+                          className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                        >
+                          <span className="text-gold-accent font-semibold">{c.role}</span>
+                          <span className="text-on-surface-variant text-right truncate">{c.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Crew */}
+                {selectedProject.crew && selectedProject.crew.length > 0 && (
+                  <div>
+                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      Crew
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {selectedProject.crew.map((cr, i) => (
+                        <div
+                          key={i}
+                          className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                        >
+                          <span className="text-on-surface-variant/70">{cr.role}</span>
+                          <span className="text-white font-medium text-right truncate">{cr.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Gallery Frames */}
+                {selectedProject.gallery && selectedProject.gallery.length > 0 && (
+                  <div>
+                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      Gallery Frames
+                    </h4>
+                    <div className="grid grid-cols-3 gap-2">
+                      {selectedProject.gallery.map((g, i) => (
+                        <div
+                          key={i}
+                          className="rounded-lg overflow-hidden border border-white/10 aspect-video bg-black/50"
+                        >
+                          <img
+                            src={g.url}
+                            alt={g.caption}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
