@@ -82,6 +82,8 @@ export default function CampaignFundPage() {
         .maybeSingle();
       if (err || !data) {
         setError("Campaign not found.");
+      } else if (data.status === "Closed" || data.status === "Draft" || data.status === "Rejected") {
+        setError(`This campaign is not currently accepting contributions (status: ${data.status}).`);
       } else {
         setCampaign(data);
       }

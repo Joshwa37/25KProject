@@ -170,7 +170,13 @@ const formatMoney = (n, curr = PLATFORM_CURRENCY) => {
   }).format(Number(n) || 0);
 };
 
-const FUNDABLE_STATUSES = new Set(["Funding Live"]);
+const FUNDABLE_STATUSES = new Set([
+  "Funding Live",
+  "Submitted",
+  "Approved",
+  "Pre-Production",
+  "Development",
+]);
 
 // Statuses an admin may move a campaign into, and what each one means.
 const REVIEW_STATUSES = new Set([
