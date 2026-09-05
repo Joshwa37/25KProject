@@ -29,6 +29,7 @@ export default function CampaignsPage() {
         const { data, error } = await supabase
           .from("campaigns")
           .select("*, profiles:creator_id ( full_name )")
+          .eq("status", "Funding Live")
           .order("created_at", { ascending: false });
 
         if (error) throw error;

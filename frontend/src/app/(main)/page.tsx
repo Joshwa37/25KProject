@@ -182,12 +182,15 @@ export default function HomePage() {
         const { data, error } = await supabase
           .from("campaigns")
           .select("*, profiles:creator_id ( full_name )")
-          .neq("status", "Draft")
-          .order("created_at", { ascending: false })
-          .limit(3);
+          .eq("status", "Funding Live")
+          .order("created_at", { ascending: false });
 
         if (!error && active && data) {
-          setLiveCampaigns(data as (Campaign & { profiles?: { full_name: string } | null })[]);
+          // Exclude any ended or expired campaigns — only show genuinely active campaigns
+          const activeOnly = (data as (Campaign & { profiles?: { full_name: string } | null })[])
+            .filter((c) => getDaysLeft(c) > 0 && c.status !== "Closed" && c.status !== "Completed")
+            .slice(0, 3);
+          setLiveCampaigns(activeOnly);
         }
       } catch (err) {
         console.error("Failed to fetch live campaigns on homepage:", err);
