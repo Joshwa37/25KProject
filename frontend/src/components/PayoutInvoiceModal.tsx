@@ -305,43 +305,6 @@ export default function PayoutInvoiceModal({
                     </td>
                   </tr>
 
-                  {/* Itemized Stripe Payment Processing Fees */}
-                  {financials.feeBreakdown?.itemized && financials.feeBreakdown.itemized.length > 0 ? (
-                    financials.feeBreakdown.itemized.map((item, idx) => (
-                      <tr key={idx} className="bg-white/[0.01]">
-                        <td className="py-2 px-4 pl-8">
-                          <span className="text-white/80 print:text-gray-700 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-white/30"></span>
-                            Stripe Fee: {item.type}
-                          </span>
-                          <span className="text-[10px] text-white/40 print:text-gray-500 pl-3">
-                            Volume: {formatCurrency(item.gross)}
-                          </span>
-                        </td>
-                        <td className="py-2 px-4 text-center text-white/60 print:text-gray-600 font-mono">
-                          {item.rate}
-                        </td>
-                        <td className="py-2 px-4 text-right font-mono text-error/90 print:text-red-600">
-                          − {formatCurrency(item.fee)}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr className="bg-white/[0.01]">
-                      <td className="py-2 px-4 pl-8">
-                        <span className="text-white/80 print:text-gray-700">
-                          Stripe Payment Processing Costs (India domestic / intl card fees)
-                        </span>
-                      </td>
-                      <td className="py-2 px-4 text-center text-white/60 print:text-gray-600 font-mono">
-                        ~2.0% – 3.0%
-                      </td>
-                      <td className="py-2 px-4 text-right font-mono text-error/90 print:text-red-600">
-                        − {formatCurrency(financials.gatewayProcessingFees)}
-                      </td>
-                    </tr>
-                  )}
-
                   {/* Arishu Films 1% Commission */}
                   <tr>
                     <td className="py-3 px-4">
@@ -349,7 +312,7 @@ export default function PayoutInvoiceModal({
                         Arishu Films Platform Commission
                       </strong>
                       <span className="text-white/40 print:text-gray-500 text-[11px]">
-                        Calculated at withdrawal time on accumulated campaign gross funds
+                        1% calculated at withdrawal time on accumulated campaign gross funds
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center text-white/60 print:text-gray-600 font-mono">
@@ -357,6 +320,24 @@ export default function PayoutInvoiceModal({
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-error/90 print:text-red-600">
                       − {formatCurrency(financials.platformCommissionAmount)}
+                    </td>
+                  </tr>
+
+                  {/* Itemized Stripe Payment Processing Fees (Informational Separate Ledger) */}
+                  <tr className="bg-white/[0.01]">
+                    <td className="py-2.5 px-4" colSpan={3}>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-white/60 font-mono uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[14px] text-primary/70">info</span>
+                          Stripe Gateway Processing Fees (Tracked on Separate Ledger):
+                        </span>
+                        <span className="font-mono text-white/80 font-bold">
+                          {formatCurrency(financials.gatewayProcessingFees)} (informational)
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-white/40 pt-0.5">
+                        * In accordance with platform policy, Stripe processing fees are tracked for financial reporting and are not deducted from the creator payable amount.
+                      </p>
                     </td>
                   </tr>
 

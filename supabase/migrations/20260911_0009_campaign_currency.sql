@@ -15,30 +15,38 @@ UPDATE public.campaigns
    SET currency = 'USD'
  WHERE currency IS NULL OR currency = '';
 
--- 2. Enhance payment_transactions with accounting and audit columns
+-- 2. Enhance payment_transactions with accounting, audit, and refund columns
 ALTER TABLE public.payment_transactions
   ADD COLUMN IF NOT EXISTS accounting_amount NUMERIC(12,2),
   ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
-  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0;
+  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0,
+  ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(12,2) DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0;
 
 -- Backfill existing pending/captured transactions to match their charged amounts
 UPDATE public.payment_transactions
    SET accounting_amount = amount,
        accounting_currency = COALESCE(currency, 'USD'),
-       exchange_rate = 1.0
+       exchange_rate = 1.0,
+       refunded_amount = 0,
+       refunded_accounting_amount = 0
  WHERE accounting_amount IS NULL;
 
--- 3. Enhance payments permanent ledger with accounting and audit columns
+-- 3. Enhance payments permanent ledger with accounting, audit, and refund columns
 ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS accounting_amount NUMERIC(12,2),
   ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
-  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0;
+  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0,
+  ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(12,2) DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0;
 
 -- Backfill existing payments ledger rows
 UPDATE public.payments
    SET accounting_amount = amount,
        accounting_currency = COALESCE(currency, 'USD'),
-       exchange_rate = 1.0
+       exchange_rate = 1.0,
+       refunded_amount = 0,
+       refunded_accounting_amount = 0
  WHERE accounting_amount IS NULL;
 
 -- 4. Enhance campaign_payouts with distinct accounting and disbursement currencies

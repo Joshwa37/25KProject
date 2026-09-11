@@ -1809,6 +1809,7 @@ function maybeReapInBackground() {
 }
 
 // Reverse a refunded charge in our own books.
+// Handles both full refunds and proportional partial refunds idempotently.
 async function handleChargeRefunded(charge) {
   const paymentIntentId = charge.payment_intent;
   if (!paymentIntentId) return;
@@ -1823,25 +1824,87 @@ async function handleChargeRefunded(charge) {
     console.warn(`Refund for ${paymentIntentId} has no matching payments row.`);
     return;
   }
-  if (payment.status === "refunded") return; // already handled
 
-  const { error } = await supabaseAdmin
+  // If already completely refunded, ignore duplicate webhook events
+  if (payment.status === "refunded") {
+    console.log(`Charge ${paymentIntentId} is already fully refunded in payments ledger.`);
+    return;
+  }
+
+  // 1. Calculate cumulative refunded fraction from Stripe charge
+  const totalChargeSubunits = Number(charge.amount) || 1;
+  const cumulativeRefundedSubunits = Number(charge.amount_refunded) || 0;
+  const refundRatio = Math.min(1.0, cumulativeRefundedSubunits / totalChargeSubunits);
+
+  // 2. Determine authoritative USD accounting amounts
+  const totalAccountingUsd = Number(payment.accounting_amount != null ? payment.accounting_amount : payment.amount) || 0;
+  const targetCumulativeRefundUsd = Math.round(totalAccountingUsd * refundRatio * 100) / 100;
+  const previouslyRefundedUsd = Number(payment.refunded_accounting_amount || 0);
+
+  // 3. Incremental USD reversal for this specific event
+  const incrementalReversalUsd = Math.round((targetCumulativeRefundUsd - previouslyRefundedUsd) * 100) / 100;
+
+  // Idempotency: if no incremental reversal is needed (e.g. duplicate webhook), stop here.
+  if (incrementalReversalUsd <= 0) {
+    console.log(`Refund for ${paymentIntentId} already recorded up to $${targetCumulativeRefundUsd} USD. No incremental reversal needed.`);
+    return;
+  }
+
+  // 4. Status and Backer Delta:
+  // Only decrement backer count when the contribution is completely refunded.
+  const isFullyRefunded = Boolean(charge.refunded) || (targetCumulativeRefundUsd >= totalAccountingUsd);
+  const newStatus = isFullyRefunded ? "refunded" : "partially_refunded";
+  const backerDelta = isFullyRefunded ? -1 : 0;
+
+  // 5. Update payments row
+  const paymentUpdate = {
+    status: newStatus,
+    refunded_accounting_amount: targetCumulativeRefundUsd,
+    refunded_amount: cumulativeRefundedSubunits / 100,
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error: payUpdErr } = await supabaseAdmin
     .from("payments")
-    .update({ status: "refunded", updated_at: new Date().toISOString() })
-    .eq("id", payment.id)
-    .eq("status", "success"); // compare-and-swap: only the first refund applies
-  if (error) throw new Error(`Could not mark payment refunded: ${error.message}`);
+    .update(paymentUpdate)
+    .eq("id", payment.id);
 
-  await supabaseAdmin
+  if (payUpdErr && isMissingColumnError(payUpdErr)) {
+    const fallbackUpdate = { status: newStatus, updated_at: new Date().toISOString() };
+    await supabaseAdmin
+      .from("payments")
+      .update(fallbackUpdate)
+      .eq("id", payment.id);
+  } else if (payUpdErr) {
+    throw new Error(`Could not update payment refund details: ${payUpdErr.message}`);
+  }
+
+  // 6. Update payment_transactions row
+  const txnUpdate = {
+    status: newStatus,
+    refunded_accounting_amount: targetCumulativeRefundUsd,
+    updated_at: new Date().toISOString(),
+  };
+  const { error: txnUpdErr } = await supabaseAdmin
     .from("payment_transactions")
-    .update({ status: "refunded", updated_at: new Date().toISOString() })
+    .update(txnUpdate)
     .eq("gateway_payment_id", paymentIntentId);
 
-  // Authoritative USD balance reversal:
-  // Reverses the EXACT recorded accounting_amount (in USD) without recalculating with new FX rates.
-  const reversalUsd = Number(payment.accounting_amount != null ? payment.accounting_amount : payment.amount) || 0;
-  await applyCampaignFunding(payment.campaign_id, -reversalUsd, -1);
-  console.log(`Refund applied for payment ${payment.id}: -$${reversalUsd} USD (original charged: ${payment.amount} ${payment.currency}).`);
+  if (txnUpdErr && isMissingColumnError(txnUpdErr)) {
+    await supabaseAdmin
+      .from("payment_transactions")
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq("gateway_payment_id", paymentIntentId);
+  }
+
+  // 7. Authoritative USD balance reversal on campaign:
+  // Decreases campaign.raised_amount by the incremental USD reversal, and decrements backer ONLY if fully refunded.
+  await applyCampaignFunding(payment.campaign_id, -incrementalReversalUsd, backerDelta);
+
+  console.log(
+    `Refund applied for payment ${payment.id}: -$${incrementalReversalUsd} USD reversal ` +
+    `(Cumulative: $${targetCumulativeRefundUsd}/${totalAccountingUsd} USD, status=${newStatus}, backerDelta=${backerDelta}).`
+  );
 }
 
 
@@ -2484,24 +2547,34 @@ function calculateCampaignFees(grossAmount, transactions = []) {
     domesticGross = grossUsd;
   }
 
-  // Stripe processing fee calculation in USD
+  // Stripe processing fee calculation in USD (tracked on separate ledger)
   const domesticFeeCents = Math.round(domesticGross * 100 * 0.02);
   const intlFeeCents = Math.round(intlGross * 100 * 0.03);
   const convFeeCents = Math.round(conversionGross * 100 * 0.05);
-
   const totalGatewayCents = domesticFeeCents + intlFeeCents + convFeeCents;
+
+  // Arishu 1% Platform Commission is calculated on accumulated funds in USD
   const platformCommissionCents = Math.round(grossCents * 0.01);
-  const netPayoutCents = Math.max(0, grossCents - totalGatewayCents - platformCommissionCents);
+
+  // APPROVED BUSINESS RULE:
+  // Gross Raised = $40,000 USD
+  // Arishu 1% Platform Commission = $400 USD
+  // Creator Gross Payable = $39,600 USD
+  // Stripe processing fees are tracked separately on an informational ledger and MUST NOT
+  // be deducted from creator payable unless an explicit fee-bearer policy is approved later.
+  const creatorGrossPayableCents = Math.max(0, grossCents - platformCommissionCents);
+  const netPayoutCents = creatorGrossPayableCents;
 
   return {
     grossAmount: grossUsd,
     accountingCurrency: PLATFORM_ACCOUNTING_CURRENCY,
     platformCommissionRate: 1.0,
     platformCommissionAmount: platformCommissionCents / 100,
+    creatorGrossPayable: creatorGrossPayableCents / 100,
     gatewayProcessingFees: totalGatewayCents / 100,
     netPayoutAmount: netPayoutCents / 100,
     feeBreakdown: {
-      model: "Standard USD Accounting (Gross USD - Stripe Processing Fees - 1% Arishu Commission)",
+      model: "Standard USD Accounting (Gross USD - 1% Arishu Commission; Stripe processing fees tracked on separate ledger)",
       rate_schedule: {
         domestic_card: "2.0%",
         international_card: "3.0%",
@@ -2530,9 +2603,11 @@ function calculateCampaignFees(grossAmount, transactions = []) {
       total_gateway_fees: totalGatewayCents / 100,
       platform_commission_rate: "1.0%",
       platform_commission_amount: platformCommissionCents / 100,
+      creator_gross_payable: creatorGrossPayableCents / 100,
       gross_amount: grossUsd,
       net_payout_amount: netPayoutCents / 100,
       currency: "USD",
+      fee_bearer_policy: "Separate ledger: Stripe gateway fees are tracked for platform reporting and not deducted from creator gross payable.",
     },
   };
 }
