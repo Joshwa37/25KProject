@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS public.campaign_payouts (
   gateway_processing_fees    NUMERIC(12,2) NOT NULL DEFAULT 0.00,
   net_payout_amount          NUMERIC(12,2) NOT NULL,
   currency                   TEXT NOT NULL DEFAULT 'INR',
+  invoice_number             TEXT,
+  fee_breakdown              JSONB,
 
   -- Bank Destination Snapshot (copied at request time for immutable audit history)
   payout_bank_name           TEXT NOT NULL,
@@ -43,6 +45,10 @@ CREATE TABLE IF NOT EXISTS public.campaign_payouts (
   created_at                 TIMESTAMPTZ DEFAULT now(),
   updated_at                 TIMESTAMPTZ DEFAULT now()
 );
+
+-- Ensure idempotency if table already created in prior run
+ALTER TABLE public.campaign_payouts ADD COLUMN IF NOT EXISTS invoice_number TEXT;
+ALTER TABLE public.campaign_payouts ADD COLUMN IF NOT EXISTS fee_breakdown JSONB;
 
 -- Index for fast lookup by campaign and creator
 CREATE INDEX IF NOT EXISTS idx_campaign_payouts_campaign ON public.campaign_payouts (campaign_id);

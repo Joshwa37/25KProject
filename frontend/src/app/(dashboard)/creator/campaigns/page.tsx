@@ -12,6 +12,7 @@ import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
+import PayoutInvoiceModal, { InvoiceData } from "@/components/PayoutInvoiceModal";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -133,6 +134,8 @@ export default function CreatorCampaignsPage() {
   // ── Payout / Withdrawal Request ──
   const [requestingPayoutCampaign, setRequestingPayoutCampaign] = useState<Campaign | null>(null);
   const [payoutRequestLoading, setPayoutRequestLoading] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceData | null>(null);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
 
   // ── Payout Details Gate ─────────────────────────────────────────────────
   // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
@@ -521,6 +524,36 @@ export default function CreatorCampaignsPage() {
     }
   };
 
+  const handleViewCreatorInvoice = async (campaignId: string) => {
+    setInvoiceLoading(true);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Please log in to view the settlement invoice.");
+      }
+      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaignId}/payout-status`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (data.payout?.id) {
+        const invRes = await fetch(`${BACKEND_URL}/api/payouts/${data.payout.id}/invoice`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const invData = await invRes.json();
+        if (invData.success && invData.invoice) {
+          setSelectedInvoice(invData.invoice);
+          return;
+        }
+      }
+      setError("No payout invoice available yet for this campaign. Please submit a payout request first.");
+    } catch (err) {
+      setError(errorMessage(err, "Could not load settlement invoice."));
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
+
   const handleClose = async (c: Campaign) => {
     if (!user) return;
     if (!confirm(`Close "${c.title}"? Donors will no longer be able to back this campaign.`)) return;
@@ -901,10 +934,17 @@ export default function CreatorCampaignsPage() {
               Withdraw accumulated funding for <strong className="text-on-surface">{requestingPayoutCampaign.title}</strong>.
             </p>
 
-            <div className="bg-surface-container/60 border border-white/5 rounded-xl p-4 mb-4 space-y-2.5 text-sm">
+            <div className="bg-surface-container/60 border border-white/5 rounded-xl p-4 mb-3 space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-on-surface-variant">Gross Funds Raised:</span>
                 <span className="font-bold text-white">{formatMoney(requestingPayoutCampaign.raised_amount, 0, currency)}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-on-surface-variant flex items-center gap-1">
+                  Stripe Payment Processing Fees
+                  <span className="text-[10px] bg-white/10 text-on-surface-variant px-1.5 py-0.5 rounded font-mono">~2–3%</span>
+                </span>
+                <span className="text-error font-bold">− {formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.02), 0, currency)}</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-on-surface-variant flex items-center gap-1">
@@ -914,14 +954,23 @@ export default function CreatorCampaignsPage() {
                 <span className="text-error font-bold">− {formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.01), 0, currency)}</span>
               </div>
               <div className="flex justify-between pt-2.5 border-t border-white/10 font-bold">
-                <span className="text-primary">Net Amount to Bank:</span>
-                <span className="text-primary text-base">{formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.99), 0, currency)}</span>
+                <span className="text-primary">Estimated Net Payout:</span>
+                <span className="text-primary text-base">{formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.97), 0, currency)}</span>
               </div>
             </div>
 
-            <p className="text-[11px] text-on-surface-variant/70 mb-5 leading-relaxed">
-              The 1% platform commission is deducted on your accumulated total upon withdrawal. Our finance team will disburse funds directly to your verified bank account.
-            </p>
+            <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 mb-4 text-[10px] text-on-surface-variant/70 space-y-1">
+              <div className="font-mono uppercase font-bold text-white/60">Stripe Fee Reference (Option B):</div>
+              <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono">
+                <div>• Indian Cards: 2%</div>
+                <div>• Intl Cards: 3%</div>
+                <div>• Currency Conversion: +2%</div>
+                <div>• Disputes: ₹1,000</div>
+              </div>
+              <p className="text-[9px] text-on-surface-variant/50 pt-1">
+                The 1% Arishu commission and gateway fees are calculated on accumulated funds upon payout.
+              </p>
+            </div>
 
             <div className="flex gap-3">
               <button
@@ -1013,13 +1062,24 @@ export default function CreatorCampaignsPage() {
 
                 {/* Actions */}
                 {(c.raised_amount ?? 0) > 0 && (
-                  <button
-                    onClick={() => setRequestingPayoutCampaign(c)}
-                    className="w-full mb-2 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
-                    Request Payout ({formatMoney(Math.round((c.raised_amount || 0) * 0.99), 0, currency)})
-                  </button>
+                  <div className="grid grid-cols-2 gap-2 mb-2">
+                    <button
+                      onClick={() => setRequestingPayoutCampaign(c)}
+                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25 transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
+                      Payout
+                    </button>
+                    <button
+                      onClick={() => handleViewCreatorInvoice(c.id)}
+                      disabled={invoiceLoading}
+                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-white/5 border border-white/10 text-white/90 hover:text-primary hover:border-primary/40 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                      title="View Settlement Statement & Tax Invoice"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">receipt_long</span>
+                      Invoice
+                    </button>
+                  </div>
                 )}
                 {c.status !== "Funding Live" && c.status !== "Closed" && (
                   <button
@@ -1190,6 +1250,13 @@ export default function CreatorCampaignsPage() {
         </div>,
         document.body
       )}
+
+      {/* Payout Settlement & Tax Invoice Modal */}
+      <PayoutInvoiceModal
+        invoice={selectedInvoice}
+        isOpen={!!selectedInvoice}
+        onClose={() => setSelectedInvoice(null)}
+      />
     </div>
   );
 }

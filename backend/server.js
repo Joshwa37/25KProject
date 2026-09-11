@@ -2378,6 +2378,103 @@ app.post("/api/admin/reconcile-payments", async (req, res) => {
 // when the creator requests a withdrawal, rather than per individual donation.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ── Option B Payout & Fee Calculation Helper ─────────────────────────────────
+// Under Option B, the creator receives:
+//   Net Payout = Gross Accumulated Funds - Stripe Processing Fees - 1% Platform Commission
+//
+// Stripe Processing Fee Schedule (India / International):
+//   - Indian-issued card: 2.0%
+//   - International-issued card: 3.0%
+//   - International card with currency conversion: additional 2.0% (total 5.0%)
+//   - International Amex: 3.5%
+//   - International card with USD/other presentment: 4.3%
+//   - Chargeback/dispute: ₹1,000 per dispute
+function calculateCampaignFees(grossAmount, transactions = []) {
+  const grossPaise = Math.round(Number(grossAmount || 0) * 100);
+
+  let indianGross = 0;
+  let intlGross = 0;
+  let conversionGross = 0;
+
+  if (Array.isArray(transactions) && transactions.length > 0) {
+    for (const txn of transactions) {
+      const amt = Number(txn.amount) || 0;
+      const country = (txn.donor_country || "").toUpperCase().trim();
+      const curr = (txn.currency || "INR").toUpperCase().trim();
+
+      if (curr !== "INR") {
+        conversionGross += amt;
+      } else if (!country || country === "IN") {
+        indianGross += amt;
+      } else {
+        intlGross += amt;
+      }
+    }
+  } else {
+    indianGross = Number(grossAmount) || 0;
+  }
+
+  // Paise calculations
+  const indianFeePaise = Math.round(indianGross * 100 * 0.02);
+  const intlFeePaise = Math.round(intlGross * 100 * 0.03);
+  const convFeePaise = Math.round(conversionGross * 100 * 0.05);
+
+  const totalGatewayPaise = indianFeePaise + intlFeePaise + convFeePaise;
+  const platformCommissionPaise = Math.round(grossPaise * 0.01);
+  const netPayoutPaise = Math.max(0, grossPaise - totalGatewayPaise - platformCommissionPaise);
+
+  return {
+    grossAmount: grossPaise / 100,
+    platformCommissionRate: 1.0,
+    platformCommissionAmount: platformCommissionPaise / 100,
+    gatewayProcessingFees: totalGatewayPaise / 100,
+    netPayoutAmount: netPayoutPaise / 100,
+    feeBreakdown: {
+      model: "Option B (Gross - Stripe Processing Fees - 1% Arishu Commission)",
+      rate_schedule: {
+        indian_card: "2.0%",
+        international_card: "3.0%",
+        currency_conversion: "5.0% (3% Intl + 2% Conversion)",
+        international_amex: "3.5%",
+        usd_presentment: "4.3%",
+        dispute_fee: "₹1,000",
+      },
+      itemized: [
+        {
+          type: "Indian-issued card payments",
+          rate: "2.0%",
+          gross: Math.round(indianGross * 100) / 100,
+          fee: indianFeePaise / 100,
+        },
+        ...(intlGross > 0 ? [{
+          type: "International-issued card payments",
+          rate: "3.0%",
+          gross: Math.round(intlGross * 100) / 100,
+          fee: intlFeePaise / 100,
+        }] : []),
+        ...(conversionGross > 0 ? [{
+          type: "International card with currency conversion",
+          rate: "5.0%",
+          gross: Math.round(conversionGross * 100) / 100,
+          fee: convFeePaise / 100,
+        }] : []),
+      ],
+      total_gateway_fees: totalGatewayPaise / 100,
+      platform_commission_rate: "1.0%",
+      platform_commission_amount: platformCommissionPaise / 100,
+      gross_amount: grossPaise / 100,
+      net_payout_amount: netPayoutPaise / 100,
+    },
+  };
+}
+
+function generateInvoiceNumber(campaignId) {
+  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const prefix = (campaignId || "").slice(0, 4).toUpperCase();
+  return `INV-${dateStr}-${prefix || "ARSH"}-${rand}`;
+}
+
 // POST /api/creator/campaigns/:id/request-payout
 // Creator requests withdrawal of accumulated funds for an eligible campaign.
 app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
@@ -2408,7 +2505,7 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
     // Check if an existing payout is already in flight or paid
     const { data: existingPayout } = await supabaseAdmin
       .from("campaign_payouts")
-      .select("id, status, net_payout_amount, requested_at")
+      .select("id, status, net_payout_amount, requested_at, invoice_number")
       .eq("campaign_id", campaign.id)
       .in("status", ["pending", "approved", "in_transit", "paid"])
       .maybeSingle();
@@ -2435,24 +2532,28 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
       });
     }
 
-    // Calculate 1% platform commission on accumulated gross
-    const grossPaise = Math.round(grossAmount * 100);
-    const commissionPaise = Math.round(grossPaise * 0.01);
-    const netPaise = grossPaise - commissionPaise;
+    // Fetch transactions to compute Option B Stripe fees
+    const { data: txns } = await supabaseAdmin
+      .from("payment_transactions")
+      .select("amount, currency, donor_country, status")
+      .eq("campaign_id", campaign.id)
+      .in("status", ["captured", "success"]);
 
-    const platformCommissionAmount = commissionPaise / 100;
-    const netPayoutAmount = netPaise / 100;
+    const fees = calculateCampaignFees(grossAmount, txns || []);
+    const invoiceNumber = generateInvoiceNumber(campaign.id);
 
     const { data: payout, error: insertErr } = await supabaseAdmin
       .from("campaign_payouts")
       .insert({
         campaign_id: campaign.id,
         creator_id: user.id,
-        gross_amount: grossAmount,
-        platform_commission_rate: 1.00,
-        platform_commission_amount: platformCommissionAmount,
-        gateway_processing_fees: 0.00,
-        net_payout_amount: netPayoutAmount,
+        gross_amount: fees.grossAmount,
+        platform_commission_rate: fees.platformCommissionRate,
+        platform_commission_amount: fees.platformCommissionAmount,
+        gateway_processing_fees: fees.gatewayProcessingFees,
+        net_payout_amount: fees.netPayoutAmount,
+        invoice_number: invoiceNumber,
+        fee_breakdown: fees.feeBreakdown,
         currency: "INR",
         payout_bank_name: bankDetails.bank_name,
         payout_account_holder: bankDetails.account_holder_name,
@@ -2468,11 +2569,12 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
 
     if (insertErr) throw insertErr;
 
-    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: ₹${grossAmount} | 1% Fee: ₹${platformCommissionAmount} | Net: ₹${netPayoutAmount}`);
+    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: ₹${fees.grossAmount} | Stripe Fees: ₹${fees.gatewayProcessingFees} | 1% Arishu Fee: ₹${fees.platformCommissionAmount} | Net: ₹${fees.netPayoutAmount} | Invoice: ${invoiceNumber}`);
 
     return res.status(200).json({
       success: true,
       payout,
+      invoiceNumber,
       message: "Withdrawal request submitted for review. Admin will disburse funds to your verified bank account.",
     });
 
@@ -2512,21 +2614,115 @@ app.get("/api/creator/campaigns/:id/payout-status", async (req, res) => {
       .maybeSingle();
 
     const gross = Number(campaign.raised_amount) || 0;
-    const grossPaise = Math.round(gross * 100);
-    const commissionPaise = Math.round(grossPaise * 0.01);
-    const netPaise = grossPaise - commissionPaise;
+
+    const { data: txns } = await supabaseAdmin
+      .from("payment_transactions")
+      .select("amount, currency, donor_country, status")
+      .eq("campaign_id", campaign.id)
+      .in("status", ["captured", "success"]);
+
+    const fees = calculateCampaignFees(gross, txns || []);
 
     return res.status(200).json({
       campaignId,
-      grossAmount: gross,
-      platformCommissionRate: 1.0,
-      estimatedCommission: commissionPaise / 100,
-      estimatedNetPayout: netPaise / 100,
+      grossAmount: fees.grossAmount,
+      platformCommissionRate: fees.platformCommissionRate,
+      estimatedGatewayFees: fees.gatewayProcessingFees,
+      estimatedCommission: fees.platformCommissionAmount,
+      estimatedNetPayout: fees.netPayoutAmount,
+      feeBreakdown: fees.feeBreakdown,
       payout: payout || null,
     });
   } catch (err) {
     console.error("Error getting payout status:", err);
     return res.status(500).json({ error: "Could not retrieve payout status." });
+  }
+});
+
+// GET /api/payouts/:id/invoice
+// Fetches full settlement invoice data for creators and admins.
+app.get("/api/payouts/:id/invoice", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Authentication required." });
+  }
+
+  const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
+  if (userErr || !user) {
+    return res.status(401).json({ error: "Invalid token." });
+  }
+
+  try {
+    const { data: payout, error: pErr } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+      .eq("id", req.params.id)
+      .maybeSingle();
+
+    if (pErr) throw pErr;
+    if (!payout) return res.status(404).json({ error: "Payout invoice not found." });
+
+    // Check if user is the creator or an admin
+    const isCreator = payout.creator_id === user.id;
+    let isAdmin = false;
+    if (!isCreator) {
+      const { data: adminRow } = await supabaseAdmin
+        .from("admin_users")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      isAdmin = !!adminRow;
+    }
+
+    if (!isCreator && !isAdmin) {
+      return res.status(403).json({ error: "Unauthorized to view this invoice." });
+    }
+
+    return res.status(200).json({
+      success: true,
+      invoice: {
+        id: payout.id,
+        invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
+        status: payout.status,
+        issuedAt: payout.requested_at,
+        reviewedAt: payout.reviewed_at,
+        paidAt: payout.paid_at,
+        bankTransferReference: payout.bank_transfer_reference,
+        adminNotes: payout.admin_notes,
+        campaign: {
+          id: payout.campaigns?.id || payout.campaign_id,
+          title: payout.campaigns?.title || "Campaign",
+          backersCount: payout.campaigns?.backers_count || 0,
+        },
+        creator: {
+          fullName: payout.profiles?.full_name || "Creator",
+          email: payout.profiles?.email || "",
+        },
+        bank: {
+          bankName: payout.payout_bank_name,
+          accountHolder: payout.payout_account_holder,
+          accountNumberMasked: payout.payout_account_number
+            ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
+            : "••••",
+          ifscCode: payout.payout_ifsc_code,
+          sortCode: payout.payout_sort_code,
+          countryCode: payout.payout_country_code,
+        },
+        financials: {
+          currency: payout.currency || "INR",
+          grossAmount: Number(payout.gross_amount),
+          gatewayProcessingFees: Number(payout.gateway_processing_fees),
+          platformCommissionRate: Number(payout.platform_commission_rate),
+          platformCommissionAmount: Number(payout.platform_commission_amount),
+          netPayoutAmount: Number(payout.net_payout_amount),
+          feeBreakdown: payout.fee_breakdown || null,
+        },
+      },
+    });
+
+  } catch (err) {
+    console.error("Error fetching invoice:", err);
+    return res.status(500).json({ error: "Could not fetch settlement invoice." });
   }
 });
 
@@ -2555,14 +2751,37 @@ app.post("/api/admin/payouts/:id/approve", async (req, res) => {
   if (!admin) return;
 
   try {
+    const { gatewayProcessingFees, adminNotes } = req.body || {};
+    
+    // If admin explicitly customized the gateway fee from Stripe dashboard:
+    let updateFields = {
+      status: "approved",
+      reviewed_by: admin.id,
+      reviewed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      admin_notes: adminNotes ? String(adminNotes).trim() : null,
+    };
+
+    if (gatewayProcessingFees !== undefined && !isNaN(Number(gatewayProcessingFees))) {
+      const { data: existing } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("gross_amount, platform_commission_amount")
+        .eq("id", req.params.id)
+        .single();
+      
+      if (existing) {
+        const gross = Number(existing.gross_amount);
+        const comm = Number(existing.platform_commission_amount);
+        const gFee = Number(gatewayProcessingFees);
+        const net = Math.max(0, gross - gFee - comm);
+        updateFields.gateway_processing_fees = gFee;
+        updateFields.net_payout_amount = net;
+      }
+    }
+
     const { data: payout, error } = await supabaseAdmin
       .from("campaign_payouts")
-      .update({
-        status: "approved",
-        reviewed_by: admin.id,
-        reviewed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
+      .update(updateFields)
       .eq("id", req.params.id)
       .select()
       .single();

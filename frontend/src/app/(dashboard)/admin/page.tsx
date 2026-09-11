@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
+import PayoutInvoiceModal, { InvoiceData } from "@/components/PayoutInvoiceModal";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -58,8 +59,11 @@ type PayoutRequest = {
   gross_amount: number;
   platform_commission_rate: number;
   platform_commission_amount: number;
+  gateway_processing_fees: number;
   net_payout_amount: number;
   currency: string;
+  invoice_number?: string | null;
+  fee_breakdown?: any;
   payout_bank_name: string;
   payout_account_holder: string;
   payout_account_number: string;
@@ -96,6 +100,7 @@ export default function AdminDashboardPage() {
   // ── Payouts Management ──
   const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceData | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -204,6 +209,25 @@ export default function AdminDashboardPage() {
       setError(errorMessage(err, "Failed to reject payout."));
     } finally {
       setActionInProgress(null);
+    }
+  };
+
+  const handleViewInvoice = async (payoutId: string) => {
+    try {
+      setError("");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch(`${BACKEND_URL}/api/payouts/${payoutId}/invoice`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (data.success && data.invoice) {
+        setSelectedInvoice(data.invoice);
+      } else {
+        setError(data.error || "Could not load settlement invoice.");
+      }
+    } catch (err) {
+      setError(errorMessage(err, "Failed to load settlement invoice."));
     }
   };
 
@@ -615,7 +639,7 @@ export default function AdminDashboardPage() {
             <table className="w-full text-left border-collapse min-w-[840px]">
               <thead>
                 <tr className="bg-surface/50 border-b border-white/10 text-xs">
-                  {["Campaign", "Creator", "Gross Raised", "1% Commission", "Net Payable", "Bank Destination", "Status", "Actions"].map((h) => (
+                  {["Campaign", "Creator", "Gross Raised", "Stripe Fees", "1% Commission", "Net Payable", "Bank Destination", "Status", "Actions"].map((h) => (
                     <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -647,6 +671,13 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="p-4 font-bold text-white whitespace-nowrap">
                         {formatMoney(p.gross_amount)}
+                      </td>
+                      <td className="p-4 text-xs whitespace-nowrap">
+                        {p.gateway_processing_fees > 0 ? (
+                          <span className="text-error font-medium">− {formatMoney(p.gateway_processing_fees)}</span>
+                        ) : (
+                          <span className="text-on-surface-variant/40">—</span>
+                        )}
                       </td>
                       <td className="p-4 text-error font-medium whitespace-nowrap">
                         − {formatMoney(p.platform_commission_amount)}
@@ -680,19 +711,27 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="p-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleViewInvoice(p.id)}
+                            className="px-2.5 py-1 bg-white/5 border border-white/10 text-white hover:text-primary hover:border-primary/40 text-xs rounded transition-all flex items-center gap-1 cursor-pointer"
+                            title="View Settlement Statement & Invoice"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">receipt_long</span>
+                            Invoice
+                          </button>
                           {isPending && (
                             <>
                               <button
                                 onClick={() => handleApprovePayout(p.id)}
                                 disabled={actionInProgress === p.id}
-                                className="px-2.5 py-1 bg-primary text-[#0F1115] font-bold text-xs rounded hover:brightness-110 transition-all disabled:opacity-50"
+                                className="px-2.5 py-1 bg-primary text-[#0F1115] font-bold text-xs rounded hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
                               >
                                 Approve
                               </button>
                               <button
                                 onClick={() => handleRejectPayout(p.id)}
                                 disabled={actionInProgress === p.id}
-                                className="px-2 py-1 border border-error/30 text-error hover:bg-error/10 text-xs rounded transition-all disabled:opacity-50"
+                                className="px-2 py-1 border border-error/30 text-error hover:bg-error/10 text-xs rounded transition-all disabled:opacity-50 cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -702,7 +741,7 @@ export default function AdminDashboardPage() {
                             <button
                               onClick={() => handleMarkPaid(p.id)}
                               disabled={actionInProgress === p.id}
-                              className="px-2.5 py-1 bg-green-500/20 border border-green-500/40 text-green-400 hover:bg-green-500/30 font-bold text-xs rounded transition-all disabled:opacity-50"
+                              className="px-2.5 py-1 bg-green-500/20 border border-green-500/40 text-green-400 hover:bg-green-500/30 font-bold text-xs rounded transition-all disabled:opacity-50 cursor-pointer"
                             >
                               Mark Paid
                             </button>
@@ -785,6 +824,13 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Payout Settlement & Tax Invoice Modal */}
+      <PayoutInvoiceModal
+        invoice={selectedInvoice}
+        isOpen={!!selectedInvoice}
+        onClose={() => setSelectedInvoice(null)}
+      />
     </>
   );
 }
