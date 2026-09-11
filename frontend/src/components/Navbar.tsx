@@ -70,34 +70,34 @@ export default function Navbar() {
     { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
     { name: "Membership", href: "/membership" },
-    { name: "Creator Hub", href: "/creator" },
+    { name: "Creator Portal", href: "/creator" },
   ];
 
   return (
-    <nav className="bg-surface/80 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
+    <nav className="bg-surface/85 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
       <div className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 w-full max-w-container-max mx-auto">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="font-headline-sm text-lg md:text-xl font-black text-white tracking-wider uppercase group-hover:text-gold-accent transition-colors">
+          <span className="font-headline-sm text-lg md:text-xl font-black text-white tracking-wider uppercase group-hover:text-primary transition-colors">
             Arishu <span className="text-primary">Films</span>
           </span>
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-label-caps font-bold tracking-widest uppercase bg-primary/15 text-primary border border-primary/30">
-            Creators Hub
+          <span className="hidden xl:inline-block px-2 py-0.5 rounded text-[9px] font-label-caps font-bold tracking-widest uppercase bg-white/[0.04] text-white/50 border border-white/10">
+            Studio
           </span>
         </Link>
 
         {/* Navigation Links (Desktop/Tablet) */}
         <div className="hidden md:flex items-center space-x-3 lg:space-x-5 xl:space-x-7">
           {navLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
               <Link
                 key={link.name + link.href}
                 href={link.href}
-                className={`transition-all duration-200 font-body-md text-sm xl:text-base ${
+                className={`relative py-1 transition-all duration-200 font-body-md text-sm xl:text-[15px] tracking-wide ${
                   isActive
-                    ? "text-primary font-bold border-b-2 border-primary pb-1"
-                    : "text-on-surface-variant hover:text-primary"
+                    ? "text-primary font-bold after:content-[''] after:absolute after:-bottom-1 after:left-0 after:w-full after:h-[2px] after:bg-primary after:rounded-full after:shadow-[0_0_10px_rgba(242,202,80,0.85)]"
+                    : "text-white/70 hover:text-primary"
                 }`}
               >
                 {link.name}
@@ -156,19 +156,25 @@ export default function Navbar() {
  
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-surface border-b border-white/10 px-margin-mobile py-6 space-y-4 flex flex-col absolute top-20 left-0 w-full z-45">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              className={`text-body-lg font-body-lg ${
-                pathname === link.href ? "text-primary font-bold" : "text-on-surface-variant"
-              }`}
-            >
-              {link.name}
-            </Link>
-          ))}
+        <div className="md:hidden bg-surface border-b border-white/10 px-margin-mobile py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
+            return (
+              <Link
+                key={link.name}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between text-body-lg font-body-lg py-2.5 px-3 rounded-lg transition-colors ${
+                  isActive
+                    ? "text-primary font-bold bg-primary/10 border-l-2 border-primary"
+                    : "text-on-surface-variant hover:text-white"
+                }`}
+              >
+                <span>{link.name}</span>
+                {isActive && <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(242,202,80,0.8)]" />}
+              </Link>
+            );
+          })}
           <hr className="border-white/10 my-2" />
           {user ? (
             <div className="flex flex-col space-y-3">
