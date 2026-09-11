@@ -2765,17 +2765,33 @@ app.post("/api/admin/payouts/:id/approve", async (req, res) => {
     if (gatewayProcessingFees !== undefined && !isNaN(Number(gatewayProcessingFees))) {
       const { data: existing } = await supabaseAdmin
         .from("campaign_payouts")
-        .select("gross_amount, platform_commission_amount")
+        .select("gross_amount, platform_commission_amount, fee_breakdown")
         .eq("id", req.params.id)
         .single();
       
       if (existing) {
         const gross = Number(existing.gross_amount);
         const comm = Number(existing.platform_commission_amount);
-        const gFee = Number(gatewayProcessingFees);
-        const net = Math.max(0, gross - gFee - comm);
+        const gFee = Math.round(Number(gatewayProcessingFees) * 100) / 100;
+        const net = Math.max(0, Math.round((gross - gFee - comm) * 100) / 100);
         updateFields.gateway_processing_fees = gFee;
         updateFields.net_payout_amount = net;
+
+        const existingBreakdown = existing.fee_breakdown || {};
+        updateFields.fee_breakdown = {
+          ...existingBreakdown,
+          total_gateway_fees: gFee,
+          net_payout_amount: net,
+          admin_verified_gateway_fee: true,
+          itemized: [
+            {
+              type: "Verified Stripe Processing Costs (Balance Transaction)",
+              rate: "Reconciled",
+              gross: gross,
+              fee: gFee,
+            }
+          ]
+        };
       }
     }
 

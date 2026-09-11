@@ -141,15 +141,33 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
-  const handleApprovePayout = async (payoutId: string) => {
-    setActionInProgress(payoutId);
+  const handleApprovePayout = async (p: PayoutRequest) => {
+    const defaultFee = p.gateway_processing_fees || 0;
+    const promptText = `Approve Payout for "${p.campaigns?.title || "Campaign"}"?\n\n` +
+      `• Gross Raised: ₹${p.gross_amount.toLocaleString("en-IN")}\n` +
+      `• Calculated Stripe Fee: ₹${defaultFee.toLocaleString("en-IN")}\n` +
+      `• 1% Arishu Commission: ₹${p.platform_commission_amount.toLocaleString("en-IN")}\n` +
+      `• Net Payable: ₹${p.net_payout_amount.toLocaleString("en-IN")}\n\n` +
+      `Enter verified Stripe processing fee (click OK to keep ₹${defaultFee}):`;
+
+    const inputFee = window.prompt(promptText, String(defaultFee));
+    if (inputFee === null) return; // user cancelled
+
+    const parsedFee = parseFloat(inputFee.replace(/,/g, ""));
+    const finalFee = isNaN(parsedFee) || parsedFee < 0 ? defaultFee : parsedFee;
+
+    setActionInProgress(p.id);
     setError("");
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
-      const res = await fetch(`${BACKEND_URL}/api/admin/payouts/${payoutId}/approve`, {
+      const res = await fetch(`${BACKEND_URL}/api/admin/payouts/${p.id}/approve`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ gatewayProcessingFees: finalFee }),
       });
       if (!res.ok) throw new Error("Could not approve payout.");
       await load();
@@ -722,7 +740,7 @@ export default function AdminDashboardPage() {
                           {isPending && (
                             <>
                               <button
-                                onClick={() => handleApprovePayout(p.id)}
+                                onClick={() => handleApprovePayout(p)}
                                 disabled={actionInProgress === p.id}
                                 className="px-2.5 py-1 bg-primary text-[#0F1115] font-bold text-xs rounded hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
                               >
