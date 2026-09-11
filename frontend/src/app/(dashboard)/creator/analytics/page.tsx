@@ -193,6 +193,34 @@ export default function CreatorAnalyticsPage() {
         ))}
       </div>
 
+      {/* ── Accumulated Commission & Payout Summary ─────────────────────────── */}
+      <div className="bg-gradient-to-r from-primary/10 via-surface-container/60 to-surface-container/30 border border-primary/20 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-wider">
+            <span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+            <span>Campaign Payout & Commission Model</span>
+          </div>
+          <p className="text-sm text-on-surface-variant max-w-xl">
+            Arishu Films applies a flat 1% platform commission to your total accumulated campaign funds at the time of payout. Individual supporter contributions fund your campaign at 100% gross value.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-6 divide-x divide-white/10 bg-[#12141a]/80 px-5 py-3 rounded-lg border border-white/5 shrink-0">
+          <div>
+            <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Gross Raised</span>
+            <span className="text-base font-bold text-white">{formatDirect(totalFunds)}</span>
+          </div>
+          <div className="pl-6">
+            <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Platform Commission (1%)</span>
+            <span className="text-base font-bold text-error/80">− {formatDirect(Math.round(totalFunds * 0.01 * 100) / 100)}</span>
+          </div>
+          <div className="pl-6">
+            <span className="text-[10px] uppercase font-label-caps text-primary block">Estimated Net Payout</span>
+            <span className="text-base font-bold text-primary">{formatDirect(Math.round(totalFunds * 0.99 * 100) / 100)}</span>
+          </div>
+        </div>
+      </div>
+
       {/* ── Velocity Chart + Demographics ────────────────────────────────── */}
       <div className="grid grid-cols-12 gap-gutter">
 
@@ -362,11 +390,6 @@ export default function CreatorAnalyticsPage() {
                     </td>
                     <td className="p-4">
                       <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0, tx.currency || currency)}</span>
-                      {(tx.platform_fee ?? 0) > 0 && (
-                        <span className="block text-[10px] text-on-surface-variant/50">
-                          fee: {formatMoney(tx.platform_fee, 0, tx.currency || currency)}
-                        </span>
-                      )}
                     </td>
                     <td className="p-4 text-on-surface-variant text-xs">
                       {[tx.donor_state, tx.donor_country].filter(Boolean).join(", ") || "—"}

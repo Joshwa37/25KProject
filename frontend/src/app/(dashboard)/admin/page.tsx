@@ -51,6 +51,31 @@ type Overview = {
   }[];
 };
 
+type PayoutRequest = {
+  id: string;
+  campaign_id: string;
+  creator_id: string;
+  gross_amount: number;
+  platform_commission_rate: number;
+  platform_commission_amount: number;
+  net_payout_amount: number;
+  currency: string;
+  payout_bank_name: string;
+  payout_account_holder: string;
+  payout_account_number: string;
+  payout_sort_code: string | null;
+  payout_ifsc_code: string | null;
+  payout_country_code: string;
+  status: string;
+  requested_at: string;
+  reviewed_at: string | null;
+  paid_at: string | null;
+  bank_transfer_reference: string | null;
+  admin_notes: string | null;
+  campaigns?: { title: string; status: string; raised_amount: number };
+  profiles?: { full_name: string; email: string };
+};
+
 
 
 const statusTone = (status: string) => {
@@ -67,6 +92,10 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState("");
   const [userSearch, setUserSearch] = useState("");
   const [deciding, setDeciding] = useState<string | null>(null);
+
+  // ── Payouts Management ──
+  const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
+  const [actionInProgress, setActionInProgress] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -91,12 +120,92 @@ export default function AdminDashboardPage() {
       }
 
       setData(await res.json());
+
+      // Load payouts
+      const pRes = await fetch(`${BACKEND_URL}/api/admin/payouts`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (pRes.ok) {
+        const pBody = await pRes.json();
+        setPayouts(pBody.payouts || []);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? errorMessage(err) : "Could not load platform data.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleApprovePayout = async (payoutId: string) => {
+    setActionInProgress(payoutId);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch(`${BACKEND_URL}/api/admin/payouts/${payoutId}/approve`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!res.ok) throw new Error("Could not approve payout.");
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, "Failed to approve payout."));
+    } finally {
+      setActionInProgress(null);
+    }
+  };
+
+  const handleMarkPaid = async (payoutId: string) => {
+    const ref = window.prompt("Enter Bank Transfer Reference (UTR, BACS, or wire transaction reference):");
+    if (!ref || !ref.trim()) return;
+
+    setActionInProgress(payoutId);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch(`${BACKEND_URL}/api/admin/payouts/${payoutId}/mark-paid`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ bankTransferReference: ref.trim() }),
+      });
+      if (!res.ok) throw new Error("Could not mark payout as paid.");
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, "Failed to record payment disbursement."));
+    } finally {
+      setActionInProgress(null);
+    }
+  };
+
+  const handleRejectPayout = async (payoutId: string) => {
+    const reason = window.prompt("Enter reason for rejecting this payout request:");
+    if (!reason || !reason.trim()) return;
+
+    setActionInProgress(payoutId);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch(`${BACKEND_URL}/api/admin/payouts/${payoutId}/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ reason: reason.trim() }),
+      });
+      if (!res.ok) throw new Error("Could not reject payout.");
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, "Failed to reject payout."));
+    } finally {
+      setActionInProgress(null);
+    }
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -472,6 +581,143 @@ export default function AdminDashboardPage() {
                     <td className="p-4 text-on-surface-variant text-xs whitespace-nowrap">{formatDate(p.createdAt)}</td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* ── Creator Payout & Withdrawal Requests ────────────────────────────── */}
+      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+        <div className="p-6 border-b border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-surface-container/20 gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-xl">payments</span>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">Creator Payouts &amp; Withdrawals</h2>
+              {payouts.filter((p) => p.status === "pending").length > 0 && (
+                <span className="bg-primary/20 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                  {payouts.filter((p) => p.status === "pending").length} Pending
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-on-surface-variant/70 mt-1">
+              1% platform commission is deducted on accumulated gross raised. Review bank details and record disbursement references.
+            </p>
+          </div>
+        </div>
+
+        {payouts.length === 0 ? (
+          <p className="p-8 text-center text-sm text-on-surface-variant/60">
+            No withdrawal requests submitted yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[840px]">
+              <thead>
+                <tr className="bg-surface/50 border-b border-white/10 text-xs">
+                  {["Campaign", "Creator", "Gross Raised", "1% Commission", "Net Payable", "Bank Destination", "Status", "Actions"].map((h) => (
+                    <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 font-body-md text-sm text-on-surface">
+                {payouts.map((p) => {
+                  const isPending = p.status === "pending";
+                  const isApproved = p.status === "approved";
+                  const isPaid = p.status === "paid";
+                  const isRejected = p.status === "rejected";
+
+                  return (
+                    <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="p-4">
+                        <span className="font-semibold text-white block truncate max-w-[180px]">
+                          {p.campaigns?.title || p.campaign_id.slice(0, 8)}
+                        </span>
+                        <span className="text-[10px] text-on-surface-variant/60 font-mono">
+                          Requested: {formatDate(p.requested_at)}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <span className="text-white block font-medium">
+                          {p.profiles?.full_name || "Creator"}
+                        </span>
+                        <span className="text-[11px] text-on-surface-variant/60 block">
+                          {p.profiles?.email || "—"}
+                        </span>
+                      </td>
+                      <td className="p-4 font-bold text-white whitespace-nowrap">
+                        {formatMoney(p.gross_amount)}
+                      </td>
+                      <td className="p-4 text-error font-medium whitespace-nowrap">
+                        − {formatMoney(p.platform_commission_amount)}
+                      </td>
+                      <td className="p-4 font-bold text-primary whitespace-nowrap text-base">
+                        {formatMoney(p.net_payout_amount)}
+                      </td>
+                      <td className="p-4 text-xs">
+                        <span className="text-white font-medium block">{p.payout_bank_name}</span>
+                        <span className="text-on-surface-variant font-mono block">
+                          Acc: {p.payout_account_number}
+                        </span>
+                        <span className="text-[11px] text-on-surface-variant/60 block">
+                          {p.payout_sort_code ? `Sort: ${p.payout_sort_code}` : `IFSC: ${p.payout_ifsc_code || "—"}`} ({p.payout_country_code})
+                        </span>
+                      </td>
+                      <td className="p-4 whitespace-nowrap">
+                        <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
+                          isPaid ? "bg-green-500/20 text-green-400 border border-green-500/30" :
+                          isApproved ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
+                          isPending ? "bg-primary/20 text-primary border border-primary/30" :
+                          "bg-error/20 text-error border border-error/30"
+                        }`}>
+                          {p.status}
+                        </span>
+                        {p.bank_transfer_reference && (
+                          <span className="text-[10px] text-on-surface-variant/70 block mt-1 font-mono">
+                            Ref: {p.bank_transfer_reference}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          {isPending && (
+                            <>
+                              <button
+                                onClick={() => handleApprovePayout(p.id)}
+                                disabled={actionInProgress === p.id}
+                                className="px-2.5 py-1 bg-primary text-[#0F1115] font-bold text-xs rounded hover:brightness-110 transition-all disabled:opacity-50"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => handleRejectPayout(p.id)}
+                                disabled={actionInProgress === p.id}
+                                className="px-2 py-1 border border-error/30 text-error hover:bg-error/10 text-xs rounded transition-all disabled:opacity-50"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {(isApproved || isPending) && (
+                            <button
+                              onClick={() => handleMarkPaid(p.id)}
+                              disabled={actionInProgress === p.id}
+                              className="px-2.5 py-1 bg-green-500/20 border border-green-500/40 text-green-400 hover:bg-green-500/30 font-bold text-xs rounded transition-all disabled:opacity-50"
+                            >
+                              Mark Paid
+                            </button>
+                          )}
+                          {isPaid && (
+                            <span className="text-xs text-green-400 flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[15px]">check_circle</span>
+                              Disbursed
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

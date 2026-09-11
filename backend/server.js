@@ -1072,11 +1072,12 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       if (user) donorId = user.id;
     }
 
-    // ── Calculate financials in integer subunits, then convert once ──
-    // 1% platform fee. Doing this on integers avoids float drift on money.
-    const platformFeeSubunits = Math.round(amountInSubunits / 100);
-    const platformFee         = platformFeeSubunits / 100;
-    const amountToCreator     = (amountInSubunits - platformFeeSubunits) / 100;
+    // ── Accumulated commission model ──
+    // In the accumulated commission model, 100% of the contributor's payment
+    // funds the campaign gross total. The 1% platform commission is computed
+    // and deducted upon accumulated creator withdrawal, not per contribution.
+    const platformFee = 0;
+    const amountToCreator = numericAmount;
 
     // ── Generate receipt reference ──
     const receipt = `ARISHU-${campaignId.slice(0, 8).toUpperCase()}-${Date.now()}`;
@@ -2029,6 +2030,23 @@ const ADMIN_EMAILS = new Set(
     .filter(Boolean)
 );
 
+// Resolves the caller from Bearer JWT token.
+// Responds with 401 when unauthenticated and returns null.
+async function requireUser(req, res) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Authentication required." });
+    return null;
+  }
+  const token = authHeader.split(" ")[1];
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) {
+    res.status(401).json({ error: "Invalid or expired session. Please sign in again." });
+    return null;
+  }
+  return user;
+}
+
 // Resolves the caller and confirms they are an administrator.
 // Responds and returns null when they are not, so callers can simply bail out.
 async function requireAdmin(req, res) {
@@ -2350,6 +2368,277 @@ app.post("/api/admin/reconcile-payments", async (req, res) => {
   } catch (err) {
     console.error("Reconcile failed:", err);
     return res.status(500).json({ error: "Reconciliation failed." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CAMPAIGN PAYOUTS & ACCUMULATED COMMISSION
+//
+// The 1% platform commission is computed on the total accumulated gross raised
+// when the creator requests a withdrawal, rather than per individual donation.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// POST /api/creator/campaigns/:id/request-payout
+// Creator requests withdrawal of accumulated funds for an eligible campaign.
+app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, status, raised_amount, deadline")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "You can only request payouts for your own campaigns." });
+    }
+
+    const grossAmount = Number(campaign.raised_amount) || 0;
+    if (grossAmount <= 0) {
+      return res.status(400).json({ error: "This campaign has no raised funds to withdraw." });
+    }
+
+    // Check if an existing payout is already in flight or paid
+    const { data: existingPayout } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("id, status, net_payout_amount, requested_at")
+      .eq("campaign_id", campaign.id)
+      .in("status", ["pending", "approved", "in_transit", "paid"])
+      .maybeSingle();
+
+    if (existingPayout) {
+      return res.status(400).json({
+        error: `A payout for this campaign is already ${existingPayout.status}.`,
+        payout: existingPayout,
+      });
+    }
+
+    // Lookup creator bank details
+    const { data: bankDetails, error: bankErr } = await supabaseAdmin
+      .from("actor_payout_details")
+      .select("*")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (bankErr) throw bankErr;
+    if (!bankDetails || !bankDetails.account_number || !bankDetails.bank_name) {
+      return res.status(400).json({
+        error: "Please complete your bank payout details in settings before requesting a payout.",
+        missingBankDetails: true,
+      });
+    }
+
+    // Calculate 1% platform commission on accumulated gross
+    const grossPaise = Math.round(grossAmount * 100);
+    const commissionPaise = Math.round(grossPaise * 0.01);
+    const netPaise = grossPaise - commissionPaise;
+
+    const platformCommissionAmount = commissionPaise / 100;
+    const netPayoutAmount = netPaise / 100;
+
+    const { data: payout, error: insertErr } = await supabaseAdmin
+      .from("campaign_payouts")
+      .insert({
+        campaign_id: campaign.id,
+        creator_id: user.id,
+        gross_amount: grossAmount,
+        platform_commission_rate: 1.00,
+        platform_commission_amount: platformCommissionAmount,
+        gateway_processing_fees: 0.00,
+        net_payout_amount: netPayoutAmount,
+        currency: "INR",
+        payout_bank_name: bankDetails.bank_name,
+        payout_account_holder: bankDetails.account_holder_name,
+        payout_account_number: bankDetails.account_number,
+        payout_sort_code: bankDetails.sort_code || null,
+        payout_ifsc_code: bankDetails.ifsc_code || null,
+        payout_country_code: bankDetails.country_code || "IN",
+        status: "pending",
+        requested_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (insertErr) throw insertErr;
+
+    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: ₹${grossAmount} | 1% Fee: ₹${platformCommissionAmount} | Net: ₹${netPayoutAmount}`);
+
+    return res.status(200).json({
+      success: true,
+      payout,
+      message: "Withdrawal request submitted for review. Admin will disburse funds to your verified bank account.",
+    });
+
+  } catch (err) {
+    console.error("Error requesting payout:", err);
+    return res.status(500).json({ error: "Failed to submit payout request: " + err.message });
+  }
+});
+
+// GET /api/creator/campaigns/:id/payout-status
+// Returns the current payout status and accumulated breakdown for a campaign.
+app.get("/api/creator/campaigns/:id/payout-status", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, raised_amount, status")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "Unauthorized." });
+    }
+
+    const { data: payout } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .maybeSingle();
+
+    const gross = Number(campaign.raised_amount) || 0;
+    const grossPaise = Math.round(gross * 100);
+    const commissionPaise = Math.round(grossPaise * 0.01);
+    const netPaise = grossPaise - commissionPaise;
+
+    return res.status(200).json({
+      campaignId,
+      grossAmount: gross,
+      platformCommissionRate: 1.0,
+      estimatedCommission: commissionPaise / 100,
+      estimatedNetPayout: netPaise / 100,
+      payout: payout || null,
+    });
+  } catch (err) {
+    console.error("Error getting payout status:", err);
+    return res.status(500).json({ error: "Could not retrieve payout status." });
+  }
+});
+
+// GET /api/admin/payouts — Lists all withdrawal requests for admin review
+app.get("/api/admin/payouts", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  try {
+    const { data: payouts, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, status, raised_amount ), profiles:creator_id ( full_name, email )")
+      .order("requested_at", { ascending: false });
+
+    if (error) throw error;
+    return res.status(200).json({ payouts: payouts || [] });
+  } catch (err) {
+    console.error("Failed to load payouts for admin:", err);
+    return res.status(500).json({ error: "Could not load payouts." });
+  }
+});
+
+// POST /api/admin/payouts/:id/approve — Mark payout as approved
+app.post("/api/admin/payouts/:id/approve", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  try {
+    const { data: payout, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        status: "approved",
+        reviewed_by: admin.id,
+        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", req.params.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return res.status(200).json({ success: true, payout });
+  } catch (err) {
+    console.error("Approve payout error:", err);
+    return res.status(500).json({ error: "Could not approve payout." });
+  }
+});
+
+// POST /api/admin/payouts/:id/mark-paid — Record that bank transfer has been disbursed
+app.post("/api/admin/payouts/:id/mark-paid", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  const { bankTransferReference, adminNotes } = req.body || {};
+  if (!bankTransferReference || !String(bankTransferReference).trim()) {
+    return res.status(400).json({ error: "A bank transfer reference (e.g. UTR / transaction ID) is required." });
+  }
+
+  try {
+    const { data: payout, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        status: "paid",
+        paid_at: new Date().toISOString(),
+        bank_transfer_reference: String(bankTransferReference).trim(),
+        admin_notes: adminNotes ? String(adminNotes).trim() : null,
+        reviewed_by: admin.id,
+        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", req.params.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    console.log(`Payout marked PAID: ${payout.id} | Ref: ${bankTransferReference} | Net Amount: ${payout.net_payout_amount}`);
+    return res.status(200).json({ success: true, payout });
+  } catch (err) {
+    console.error("Mark paid error:", err);
+    return res.status(500).json({ error: "Could not mark payout as paid." });
+  }
+});
+
+// POST /api/admin/payouts/:id/reject — Reject a payout request with note
+app.post("/api/admin/payouts/:id/reject", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  const { reason } = req.body || {};
+  if (!reason || !String(reason).trim()) {
+    return res.status(400).json({ error: "A rejection reason is required." });
+  }
+
+  try {
+    const { data: payout, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        status: "rejected",
+        admin_notes: String(reason).trim(),
+        reviewed_by: admin.id,
+        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", req.params.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return res.status(200).json({ success: true, payout });
+  } catch (err) {
+    console.error("Reject payout error:", err);
+    return res.status(500).json({ error: "Could not reject payout." });
   }
 });
 

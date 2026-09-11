@@ -13,7 +13,6 @@ import { useCurrency } from "@/context/CurrencyContext";
 
 type Step = 1 | 2 | 3 | 4;
 
-const PLATFORM_FEE_PERCENT = 0.01; // 1%
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
 const STEPS = [
@@ -41,8 +40,6 @@ export default function CampaignFundPage() {
   // Step 2 — Amount
   const [donationInput, setDonationInput] = useState("");
   const donationAmount = parseFloat(donationInput) || 0;
-  const platformFee = Math.round(donationAmount * PLATFORM_FEE_PERCENT * 100) / 100;
-  const amountToCreator = Math.max(0, Math.round((donationAmount - platformFee) * 100) / 100);
 
   // Step 2 — Donor Info
   const [donorName, setDonorName] = useState("");
@@ -369,7 +366,7 @@ export default function CampaignFundPage() {
             {/* Trust bullets */}
             <div className="space-y-2 mb-6">
               {[
-                "1% platform fee — the rest goes directly to the creator",
+                "100% of your contribution directly supports this campaign",
                 "Secure donation — no hidden charges",
                 "Supports independent cinema & creative projects",
               ].map((item) => (
@@ -404,7 +401,7 @@ export default function CampaignFundPage() {
               Your Donation
             </h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Enter how much you&rsquo;d like to donate ({config.code}). We charge a 1% platform fee.
+              Enter how much you&rsquo;d like to donate ({config.code}). 100% of your contribution funds this campaign.
             </p>
 
             {/* Amount input */}
@@ -420,23 +417,16 @@ export default function CampaignFundPage() {
               />
             </div>
 
-            {/* Fee breakdown */}
+            {/* Contribution summary */}
             {donationAmount > 0 && (
               <div className="bg-surface-container/50 border border-white/5 rounded-xl p-4 mb-5 space-y-2 text-sm animate-fade-in">
                 <div className="flex justify-between text-on-surface-variant">
-                  <span>Your donation</span>
-                  <span className="font-medium text-on-surface">{formatDirect(donationAmount)}</span>
+                  <span>Contribution Amount</span>
+                  <span className="font-bold text-on-surface">{formatDirect(donationAmount)}</span>
                 </div>
-                <div className="flex justify-between text-on-surface-variant">
-                  <span className="flex items-center gap-1">
-                    Platform fee (1%)
-                    <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-on-surface-variant/60">Arishu</span>
-                  </span>
-                  <span className="text-error/80">− {formatDirect(platformFee)}</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t border-white/5 font-bold">
-                  <span className="text-on-surface">Goes to creator</span>
-                  <span className="text-primary">{formatDirect(amountToCreator)}</span>
+                <div className="pt-2 border-t border-white/5 flex items-center gap-2 text-xs text-primary font-medium">
+                  <span className="material-symbols-outlined text-[16px]">verified</span>
+                  <span>100% of your contribution directly backs this film campaign.</span>
                 </div>
               </div>
             )}
@@ -631,17 +621,9 @@ export default function CampaignFundPage() {
                 <span>Donor</span>
                 <span className="font-medium text-on-surface">{anonymous ? "Anonymous" : donorName}</span>
               </div>
-              <div className="flex justify-between text-on-surface-variant">
-                <span>Platform fee (1%)</span>
-                <span className="text-error/70">− {formatDirect(platformFee)}</span>
-              </div>
               <div className="flex justify-between font-bold border-t border-white/5 pt-2 mt-1">
-                <span>Goes to creator</span>
-                <span className="text-primary">{formatDirect(amountToCreator)}</span>
-              </div>
-              <div className="flex justify-between font-bold">
-                <span>You pay</span>
-                <span className="text-on-surface">{formatDirect(donationAmount)}</span>
+                <span>Total Contribution</span>
+                <span className="text-primary text-base">{formatDirect(donationAmount)}</span>
               </div>
             </div>
 
@@ -706,8 +688,7 @@ export default function CampaignFundPage() {
             <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Thank you!</h2>
             <p className="text-sm text-on-surface-variant max-w-xs mb-2">
               Your contribution of{" "}
-              <strong className="text-on-surface">{formatDirect(donationAmount)}</strong> is on its way.{" "}
-              <strong className="text-primary">{formatDirect(amountToCreator)}</strong> will go directly to the creator.
+              <strong className="text-on-surface">{formatDirect(donationAmount)}</strong> has been received and credited directly to the campaign fund.
             </p>
             {paymentId && (
               <p className="text-[10px] text-on-surface-variant/50 mb-5">
@@ -717,16 +698,12 @@ export default function CampaignFundPage() {
 
             <div className="bg-surface-container/50 border border-white/5 rounded-xl p-4 w-full max-w-xs mb-6 text-left text-sm space-y-2">
               <div className="flex justify-between">
-                <span className="text-on-surface-variant">Donated</span>
-                <span className="text-on-surface font-medium">{formatDirect(donationAmount)}</span>
+                <span className="text-on-surface-variant">Contribution</span>
+                <span className="text-on-surface font-bold">{formatDirect(donationAmount)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Platform fee (1%)</span>
-                <span className="text-on-surface/60">− {formatDirect(platformFee)}</span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-white/5 font-bold">
-                <span className="text-on-surface-variant">Goes to creator</span>
-                <span className="text-primary">{formatDirect(amountToCreator)}</span>
+              <div className="flex justify-between text-xs text-primary pt-1">
+                <span>Status</span>
+                <span className="font-semibold">Confirmed</span>
               </div>
               {donorCountry && (
                 <div className="flex justify-between pt-2 border-t border-white/5">

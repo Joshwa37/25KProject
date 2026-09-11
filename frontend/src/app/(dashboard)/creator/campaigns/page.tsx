@@ -13,6 +13,8 @@ import { LOCALE, formatMoney, CURRENCY_SYMBOL } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
 
 const PROJECT_TYPES = [
   "Short Film",
@@ -127,6 +129,10 @@ export default function CreatorCampaignsPage() {
   const [extendSaving, setExtendSaving] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [activatingId, setActivatingId] = useState<string | null>(null);
+
+  // ── Payout / Withdrawal Request ──
+  const [requestingPayoutCampaign, setRequestingPayoutCampaign] = useState<Campaign | null>(null);
+  const [payoutRequestLoading, setPayoutRequestLoading] = useState(false);
 
   // ── Payout Details Gate ─────────────────────────────────────────────────
   // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
@@ -475,7 +481,43 @@ export default function CreatorCampaignsPage() {
     } catch (err) {
       setError("Failed to extend: " + errorMessage(err));
     } finally {
+      setShowExtend(false);
       setExtendSaving(false);
+    }
+  };
+
+  const handleRequestPayout = async (campaign: Campaign) => {
+    setPayoutRequestLoading(true);
+    setError("");
+    setSuccess("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
+      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaign.id}/request-payout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.missingBankDetails) {
+          setRequestingPayoutCampaign(null);
+          setShowPayoutModal(true);
+          return;
+        }
+        throw new Error(data.error || "Failed to submit payout request.");
+      }
+      setSuccess("Payout request submitted successfully! Admin will verify and disburse the net funds to your bank.");
+      setRequestingPayoutCampaign(null);
+      if (user) fetchCampaigns(user.id);
+    } catch (err) {
+      setError(errorMessage(err, "Failed to submit payout request."));
+    } finally {
+      setPayoutRequestLoading(false);
     }
   };
 
@@ -841,6 +883,66 @@ export default function CreatorCampaignsPage() {
         document.body
       )}
 
+      {/* Request Payout Modal */}
+      {requestingPayoutCampaign && mounted && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-[#14171F] border border-primary/30 rounded-2xl w-full max-w-md p-6 shadow-2xl my-auto relative text-left animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary text-xl">account_balance_wallet</span>
+                <h2 className="font-headline-sm text-on-surface font-bold">Request Campaign Payout</h2>
+              </div>
+              <button onClick={() => setRequestingPayoutCampaign(null)} className="text-on-surface-variant hover:text-primary cursor-pointer">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-on-surface-variant mb-4">
+              Withdraw accumulated funding for <strong className="text-on-surface">{requestingPayoutCampaign.title}</strong>.
+            </p>
+
+            <div className="bg-surface-container/60 border border-white/5 rounded-xl p-4 mb-4 space-y-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-on-surface-variant">Gross Funds Raised:</span>
+                <span className="font-bold text-white">{formatMoney(requestingPayoutCampaign.raised_amount, 0, currency)}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-on-surface-variant flex items-center gap-1">
+                  Arishu Platform Commission
+                  <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">1%</span>
+                </span>
+                <span className="text-error font-bold">− {formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.01), 0, currency)}</span>
+              </div>
+              <div className="flex justify-between pt-2.5 border-t border-white/10 font-bold">
+                <span className="text-primary">Net Amount to Bank:</span>
+                <span className="text-primary text-base">{formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.99), 0, currency)}</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-on-surface-variant/70 mb-5 leading-relaxed">
+              The 1% platform commission is deducted on your accumulated total upon withdrawal. Our finance team will disburse funds directly to your verified bank account.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => handleRequestPayout(requestingPayoutCampaign)}
+                disabled={payoutRequestLoading}
+                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer text-xs uppercase tracking-wider"
+              >
+                {payoutRequestLoading ? "Submitting..." : "Confirm & Request Payout"}
+              </button>
+              <button
+                onClick={() => setRequestingPayoutCampaign(null)}
+                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all cursor-pointer text-xs"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
 
       {/* Campaign List */}
       {campaigns.length === 0 ? (
@@ -910,6 +1012,15 @@ export default function CreatorCampaignsPage() {
                 </div>
 
                 {/* Actions */}
+                {(c.raised_amount ?? 0) > 0 && (
+                  <button
+                    onClick={() => setRequestingPayoutCampaign(c)}
+                    className="w-full mb-2 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
+                    Request Payout ({formatMoney(Math.round((c.raised_amount || 0) * 0.99), 0, currency)})
+                  </button>
+                )}
                 {c.status !== "Funding Live" && c.status !== "Closed" && (
                   <button
                     onClick={() => handleGoLive(c)}
