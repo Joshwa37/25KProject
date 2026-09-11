@@ -181,7 +181,9 @@ export default function CampaignDetailPage() {
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
             <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{format(campaign.raised_amount)}</p>
-            <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
+            <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">
+              RAISED {currency !== "USD" ? "(EST.)" : "(USD)"}
+            </p>
           </div>
           <div className="text-center">
             <p className="font-display-lg text-2xl md:text-3xl text-on-surface font-bold">{progress}%</p>
@@ -209,8 +211,12 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{format(campaign.raised_amount)} raised</span>
-            <span>Goal: {format(campaign.goal_amount)}</span>
+            <span>
+              {format(campaign.raised_amount)} raised {currency !== "USD" && <span className="opacity-75">(Authoritative: ${Number(campaign.raised_amount || 0).toLocaleString()} USD)</span>}
+            </span>
+            <span>
+              Goal: {format(campaign.goal_amount)} {currency !== "USD" && <span className="opacity-75">(${Number(campaign.goal_amount || 0).toLocaleString()} USD)</span>}
+            </span>
           </div>
         </div>
       </div>

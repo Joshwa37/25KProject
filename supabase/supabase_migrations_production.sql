@@ -498,6 +498,42 @@ CREATE POLICY "Creators read own payouts"
 
 REVOKE INSERT, UPDATE, DELETE ON public.campaign_payouts FROM anon, authenticated;
 
+-- ── 8. STANDARD CAMPAIGN ACCOUNTING CURRENCY (USD) ──────────────────────────
+ALTER TABLE public.campaigns
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD';
+
+UPDATE public.campaigns
+   SET currency = 'USD'
+ WHERE currency IS NULL OR currency = '';
+
+ALTER TABLE public.payment_transactions
+  ADD COLUMN IF NOT EXISTS accounting_amount NUMERIC(12,2),
+  ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
+  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0;
+
+UPDATE public.payment_transactions
+   SET accounting_amount = amount,
+       accounting_currency = COALESCE(currency, 'USD'),
+       exchange_rate = 1.0
+ WHERE accounting_amount IS NULL;
+
+ALTER TABLE public.payments
+  ADD COLUMN IF NOT EXISTS accounting_amount NUMERIC(12,2),
+  ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
+  ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0;
+
+UPDATE public.payments
+   SET accounting_amount = amount,
+       accounting_currency = COALESCE(currency, 'USD'),
+       exchange_rate = 1.0
+ WHERE accounting_amount IS NULL;
+
+ALTER TABLE public.campaign_payouts
+  ADD COLUMN IF NOT EXISTS disbursement_currency TEXT DEFAULT 'INR';
+
+GRANT SELECT (currency) ON public.campaigns TO anon, authenticated;
+GRANT SELECT (accounting_amount, accounting_currency, exchange_rate) ON public.payments TO anon, authenticated;
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- CONSOLIDATED MIGRATION COMPLETE
 -- ═══════════════════════════════════════════════════════════════════════════

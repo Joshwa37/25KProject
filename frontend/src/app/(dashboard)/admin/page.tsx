@@ -62,6 +62,7 @@ type PayoutRequest = {
   gateway_processing_fees: number;
   net_payout_amount: number;
   currency: string;
+  disbursement_currency?: string | null;
   invoice_number?: string | null;
   fee_breakdown?: any;
   payout_bank_name: string;

@@ -6,23 +6,38 @@ import {
   CurrencyConfig,
   CURRENCIES,
   DEFAULT_CURRENCY,
+  BASE_ACCOUNTING_CURRENCY,
   MEMBERSHIP_TIERS,
   getYearlySavings,
   convertCurrency,
+  convertFromUsd,
   convertFromInr,
   formatInCurrency,
   formatInCurrencyExact,
+  formatCampaignGoal,
 } from "@/lib/money";
 
 interface CurrencyContextType {
+  /** Visitor's display currency preference (informational only) */
   currency: CurrencyCode;
   config: CurrencyConfig;
   setCurrency: (code: CurrencyCode) => void;
-  convert: (amountInInr: number) => number;
-  format: (amountInInr?: number | null, maxDigits?: number) => string;
-  formatExact: (amountInInr?: number | null) => string;
+  /** Platform standard accounting currency ('USD') */
+  accountingCurrency: CurrencyCode;
+  /** Converts a USD base amount to visitor's display currency */
+  convert: (amountInUsd: number) => number;
+  /** Formats a USD base amount into visitor's display currency */
+  format: (amountInUsd?: number | null, maxDigits?: number) => string;
+  formatExact: (amountInUsd?: number | null) => string;
+  /** Formats a number directly in the current currency without FX conversion */
   formatDirect: (amountInCurrentCurrency?: number | null, maxDigits?: number) => string;
   formatDirectExact: (amountInCurrentCurrency?: number | null) => string;
+  /** Formats an authoritative USD campaign amount with optional display estimate */
+  formatGoal: (usdAmount?: number | null) => {
+    authoritative: string;
+    displayEstimate: string | null;
+    combined: string;
+  };
   pricing: {
     monthly: { name: string; price: number };
     yearly: { name: string; price: number };
@@ -43,7 +58,7 @@ function detectUserCurrency(): CurrencyCode {
   try {
     const saved = localStorage.getItem("arishu_currency") as CurrencyCode;
     if (saved && CURRENCIES[saved]) return saved;
-  } catch (e) {
+  } catch {
     // Ignore localStorage access issues
   }
 
@@ -68,10 +83,7 @@ function detectUserCurrency(): CurrencyCode {
     }
 
     // UK detection
-    if (
-      timeZone.includes("London") ||
-      langStr.includes("en-gb")
-    ) {
+    if (timeZone.includes("London") || langStr.includes("en-gb")) {
       return "GBP";
     }
 
@@ -90,21 +102,19 @@ function detectUserCurrency(): CurrencyCode {
     if (timeZone.includes("America") || timeZone.includes("US") || langStr.includes("en-us")) {
       return "USD";
     }
-  } catch (e) {
+  } catch {
     // Fallback to default
   }
 
-  return "INR";
+  return DEFAULT_CURRENCY;
 }
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>(DEFAULT_CURRENCY);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const detected = detectUserCurrency();
     setCurrencyState(detected);
-    setMounted(true);
   }, []);
 
   const setCurrency = (code: CurrencyCode) => {
@@ -112,25 +122,24 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       setCurrencyState(code);
       try {
         localStorage.setItem("arishu_currency", code);
-      } catch (e) {}
+      } catch {}
     }
   };
 
-  const config = useMemo(() => CURRENCIES[currency] || CURRENCIES.INR, [currency]);
-
-  const pricing = useMemo(() => MEMBERSHIP_TIERS[currency] || MEMBERSHIP_TIERS.INR, [currency]);
-
+  const config = useMemo(() => CURRENCIES[currency] || CURRENCIES.USD, [currency]);
+  const pricing = useMemo(() => MEMBERSHIP_TIERS[currency] || MEMBERSHIP_TIERS.USD, [currency]);
   const savings = useMemo(() => getYearlySavings(currency), [currency]);
 
-  const convert = (amountInInr: number) => convertCurrency(amountInInr, "INR", currency);
+  // Convert standard USD base into visitor display currency
+  const convert = (amountInUsd: number) => convertCurrency(amountInUsd, "USD", currency);
 
-  const format = (amountInInr?: number | null, maxDigits?: number) => {
-    const converted = convertCurrency(amountInInr || 0, "INR", currency);
+  const format = (amountInUsd?: number | null, maxDigits?: number) => {
+    const converted = convertCurrency(amountInUsd || 0, "USD", currency);
     return formatInCurrency(converted, currency, maxDigits);
   };
 
-  const formatExact = (amountInInr?: number | null) => {
-    const converted = convertCurrency(amountInInr || 0, "INR", currency);
+  const formatExact = (amountInUsd?: number | null) => {
+    const converted = convertCurrency(amountInUsd || 0, "USD", currency);
     return formatInCurrencyExact(converted, currency);
   };
 
@@ -142,17 +151,23 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     return formatInCurrencyExact(amountInCurrentCurrency || 0, currency);
   };
 
+  const formatGoal = (usdAmount?: number | null) => {
+    return formatCampaignGoal(usdAmount, currency);
+  };
+
   return (
     <CurrencyContext.Provider
       value={{
         currency,
         config,
         setCurrency,
+        accountingCurrency: BASE_ACCOUNTING_CURRENCY,
         convert,
         format,
         formatExact,
         formatDirect,
         formatDirectExact,
+        formatGoal,
         pricing,
         savings,
       }}
@@ -165,18 +180,19 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 export function useCurrency() {
   const context = useContext(CurrencyContext);
   if (!context) {
-    // Provide safe SSR / fallback values if used outside provider
     return {
-      currency: "INR" as CurrencyCode,
-      config: CURRENCIES.INR,
+      currency: "USD" as CurrencyCode,
+      config: CURRENCIES.USD,
       setCurrency: () => {},
+      accountingCurrency: BASE_ACCOUNTING_CURRENCY,
       convert: (amt: number) => amt,
-      format: (amt?: number | null) => formatInCurrency(amt, "INR"),
-      formatExact: (amt?: number | null) => formatInCurrencyExact(amt, "INR"),
-      formatDirect: (amt?: number | null) => formatInCurrency(amt, "INR"),
-      formatDirectExact: (amt?: number | null) => formatInCurrencyExact(amt, "INR"),
-      pricing: MEMBERSHIP_TIERS.INR,
-      savings: getYearlySavings("INR"),
+      format: (amt?: number | null) => formatInCurrency(amt, "USD"),
+      formatExact: (amt?: number | null) => formatInCurrencyExact(amt, "USD"),
+      formatDirect: (amt?: number | null) => formatInCurrency(amt, "USD"),
+      formatDirectExact: (amt?: number | null) => formatInCurrencyExact(amt, "USD"),
+      formatGoal: (amt?: number | null) => formatCampaignGoal(amt, "USD"),
+      pricing: MEMBERSHIP_TIERS.USD,
+      savings: getYearlySavings("USD"),
     };
   }
   return context;

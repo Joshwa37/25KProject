@@ -147,22 +147,58 @@ if (twilioAccountSid && twilioAuthToken) {
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-// Multi-Currency configuration for global creators and supporters
-const SUPPORTED_CURRENCIES = new Set(["INR", "GBP", "USD", "EUR"]);
-const DEFAULT_CURRENCY = (process.env.PLATFORM_CURRENCY || "INR").toUpperCase();
-const PLATFORM_CURRENCY = SUPPORTED_CURRENCIES.has(DEFAULT_CURRENCY) ? DEFAULT_CURRENCY : "INR";
-const PLATFORM_LOCALE = process.env.PLATFORM_LOCALE || "en-IN";
+// ─────────────────────────────────────────────────────────────────────────────
+// STANDARD PLATFORM ACCOUNTING CURRENCY (OPTION 1: USD)
+// All campaigns, goals, raised balances, 1% commission, and creator accounting
+// are anchored to USD as the single authoritative source of truth.
+// ─────────────────────────────────────────────────────────────────────────────
+const PLATFORM_ACCOUNTING_CURRENCY = "USD";
 
-const CURRENCY_LIMITS = {
-  INR: { min: 100, max: 1000000, locale: "en-IN" },
-  GBP: { min: 1, max: 10000, locale: "en-GB" },
-  USD: { min: 1, max: 15000, locale: "en-US" },
-  EUR: { min: 1, max: 12000, locale: "de-DE" },
+// Supported multi-currency presentment options for international supporters
+const SUPPORTED_CURRENCIES = new Set(["USD", "INR", "GBP", "EUR"]);
+const DEFAULT_CURRENCY = (process.env.PLATFORM_CURRENCY || "USD").toUpperCase();
+const PLATFORM_CURRENCY = SUPPORTED_CURRENCIES.has(DEFAULT_CURRENCY) ? DEFAULT_CURRENCY : "USD";
+const PLATFORM_LOCALE = process.env.PLATFORM_LOCALE || "en-US";
+
+// Authoritative reference conversion rates to USD accounting currency.
+// Locked at transaction creation time for deterministic accounting and auditing:
+//   1 USD = 1.00 USD
+//   1 USD = 83.50 INR  => 1 INR = ~0.011976 USD
+//   1 GBP = 1.30 USD   => 1 GBP = 1.30 USD
+//   1 EUR = 1.087 USD  => 1 EUR = 1.087 USD
+const REFERENCE_FX_RATES_TO_USD = {
+  USD: 1.0,
+  INR: 1 / 83.50,
+  GBP: 1.30,
+  EUR: 1.087,
 };
 
-const formatMoney = (n, curr = PLATFORM_CURRENCY) => {
-  const c = SUPPORTED_CURRENCIES.has(curr?.toUpperCase()) ? curr.toUpperCase() : PLATFORM_CURRENCY;
-  const cfg = CURRENCY_LIMITS[c] || CURRENCY_LIMITS.INR;
+function calculateAccountingAmount(amount, currency) {
+  const code = (currency || "USD").toUpperCase();
+  const rateToUsd = REFERENCE_FX_RATES_TO_USD[code] || 1.0;
+  const num = Number(amount) || 0;
+  const accountingAmount = Math.round(num * rateToUsd * 100) / 100;
+
+  // Stored exchange rate: units of payment currency per 1 USD (or 1.0 if USD)
+  const exchangeRate = code === "INR" ? 83.50 : (code === "GBP" ? 1 / 1.30 : (code === "EUR" ? 1 / 1.087 : 1.0));
+
+  return {
+    accountingAmount,
+    accountingCurrency: PLATFORM_ACCOUNTING_CURRENCY,
+    exchangeRate: Math.round(exchangeRate * 1000000) / 1000000,
+  };
+}
+
+const CURRENCY_LIMITS = {
+  USD: { min: 1, max: 25000, locale: "en-US" },
+  INR: { min: 100, max: 2000000, locale: "en-IN" },
+  GBP: { min: 1, max: 20000, locale: "en-GB" },
+  EUR: { min: 1, max: 22000, locale: "de-DE" },
+};
+
+const formatMoney = (n, curr = PLATFORM_ACCOUNTING_CURRENCY) => {
+  const c = SUPPORTED_CURRENCIES.has(curr?.toUpperCase()) ? curr.toUpperCase() : PLATFORM_ACCOUNTING_CURRENCY;
+  const cfg = CURRENCY_LIMITS[c] || CURRENCY_LIMITS.USD;
   return new Intl.NumberFormat(cfg.locale, {
     style: "currency",
     currency: c,
@@ -1082,29 +1118,37 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
     // ── Generate receipt reference ──
     const receipt = `ARISHU-${campaignId.slice(0, 8).toUpperCase()}-${Date.now()}`;
 
+    // ── Authoritative Backend USD Accounting Calculation ──
+    // The backend is the sole authority for computing the campaign USD credit.
+    // Untrusted frontend claims are ignored.
+    const { accountingAmount, accountingCurrency, exchangeRate } = calculateAccountingAmount(numericAmount, currency);
+
     // ── Insert pending transaction as source of truth ──
     const { data: txn, error: insertErr } = await supabaseAdmin
       .from("payment_transactions")
       .insert({
-        campaign_id:      campaignId,
-        creator_id:       campaign.creator_id,
-        donor_id:         donorId,
-        donor_name:       anonymous ? "Anonymous" : donorName.trim(),
-        donor_email:      donorEmail?.trim() || null,
-        donor_country:    donorCountry?.trim() || null,
-        donor_state:      donorState?.trim() || null,
-        donor_city:       donorCity?.trim() || null,
+        campaign_id:         campaignId,
+        creator_id:          campaign.creator_id,
+        donor_id:            donorId,
+        donor_name:          anonymous ? "Anonymous" : donorName.trim(),
+        donor_email:         donorEmail?.trim() || null,
+        donor_country:       donorCountry?.trim() || null,
+        donor_state:         donorState?.trim() || null,
+        donor_city:          donorCity?.trim() || null,
         anonymous,
-        supporter_message: supporterMessage?.trim() || null,
-        amount:           numericAmount,
-        platform_fee:     platformFee,
-        amount_to_creator: amountToCreator,
-        currency:         currency.toUpperCase(),
-        payment_gateway:  "stripe",
+        supporter_message:   supporterMessage?.trim() || null,
+        amount:              numericAmount,
+        platform_fee:        platformFee,
+        amount_to_creator:   amountToCreator,
+        currency:            currency.toUpperCase(),
+        accounting_amount:   accountingAmount,
+        accounting_currency: accountingCurrency,
+        exchange_rate:       exchangeRate,
+        payment_gateway:     "stripe",
         receipt,
-        status:           "pending",
+        status:              "pending",
         verification_status: "unverified",
-        webhook_verified: false,
+        webhook_verified:    false,
       })
       .select("id")
       .single();
@@ -1150,6 +1194,9 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
         supporterMessage: supporterMessage || "",
         amount: String(numericAmount),
         currency: currency.toUpperCase(),
+        accountingAmount: String(accountingAmount),
+        accountingCurrency,
+        exchangeRate: String(exchangeRate),
         receipt,
       },
       success_url: `${origin}/campaigns/${campaignId}/fund?session_id={CHECKOUT_SESSION_ID}&status=success`,
@@ -1162,14 +1209,19 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       .update({ gateway_order_id: session.id })
       .eq("id", txn.id);
 
-    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | ${formatMoney(numericAmount, currency)}`);
+    console.log(`Stripe session created: ${session.id} | txn: ${txn.id} | charged: ${formatMoney(numericAmount, currency)} | USD accounting: $${accountingAmount}`);
 
     return res.status(200).json({
-      success:       true,
-      sessionId:     session.id,
-      url:           session.url,
+      success:            true,
+      sessionId:          session.id,
+      url:                session.url,
       receipt,
-      transactionId: txn.id,
+      transactionId:      txn.id,
+      amount:             numericAmount,
+      currency:           currency.toUpperCase(),
+      accountingAmount,
+      accountingCurrency,
+      exchangeRate,
       amountToCreator,
       platformFee,
     });
@@ -1365,25 +1417,32 @@ async function applyCampaignFunding(campaignId, amountDelta, backerDelta) {
 // Mirror a claimed transaction into the payments ledger and move the campaign
 // total. Only called after claimTransaction() has succeeded.
 async function recordCreditedPayment(txn, paymentIntentId, sessionId) {
+  const accountingAmount = Number(txn.accounting_amount != null ? txn.accounting_amount : txn.amount) || 0;
+  const accountingCurrency = txn.accounting_currency || PLATFORM_ACCOUNTING_CURRENCY;
+  const exchangeRate = Number(txn.exchange_rate) || 1.0;
+
   const { error } = await supabaseAdmin.from("payments").insert({
-    campaign_id:        txn.campaign_id,
-    creator_id:         txn.creator_id,
-    donor_id:           txn.donor_id,
-    donor_name:         txn.donor_name,
-    donor_email:        txn.donor_email,
-    donor_country:      txn.donor_country,
-    donor_state:        txn.donor_state,
-    donor_city:         txn.donor_city,
-    amount:             txn.amount,
-    platform_fee:       txn.platform_fee,
-    amount_to_creator:  txn.amount_to_creator,
-    currency:           txn.currency,
-    payment_gateway:    "stripe",
-    gateway_payment_id: paymentIntentId,
-    gateway_order_id:   sessionId,
-    status:             "success",
-    anonymous:          txn.anonymous,
-    supporter_message:  txn.supporter_message,
+    campaign_id:         txn.campaign_id,
+    creator_id:          txn.creator_id,
+    donor_id:            txn.donor_id,
+    donor_name:          txn.donor_name,
+    donor_email:         txn.donor_email,
+    donor_country:       txn.donor_country,
+    donor_state:         txn.donor_state,
+    donor_city:          txn.donor_city,
+    amount:              txn.amount,
+    platform_fee:        txn.platform_fee,
+    amount_to_creator:   txn.amount_to_creator,
+    currency:            txn.currency,
+    accounting_amount:   accountingAmount,
+    accounting_currency: accountingCurrency,
+    exchange_rate:       exchangeRate,
+    payment_gateway:     "stripe",
+    gateway_payment_id:  paymentIntentId,
+    gateway_order_id:    sessionId,
+    status:              "success",
+    anonymous:           txn.anonymous,
+    supporter_message:   txn.supporter_message,
   });
 
   // A unique index on payments.gateway_order_id turns a duplicate into error
@@ -1397,7 +1456,10 @@ async function recordCreditedPayment(txn, paymentIntentId, sessionId) {
     throw new Error(`Could not write payments row: ${error.message}`);
   }
 
-  await applyCampaignFunding(txn.campaign_id, Number(txn.amount) || 0, 1);
+  // ── Authoritative USD Campaign Funding Credit ──
+  // Credits ONLY the USD accounting amount. Never mixes raw foreign currency units.
+  await applyCampaignFunding(txn.campaign_id, accountingAmount, 1);
+  console.log(`Campaign ${txn.campaign_id} credited +$${accountingAmount} USD (from charged ${txn.amount} ${txn.currency} @ rate ${exchangeRate}).`);
 }
 
 // Look up the transaction behind a Checkout Session and credit it exactly once.
@@ -1775,8 +1837,11 @@ async function handleChargeRefunded(charge) {
     .update({ status: "refunded", updated_at: new Date().toISOString() })
     .eq("gateway_payment_id", paymentIntentId);
 
-  await applyCampaignFunding(payment.campaign_id, -(Number(payment.amount) || 0), -1);
-  console.log(`Refund applied for payment ${payment.id} (${payment.amount}).`);
+  // Authoritative USD balance reversal:
+  // Reverses the EXACT recorded accounting_amount (in USD) without recalculating with new FX rates.
+  const reversalUsd = Number(payment.accounting_amount != null ? payment.accounting_amount : payment.amount) || 0;
+  await applyCampaignFunding(payment.campaign_id, -reversalUsd, -1);
+  console.log(`Refund applied for payment ${payment.id}: -$${reversalUsd} USD (original charged: ${payment.amount} ${payment.currency}).`);
 }
 
 
@@ -2385,92 +2450,89 @@ app.post("/api/admin/reconcile-payments", async (req, res) => {
 // when the creator requests a withdrawal, rather than per individual donation.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ── Option B Payout & Fee Calculation Helper ─────────────────────────────────
-// Under Option B, the creator receives:
-//   Net Payout = Gross Accumulated Funds - Stripe Processing Fees - 1% Platform Commission
-//
-// Stripe Processing Fee Schedule (India / International):
-//   - Indian-issued card: 2.0%
-//   - International-issued card: 3.0%
-//   - International card with currency conversion: additional 2.0% (total 5.0%)
-//   - International Amex: 3.5%
-//   - International card with USD/other presentment: 4.3%
-//   - Chargeback/dispute: ₹1,000 per dispute
+// ── Standard USD Payout & Fee Calculation Helper ─────────────────────────────
+// Under Option 1 Standard USD Accounting:
+//   - All amounts are computed in USD.
+//   - Arishu 1% platform commission is computed on the total accumulated USD gross.
+//   - Stripe processing fees are tracked and accounted in USD.
+//   - The creator's net payout amount is accounted in USD.
+//   - Bank disbursement currency is determined by creator bank residency (e.g. INR / GBP).
 function calculateCampaignFees(grossAmount, transactions = []) {
-  const grossPaise = Math.round(Number(grossAmount || 0) * 100);
+  const grossCents = Math.round(Number(grossAmount || 0) * 100);
+  const grossUsd = grossCents / 100;
 
-  let indianGross = 0;
+  let domesticGross = 0;
   let intlGross = 0;
   let conversionGross = 0;
 
   if (Array.isArray(transactions) && transactions.length > 0) {
     for (const txn of transactions) {
-      const amt = Number(txn.amount) || 0;
+      // Use USD accounting amount for every contribution
+      const amtUsd = Number(txn.accounting_amount != null ? txn.accounting_amount : txn.amount) || 0;
       const country = (txn.donor_country || "").toUpperCase().trim();
-      const curr = (txn.currency || "INR").toUpperCase().trim();
+      const curr = (txn.currency || "USD").toUpperCase().trim();
 
-      if (curr !== "INR") {
-        conversionGross += amt;
-      } else if (!country || country === "IN") {
-        indianGross += amt;
+      if (curr !== "USD") {
+        conversionGross += amtUsd;
+      } else if (!country || country === "US") {
+        domesticGross += amtUsd;
       } else {
-        intlGross += amt;
+        intlGross += amtUsd;
       }
     }
   } else {
-    indianGross = Number(grossAmount) || 0;
+    domesticGross = grossUsd;
   }
 
-  // Paise calculations
-  const indianFeePaise = Math.round(indianGross * 100 * 0.02);
-  const intlFeePaise = Math.round(intlGross * 100 * 0.03);
-  const convFeePaise = Math.round(conversionGross * 100 * 0.05);
+  // Stripe processing fee calculation in USD
+  const domesticFeeCents = Math.round(domesticGross * 100 * 0.02);
+  const intlFeeCents = Math.round(intlGross * 100 * 0.03);
+  const convFeeCents = Math.round(conversionGross * 100 * 0.05);
 
-  const totalGatewayPaise = indianFeePaise + intlFeePaise + convFeePaise;
-  const platformCommissionPaise = Math.round(grossPaise * 0.01);
-  const netPayoutPaise = Math.max(0, grossPaise - totalGatewayPaise - platformCommissionPaise);
+  const totalGatewayCents = domesticFeeCents + intlFeeCents + convFeeCents;
+  const platformCommissionCents = Math.round(grossCents * 0.01);
+  const netPayoutCents = Math.max(0, grossCents - totalGatewayCents - platformCommissionCents);
 
   return {
-    grossAmount: grossPaise / 100,
+    grossAmount: grossUsd,
+    accountingCurrency: PLATFORM_ACCOUNTING_CURRENCY,
     platformCommissionRate: 1.0,
-    platformCommissionAmount: platformCommissionPaise / 100,
-    gatewayProcessingFees: totalGatewayPaise / 100,
-    netPayoutAmount: netPayoutPaise / 100,
+    platformCommissionAmount: platformCommissionCents / 100,
+    gatewayProcessingFees: totalGatewayCents / 100,
+    netPayoutAmount: netPayoutCents / 100,
     feeBreakdown: {
-      model: "Option B (Gross - Stripe Processing Fees - 1% Arishu Commission)",
+      model: "Standard USD Accounting (Gross USD - Stripe Processing Fees - 1% Arishu Commission)",
       rate_schedule: {
-        indian_card: "2.0%",
+        domestic_card: "2.0%",
         international_card: "3.0%",
         currency_conversion: "5.0% (3% Intl + 2% Conversion)",
-        international_amex: "3.5%",
-        usd_presentment: "4.3%",
-        dispute_fee: "₹1,000",
       },
       itemized: [
         {
-          type: "Indian-issued card payments",
+          type: "Domestic US card payments",
           rate: "2.0%",
-          gross: Math.round(indianGross * 100) / 100,
-          fee: indianFeePaise / 100,
+          gross: Math.round(domesticGross * 100) / 100,
+          fee: domesticFeeCents / 100,
         },
         ...(intlGross > 0 ? [{
           type: "International-issued card payments",
           rate: "3.0%",
           gross: Math.round(intlGross * 100) / 100,
-          fee: intlFeePaise / 100,
+          fee: intlFeeCents / 100,
         }] : []),
         ...(conversionGross > 0 ? [{
-          type: "International card with currency conversion",
+          type: "Foreign currency payments (INR/GBP/EUR presentment)",
           rate: "5.0%",
           gross: Math.round(conversionGross * 100) / 100,
-          fee: convFeePaise / 100,
+          fee: convFeeCents / 100,
         }] : []),
       ],
-      total_gateway_fees: totalGatewayPaise / 100,
+      total_gateway_fees: totalGatewayCents / 100,
       platform_commission_rate: "1.0%",
-      platform_commission_amount: platformCommissionPaise / 100,
-      gross_amount: grossPaise / 100,
-      net_payout_amount: netPayoutPaise / 100,
+      platform_commission_amount: platformCommissionCents / 100,
+      gross_amount: grossUsd,
+      net_payout_amount: netPayoutCents / 100,
+      currency: "USD",
     },
   };
 }
@@ -2539,15 +2601,16 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
       });
     }
 
-    // Fetch transactions to compute Option B Stripe fees
+    // Fetch transactions to compute Option B Stripe fees in USD
     const { data: txns } = await supabaseAdmin
       .from("payment_transactions")
-      .select("amount, currency, donor_country, status")
+      .select("amount, currency, accounting_amount, accounting_currency, donor_country, status")
       .eq("campaign_id", campaign.id)
       .in("status", ["captured", "success"]);
 
     const fees = calculateCampaignFees(grossAmount, txns || []);
     const invoiceNumber = generateInvoiceNumber(campaign.id);
+    const disbursementCurrency = bankDetails.country_code === "GB" ? "GBP" : (bankDetails.country_code === "IN" ? "INR" : "USD");
 
     const { data: payout, error: insertErr } = await supabaseAdmin
       .from("campaign_payouts")
@@ -2561,7 +2624,8 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
         net_payout_amount: fees.netPayoutAmount,
         invoice_number: invoiceNumber,
         fee_breakdown: fees.feeBreakdown,
-        currency: "INR",
+        currency: PLATFORM_ACCOUNTING_CURRENCY, // USD accounting
+        disbursement_currency: disbursementCurrency,
         payout_bank_name: bankDetails.bank_name,
         payout_account_holder: bankDetails.account_holder_name,
         payout_account_number: bankDetails.account_number,
@@ -2576,7 +2640,7 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
 
     if (insertErr) throw insertErr;
 
-    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: ₹${fees.grossAmount} | Stripe Fees: ₹${fees.gatewayProcessingFees} | 1% Arishu Fee: ₹${fees.platformCommissionAmount} | Net: ₹${fees.netPayoutAmount} | Invoice: ${invoiceNumber}`);
+    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: $${fees.grossAmount} USD | Stripe Fees: $${fees.gatewayProcessingFees} | 1% Arishu Fee: $${fees.platformCommissionAmount} | Net: $${fees.netPayoutAmount} USD | Disbursing as: ${disbursementCurrency} | Invoice: ${invoiceNumber}`);
 
     return res.status(200).json({
       success: true,

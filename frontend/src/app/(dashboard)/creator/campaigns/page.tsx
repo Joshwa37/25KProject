@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft } from "@/lib/campaign";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
-import { LOCALE, formatMoney, CURRENCY_SYMBOL } from "@/lib/money";
+import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
 import PayoutInvoiceModal, { InvoiceData } from "@/components/PayoutInvoiceModal";
@@ -378,6 +378,7 @@ export default function CreatorCampaignsPage() {
         status: form.status || "Draft",
         location: fullLocation,
         goal_amount: safeGoal,
+        currency: "USD",
         days_left: safeDays,
         // deadline is what every countdown actually reads; days_left is the
         // legacy fallback. Both must be written on edit as well as on create,
@@ -707,13 +708,20 @@ export default function CreatorCampaignsPage() {
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Funding Goal ({config?.symbol || "₹"}) *</label>
+                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">
+                    Funding Goal (USD $) *
+                  </label>
                   <input
                     type="number" min="1" required value={form.goal_amount}
                     onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
-                    placeholder="e.g. 100000"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                    placeholder="e.g. 40000"
+                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all font-mono"
                   />
+                  {form.goal_amount && !isNaN(parseFloat(form.goal_amount)) && currency !== "USD" && (
+                    <p className="text-[11px] text-primary/80 font-label-caps">
+                      ≈ {formatMoney(parseFloat(form.goal_amount), 0, currency)} (approx. display estimate)
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Status</label>
@@ -936,39 +944,38 @@ export default function CreatorCampaignsPage() {
 
             <div className="bg-surface-container/60 border border-white/5 rounded-xl p-4 mb-3 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-on-surface-variant">Gross Funds Raised:</span>
-                <span className="font-bold text-white">{formatMoney(requestingPayoutCampaign.raised_amount, 0, currency)}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-on-surface-variant flex items-center gap-1">
-                  Stripe Payment Processing Fees
-                  <span className="text-[10px] bg-white/10 text-on-surface-variant px-1.5 py-0.5 rounded font-mono">~2–3%</span>
-                </span>
-                <span className="text-error font-bold">− {formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.02), 0, currency)}</span>
+                <span className="text-on-surface-variant">Gross Funds Raised (USD):</span>
+                <span className="font-bold text-white font-mono">${Number(requestingPayoutCampaign.raised_amount || 0).toLocaleString()} USD</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-on-surface-variant flex items-center gap-1">
                   Arishu Platform Commission
                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">1%</span>
                 </span>
-                <span className="text-error font-bold">− {formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.01), 0, currency)}</span>
+                <span className="text-error font-bold font-mono">− ${((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.01).toFixed(2)} USD</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-on-surface-variant flex items-center gap-1">
+                  Stripe Processing Fees
+                  <span className="text-[10px] bg-white/10 text-on-surface-variant px-1.5 py-0.5 rounded font-mono">Separate ledger</span>
+                </span>
+                <span className="text-on-surface-variant font-mono text-[11px]">Calculated upon disbursement</span>
               </div>
               <div className="flex justify-between pt-2.5 border-t border-white/10 font-bold">
-                <span className="text-primary">Estimated Net Payout:</span>
-                <span className="text-primary text-base">{formatMoney(Math.round((requestingPayoutCampaign.raised_amount || 0) * 0.97), 0, currency)}</span>
+                <span className="text-primary">Creator Gross Payable:</span>
+                <span className="text-primary text-base font-mono">${((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.99).toFixed(2)} USD</span>
               </div>
+              {currency !== "USD" && (
+                <div className="text-[11px] text-right text-on-surface-variant/70 pt-1 border-t border-white/5">
+                  Display estimate: <span className="text-on-surface font-medium">≈ {formatMoney(Math.round((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.99), 0, currency)}</span>
+                </div>
+              )}
             </div>
 
             <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 mb-4 text-[10px] text-on-surface-variant/70 space-y-1">
-              <div className="font-mono uppercase font-bold text-white/60">Stripe Fee Reference (Option B):</div>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono">
-                <div>• Indian Cards: 2%</div>
-                <div>• Intl Cards: 3%</div>
-                <div>• Currency Conversion: +2%</div>
-                <div>• Disputes: ₹1,000</div>
-              </div>
-              <p className="text-[9px] text-on-surface-variant/50 pt-1">
-                The 1% Arishu commission and gateway fees are calculated on accumulated funds upon payout.
+              <div className="font-mono uppercase font-bold text-white/60">Disbursement & Platform Fee Policy:</div>
+              <p className="text-[10px] text-on-surface-variant/70">
+                Campaign accounting is maintained in USD. Arishu platform fee (1%) is deducted from total accumulated funds upon payout request. Actual bank disbursement will settle to your local currency.
               </p>
             </div>
 
@@ -1028,8 +1035,15 @@ export default function CreatorCampaignsPage() {
 
                 {/* Goal */}
                 <div className="flex items-center justify-between text-xs mb-3">
-                  <span className="text-on-surface-variant">Goal</span>
-                  <span className="text-primary font-bold">{formatMoney(c.goal_amount, 0, currency)}</span>
+                  <span className="text-on-surface-variant">Goal (USD)</span>
+                  <div className="text-right">
+                    <span className="text-primary font-bold">{formatCampaignGoal(c.goal_amount, currency).authoritative}</span>
+                    {currency !== "USD" && (
+                      <span className="block text-[10px] text-on-surface-variant/70">
+                        {formatCampaignGoal(c.goal_amount, currency).displayEstimate}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Reviewer feedback — the creator needs to see why a campaign

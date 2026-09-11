@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getDaysLeft } from "@/lib/campaign";
-import { formatMoney, formatDate } from "@/lib/money";
+import { formatMoney, formatDate, convertCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 
 type Payment = {
@@ -13,6 +13,9 @@ type Payment = {
   amount: number;
   platform_fee: number | null;
   currency: string;
+  accounting_amount?: number | null;
+  accounting_currency?: string | null;
+  exchange_rate?: number | null;
   status: string;
   anonymous: boolean;
   supporter_message: string | null;
@@ -61,7 +64,7 @@ export default function UserDashboardPage() {
         // Only this user's own contributions. RLS scopes this to donor_id anyway.
         const { data: paymentRows, error: payErr } = await supabase
           .from("payments")
-          .select("id, campaign_id, amount, platform_fee, currency, status, anonymous, supporter_message, created_at")
+          .select("id, campaign_id, amount, platform_fee, currency, accounting_amount, accounting_currency, exchange_rate, status, anonymous, supporter_message, created_at")
           .eq("donor_id", session.user.id)
           .order("created_at", { ascending: false });
         if (payErr) throw payErr;
@@ -106,15 +109,16 @@ export default function UserDashboardPage() {
 
   const succeeded = payments.filter((p) => p.status === "success");
   const refunded = payments.filter((p) => p.status === "refunded");
-  const totalContributed = succeeded.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const getUsdAccounting = (p: Payment) => (p.accounting_amount !== null && p.accounting_amount !== undefined ? Number(p.accounting_amount) : convertCurrency(p.amount, p.currency || "USD", "USD"));
+  const totalContributedUsd = succeeded.reduce((a, p) => a + getUsdAccounting(p), 0);
   const supportedCampaignIds = [...new Set(succeeded.map((p) => p.campaign_id).filter(Boolean))] as string[];
-  const largest = succeeded.length ? Math.max(...succeeded.map((p) => Number(p.amount) || 0)) : 0;
+  const largestUsd = succeeded.length ? Math.max(...succeeded.map((p) => getUsdAccounting(p))) : 0;
 
   const kpis = [
-    { icon: "volunteer_activism", label: "Total Contributed", value: formatMoney(totalContributed, 0, currency), sub: `${succeeded.length} contribution${succeeded.length === 1 ? "" : "s"}` },
+    { icon: "volunteer_activism", label: "Total Contributed", value: formatMoney(totalContributedUsd, 0, currency, "USD"), sub: `${succeeded.length} contribution${succeeded.length === 1 ? "" : "s"}` },
     { icon: "movie", label: "Projects Supported", value: String(supportedCampaignIds.length), sub: "unique campaigns" },
-    { icon: "emoji_events", label: "Largest Contribution", value: largest > 0 ? formatMoney(largest, 0, currency) : "—", sub: "single contribution" },
-    { icon: "receipt_long", label: "Refunds", value: String(refunded.length), sub: refunded.length ? formatMoney(refunded.reduce((a, p) => a + (Number(p.amount) || 0), 0), 0, currency) : "none" },
+    { icon: "emoji_events", label: "Largest Contribution", value: largestUsd > 0 ? formatMoney(largestUsd, 0, currency, "USD") : "—", sub: "single contribution" },
+    { icon: "receipt_long", label: "Refunds", value: String(refunded.length), sub: refunded.length ? formatMoney(refunded.reduce((a, p) => a + getUsdAccounting(p), 0), 0, currency, "USD") : "none" },
   ];
 
   return (
@@ -195,15 +199,15 @@ export default function UserDashboardPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {supportedCampaignIds.map((cid) => {
                   const c = campaigns[cid];
-                  const myTotal = succeeded
+                  const myTotalUsd = succeeded
                     .filter((p) => p.campaign_id === cid)
-                    .reduce((a, p) => a + (Number(p.amount) || 0), 0);
+                    .reduce((a, p) => a + getUsdAccounting(p), 0);
 
                   if (!c) {
                     return (
                       <div key={cid} className="bg-[#1C1F26]/40 border border-white/5 rounded-xl p-6">
                         <p className="text-on-surface-variant text-sm mb-1">Campaign no longer available</p>
-                        <p className="text-primary font-bold">{formatMoney(myTotal, 0, currency)} contributed</p>
+                        <p className="text-primary font-bold">{formatMoney(myTotalUsd, 0, currency, "USD")} contributed</p>
                       </div>
                     );
                   }
@@ -251,7 +255,7 @@ export default function UserDashboardPage() {
 
                         <div className="mt-auto pt-3 border-t border-white/5 flex justify-between items-center">
                           <span className="text-[10px] font-label-caps uppercase tracking-widest text-on-surface-variant">You gave</span>
-                          <span className="text-primary font-bold">{formatMoney(myTotal, 0, currency)}</span>
+                          <span className="text-primary font-bold">{formatMoney(myTotalUsd, 0, currency, "USD")}</span>
                         </div>
                       </div>
                     </Link>
@@ -297,7 +301,16 @@ export default function UserDashboardPage() {
                           <span className="block text-[10px] text-on-surface-variant/50">given anonymously</span>
                         )}
                       </td>
-                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatMoney(Number(p.amount), 0, currency, p.currency || "INR")}</td>
+                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">
+                        <div>
+                          <span>{formatMoney(Number(p.amount), 0, p.currency || "USD", p.currency || "USD")}</span>
+                          {p.currency && p.currency.toUpperCase() !== "USD" && p.accounting_amount && (
+                            <span className="block text-[10px] text-on-surface-variant font-normal">
+                              (${Number(p.accounting_amount).toFixed(2)} USD acct)
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="p-4">
                         <span className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
                           p.status === "success" ? "bg-green-500/10 border-green-500/30 text-green-400"

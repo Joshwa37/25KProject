@@ -84,9 +84,11 @@ export default function PayoutInvoiceModal({
   };
 
   const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("en-IN", {
+    const curr = (financials.currency || "USD").toUpperCase();
+    const locale = curr === "INR" ? "en-IN" : curr === "GBP" ? "en-GB" : curr === "EUR" ? "de-DE" : "en-US";
+    return new Intl.NumberFormat(locale, {
       style: "currency",
-      currency: financials.currency || "INR",
+      currency: curr,
       maximumFractionDigits: 2,
     }).format(val);
   };

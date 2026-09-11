@@ -52,9 +52,14 @@ export default function CurrencySelector({ className = "", compact = false }: Cu
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-48 rounded-xl bg-[#13151b]/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-          <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant/60 border-b border-white/5 mb-1">
-            Choose Currency
+        <div className="absolute right-0 mt-2 w-56 rounded-xl bg-[#13151b]/98 backdrop-blur-xl border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+          <div className="px-2 py-1 border-b border-white/10 mb-1.5">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-primary block font-label-caps">
+              Display Currency
+            </span>
+            <span className="text-[9px] text-white/50 block leading-tight mt-0.5 font-body-md">
+              Estimates only. Campaigns are accounted in USD.
+            </span>
           </div>
           <div className="flex flex-col gap-0.5">
             {currenciesList.map((item) => {

@@ -1,12 +1,16 @@
 // Multi-currency formatting and pricing engine for Arishu Creators Hub.
 //
-// Supports country/region automatic localization and manual switching between:
-// - GBP (£) — Base platform reference
-// - INR (₹) — India
-// - USD ($) — United States & Global
-// - EUR (€) — Eurozone
+// STANDARD CAMPAIGN ACCOUNTING MODEL (OPTION 1: USD):
+// All campaigns, goals, raised totals, 1% commission, and creator accounting
+// are anchored to USD ($) as the single authoritative source of truth.
+//
+// Visitor currencies (INR, GBP, EUR) serve as DISPLAY ESTIMATES ONLY and
+// never alter the campaign's underlying financial records.
 
-export type CurrencyCode = "INR" | "GBP" | "USD" | "EUR";
+export type CurrencyCode = "USD" | "INR" | "GBP" | "EUR";
+
+export const BASE_ACCOUNTING_CURRENCY: CurrencyCode = "USD";
+export const DEFAULT_CURRENCY: CurrencyCode = "USD";
 
 export interface CurrencyConfig {
   code: CurrencyCode;
@@ -14,23 +18,34 @@ export interface CurrencyConfig {
   label: string;
   flag: string;
   locale: string;
-  exchangeRateFromGbp: number; // e.g. 1 GBP = ~108.5 INR
-  inrPerUnit: number; // Value of 1 unit in INR (e.g. 1 USD = 83.5 INR, 1 GBP = 108.5 INR)
+  usdPerUnit: number;  // Value of 1 unit in USD (e.g. 1 INR = ~0.011976 USD, 1 GBP = 1.30 USD)
+  unitsPerUsd: number; // Value of 1 USD in target currency (e.g. 1 USD = 83.50 INR, 0.769 GBP, 0.920 EUR)
   minContribution: number;
   maxContribution: number;
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
+  USD: {
+    code: "USD",
+    symbol: "$",
+    label: "USD ($)",
+    flag: "🇺🇸",
+    locale: "en-US",
+    usdPerUnit: 1.0,
+    unitsPerUsd: 1.0,
+    minContribution: 1,
+    maxContribution: 25000,
+  },
   INR: {
     code: "INR",
     symbol: "₹",
     label: "INR (₹)",
     flag: "🇮🇳",
     locale: "en-IN",
-    exchangeRateFromGbp: 108.5,
-    inrPerUnit: 1.0,
+    usdPerUnit: 1 / 83.50,
+    unitsPerUsd: 83.50,
     minContribution: 100,
-    maxContribution: 1000000,
+    maxContribution: 2000000,
   },
   GBP: {
     code: "GBP",
@@ -38,21 +53,10 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     label: "GBP (£)",
     flag: "🇬🇧",
     locale: "en-GB",
-    exchangeRateFromGbp: 1.0,
-    inrPerUnit: 108.5,
+    usdPerUnit: 1.30,
+    unitsPerUsd: 1 / 1.30, // ~0.7692
     minContribution: 1,
-    maxContribution: 10000,
-  },
-  USD: {
-    code: "USD",
-    symbol: "$",
-    label: "USD ($)",
-    flag: "🇺🇸",
-    locale: "en-US",
-    exchangeRateFromGbp: 1.30,
-    inrPerUnit: 83.5,
-    minContribution: 1.5,
-    maxContribution: 13000,
+    maxContribution: 20000,
   },
   EUR: {
     code: "EUR",
@@ -60,24 +64,26 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     label: "EUR (€)",
     flag: "🇪🇺",
     locale: "de-DE",
-    exchangeRateFromGbp: 1.18,
-    inrPerUnit: 92.0,
-    minContribution: 1.2,
-    maxContribution: 12000,
+    usdPerUnit: 1.087,
+    unitsPerUsd: 1 / 1.087, // ~0.920
+    minContribution: 1,
+    maxContribution: 22000,
   },
 };
 
-export const DEFAULT_CURRENCY: CurrencyCode = "INR";
-
 /**
  * Membership tier pricing matrix by currency.
- * Exactly equal value calibrated around ₹200 / £1.85 / $2.40 / €2.20 per month.
+ * Calibrated around $2.40 / £1.85 / €2.20 / ₹200 per month.
  * Yearly tier grants 2 full months free.
  */
 export const MEMBERSHIP_TIERS: Record<CurrencyCode, {
   monthly: { name: string; price: number };
   yearly: { name: string; price: number };
 }> = {
+  USD: {
+    monthly: { name: "Premium Monthly", price: 2.40 },
+    yearly: { name: "Premium Yearly", price: 24.00 },
+  },
   INR: {
     monthly: { name: "Premium Monthly", price: 200 },
     yearly: { name: "Premium Yearly", price: 2000 },
@@ -86,10 +92,6 @@ export const MEMBERSHIP_TIERS: Record<CurrencyCode, {
     monthly: { name: "Premium Monthly", price: 1.85 },
     yearly: { name: "Premium Yearly", price: 18.50 },
   },
-  USD: {
-    monthly: { name: "Premium Monthly", price: 2.40 },
-    yearly: { name: "Premium Yearly", price: 24.00 },
-  },
   EUR: {
     monthly: { name: "Premium Monthly", price: 2.20 },
     yearly: { name: "Premium Yearly", price: 22.00 },
@@ -97,12 +99,12 @@ export const MEMBERSHIP_TIERS: Record<CurrencyCode, {
 };
 
 /** Calculate annual savings for a currency */
-export function getYearlySavings(currency: CurrencyCode = "INR"): {
+export function getYearlySavings(currency: CurrencyCode = "USD"): {
   savingAmount: number;
   monthsFree: number;
   formattedSaving: string;
 } {
-  const tier = MEMBERSHIP_TIERS[currency] || MEMBERSHIP_TIERS.INR;
+  const tier = MEMBERSHIP_TIERS[currency] || MEMBERSHIP_TIERS.USD;
   const fullYear = tier.monthly.price * 12;
   const saving = Math.max(0, fullYear - tier.yearly.price);
   const monthsFree = Math.round(saving / tier.monthly.price);
@@ -114,28 +116,28 @@ export function getYearlySavings(currency: CurrencyCode = "INR"): {
 }
 
 /**
- * Convert any amount from one currency to another using the platform's INR base.
- * e.g. 10000 INR -> ~120 USD, ~92 GBP, ~109 EUR
+ * Convert any amount from one currency to another using the platform's USD base.
+ * e.g. 100 USD -> 8,350 INR, ~77 GBP, ~92 EUR
  */
 export function convertCurrency(
   amount?: number | null,
-  fromCurrency: CurrencyCode | string | null = "INR",
-  toCurrency: CurrencyCode | string | null = "INR"
+  fromCurrency: CurrencyCode | string | null = "USD",
+  toCurrency: CurrencyCode | string | null = "USD"
 ): number {
   const num = Number(amount) || 0;
-  const fromUpper = (fromCurrency || "INR").toUpperCase() as CurrencyCode;
-  const toUpper = (toCurrency || "INR").toUpperCase() as CurrencyCode;
-  const fromCode: CurrencyCode = CURRENCIES[fromUpper] ? fromUpper : "INR";
-  const toCode: CurrencyCode = CURRENCIES[toUpper] ? toUpper : "INR";
+  const fromUpper = (fromCurrency || "USD").toUpperCase() as CurrencyCode;
+  const toUpper = (toCurrency || "USD").toUpperCase() as CurrencyCode;
+  const fromCode: CurrencyCode = CURRENCIES[fromUpper] ? fromUpper : "USD";
+  const toCode: CurrencyCode = CURRENCIES[toUpper] ? toUpper : "USD";
 
   if (num === 0 || fromCode === toCode) return num;
 
-  const fromRate = CURRENCIES[fromCode]?.inrPerUnit || 1;
-  const toRate = CURRENCIES[toCode]?.inrPerUnit || 1;
+  const fromRate = CURRENCIES[fromCode]?.usdPerUnit || 1;
+  const toUnitsPerUsd = CURRENCIES[toCode]?.unitsPerUsd || 1;
 
-  // Convert from source to base INR, then to target currency
-  const inInr = num * fromRate;
-  const converted = inInr / toRate;
+  // Convert source to USD base, then to target currency
+  const inUsd = num * fromRate;
+  const converted = inUsd * toUnitsPerUsd;
 
   if (toCode === "INR") {
     return Math.round(converted);
@@ -143,28 +145,28 @@ export function convertCurrency(
   return converted >= 100 ? Math.round(converted) : Math.round(converted * 100) / 100;
 }
 
-/** Convert a base INR amount to the target currency */
+/** Convert a base USD amount to a visitor display currency */
+export function convertFromUsd(amountInUsd?: number | null, targetCurrency: CurrencyCode | string | null = "USD"): number {
+  return convertCurrency(amountInUsd, "USD", targetCurrency);
+}
+
+/** Legacy alias for backward compatibility */
 export function convertFromInr(amountInInr?: number | null, targetCurrency: CurrencyCode | string | null = "INR"): number {
   return convertCurrency(amountInInr, "INR", targetCurrency);
 }
 
-/** Convert a base GBP amount to the target currency (legacy support) */
-export function convertFromGbp(amountInGbp: number, targetCurrency: CurrencyCode | string | null): number {
-  return convertCurrency(amountInGbp, "GBP", targetCurrency);
-}
-
 /**
- * Format a number in a specific currency (without conversion).
+ * Format a number in a specific currency without conversion.
  */
 export function formatInCurrency(
   value?: number | null,
-  currency: CurrencyCode = "INR",
+  currency: CurrencyCode = "USD",
   maximumFractionDigits?: number
 ): string {
-  const config = CURRENCIES[currency] || CURRENCIES.INR;
+  const config = CURRENCIES[currency] || CURRENCIES.USD;
   const num = Number(value) || 0;
-  const maxDigits = maximumFractionDigits !== undefined 
-    ? maximumFractionDigits 
+  const maxDigits = maximumFractionDigits !== undefined
+    ? maximumFractionDigits
     : (currency === "INR" || num >= 100 ? 0 : 2);
 
   return new Intl.NumberFormat(config.locale, {
@@ -177,9 +179,9 @@ export function formatInCurrency(
 /** Like formatInCurrency but always shows exact cents/pence */
 export function formatInCurrencyExact(
   value?: number | null,
-  currency: CurrencyCode = "INR"
+  currency: CurrencyCode = "USD"
 ): string {
-  const config = CURRENCIES[currency] || CURRENCIES.INR;
+  const config = CURRENCIES[currency] || CURRENCIES.USD;
   return new Intl.NumberFormat(config.locale, {
     style: "currency",
     currency: config.code,
@@ -196,6 +198,7 @@ export function getActiveCurrency(): CurrencyCode {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
       if (tz.includes("Kolkata") || tz.includes("Calcutta")) return "INR";
       if (tz.includes("London")) return "GBP";
+      if (tz.includes("Europe")) return "EUR";
     } catch {
       // ignore
     }
@@ -203,17 +206,17 @@ export function getActiveCurrency(): CurrencyCode {
   return DEFAULT_CURRENCY;
 }
 
-/** Default formatters (respects active currency and transaction currency) */
-export const CURRENCY = "INR";
-export const CURRENCY_SYMBOL = "₹";
-export const LOCALE = "en-IN";
-export const MIN_CONTRIBUTION = 100;
+/** Default formatters (converts from standard USD base into active/target display currency) */
+export const CURRENCY = "USD";
+export const CURRENCY_SYMBOL = "$";
+export const LOCALE = "en-US";
+export const MIN_CONTRIBUTION = 1;
 
 export function formatMoney(
   value?: number | null,
   maximumFractionDigits?: number,
   currencyOverride?: CurrencyCode | string | null,
-  sourceCurrency: CurrencyCode | string | null = "INR"
+  sourceCurrency: CurrencyCode | string | null = "USD"
 ): string {
   const targetCode: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
     ? (currencyOverride.toUpperCase() as CurrencyCode)
@@ -226,7 +229,7 @@ export function formatMoney(
 export function formatMoneyExact(
   value?: number | null,
   currencyOverride?: CurrencyCode | string | null,
-  sourceCurrency: CurrencyCode | string | null = "INR"
+  sourceCurrency: CurrencyCode | string | null = "USD"
 ): string {
   const targetCode: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
     ? (currencyOverride.toUpperCase() as CurrencyCode)
@@ -236,7 +239,32 @@ export function formatMoneyExact(
   return formatInCurrencyExact(converted, targetCode);
 }
 
-export function formatAmount(value?: number | null, locale = "en-GB"): string {
+/**
+ * Formats a campaign financial amount with authoritative USD anchor and optional display estimate.
+ * e.g. "$40,000 USD" (if USD selected)
+ *      "$40,000 USD (≈ ₹33,40,000)" (if INR selected)
+ */
+export function formatCampaignGoal(usdAmount?: number | null, displayCurrency?: CurrencyCode): {
+  authoritative: string;
+  displayEstimate: string | null;
+  combined: string;
+} {
+  const amount = Number(usdAmount) || 0;
+  const target = displayCurrency || getActiveCurrency();
+  const authoritative = `${formatInCurrency(amount, "USD", 0)} USD`;
+
+  if (target === "USD") {
+    return { authoritative, displayEstimate: null, combined: authoritative };
+  }
+
+  const converted = convertCurrency(amount, "USD", target);
+  const displayEstimate = `≈ ${formatInCurrency(converted, target, 0)}`;
+  const combined = `${authoritative} (${displayEstimate})`;
+
+  return { authoritative, displayEstimate, combined };
+}
+
+export function formatAmount(value?: number | null, locale = "en-US"): string {
   return new Intl.NumberFormat(locale).format(Number(value) || 0);
 }
 
