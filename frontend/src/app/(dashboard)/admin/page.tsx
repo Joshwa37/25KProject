@@ -145,11 +145,11 @@ export default function AdminDashboardPage() {
   const handleApprovePayout = async (p: PayoutRequest) => {
     const defaultFee = p.gateway_processing_fees || 0;
     const promptText = `Approve Payout for "${p.campaigns?.title || "Campaign"}"?\n\n` +
-      `• Gross Raised: ₹${p.gross_amount.toLocaleString("en-IN")}\n` +
-      `• Calculated Stripe Fee: ₹${defaultFee.toLocaleString("en-IN")}\n` +
-      `• 1% Arishu Commission: ₹${p.platform_commission_amount.toLocaleString("en-IN")}\n` +
-      `• Net Payable: ₹${p.net_payout_amount.toLocaleString("en-IN")}\n\n` +
-      `Enter verified Stripe processing fee (click OK to keep ₹${defaultFee}):`;
+      `• Gross Raised: $${p.gross_amount.toLocaleString("en-US")} USD\n` +
+      `• Calculated Stripe Fee: $${defaultFee.toLocaleString("en-US")} USD\n` +
+      `• 1% Arishu Commission: $${p.platform_commission_amount.toLocaleString("en-US")} USD\n` +
+      `• Creator Gross Payable: $${p.net_payout_amount.toLocaleString("en-US")} USD\n\n` +
+      `Enter verified Stripe processing fee (click OK to keep $${defaultFee}):`;
 
     const inputFee = window.prompt(promptText, String(defaultFee));
     if (inputFee === null) return; // user cancelled

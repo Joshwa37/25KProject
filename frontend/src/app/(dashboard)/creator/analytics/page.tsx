@@ -393,7 +393,7 @@ export default function CreatorAnalyticsPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0, currency, tx.currency || "INR")}</span>
+                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0)}</span>
                     </td>
                     <td className="p-4 text-on-surface-variant text-xs">
                       {[tx.donor_state, tx.donor_country].filter(Boolean).join(", ") || "—"}

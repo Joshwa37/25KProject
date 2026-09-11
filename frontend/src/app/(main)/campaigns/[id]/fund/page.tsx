@@ -14,6 +14,8 @@ import {
   CURRENCIES,
   CurrencyCode,
   formatInCurrency,
+  formatMoney,
+  MIN_CONTRIBUTION,
   convertCurrency,
   formatCampaignGoal,
   BASE_ACCOUNTING_CURRENCY,
@@ -30,21 +32,12 @@ const STEPS = [
   { label: "SUCCESS" },
 ];
 
-const PRESETS: Record<CurrencyCode, number[]> = {
-  USD: [10, 25, 50, 100, 250],
-  INR: [500, 1000, 2500, 5000, 10000],
-  GBP: [10, 25, 50, 100, 250],
-  EUR: [10, 25, 50, 100, 250],
-};
+const PRESETS = [10, 25, 50, 100, 250, 500];
 
 export default function CampaignFundPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { currency: displayCurrency, format } = useCurrency();
-
-  // Payment currency can be explicitly chosen by the supporter on checkout
-  const [paymentCurrency, setPaymentCurrency] = useState<CurrencyCode>(displayCurrency || "USD");
-  const payConfig = CURRENCIES[paymentCurrency] || CURRENCIES.USD;
+  const { format } = useCurrency();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,12 +49,9 @@ export default function CampaignFundPage() {
   // Auth session
   const [session, setSession] = useState<Session | null>(null);
 
-  // Step 2 — Amount
+  // Step 2 — Amount (USD)
   const [donationInput, setDonationInput] = useState("");
   const donationAmount = parseFloat(donationInput) || 0;
-  const estimatedUsdAccounting = paymentCurrency === "USD"
-    ? donationAmount
-    : convertCurrency(donationAmount, paymentCurrency, "USD");
 
   // Step 2 — Donor Info
   const [donorName, setDonorName] = useState("");
@@ -176,8 +166,8 @@ export default function CampaignFundPage() {
     setSubmitting(true);
     setStripeError("");
 
-    if (!donationAmount || isNaN(donationAmount) || donationAmount < payConfig.minContribution) {
-      setStripeError(`Minimum contribution is ${formatInCurrency(payConfig.minContribution, paymentCurrency)}. Please enter a valid amount.`);
+    if (!donationAmount || isNaN(donationAmount) || donationAmount < MIN_CONTRIBUTION) {
+      setStripeError(`Minimum contribution is $${MIN_CONTRIBUTION} USD. Please enter a valid amount.`);
       setSubmitting(false);
       return;
     }
@@ -199,7 +189,7 @@ export default function CampaignFundPage() {
         body: JSON.stringify({
           campaignId: id,
           amount: donationAmount,
-          currency: paymentCurrency.toLowerCase(),
+          currency: "usd",
           donorName,
           donorEmail,
           donorCountry,
@@ -429,102 +419,59 @@ export default function CampaignFundPage() {
               Your Contribution
             </h1>
             <p className="text-sm text-on-surface-variant mb-5">
-              Choose your payment currency and contribution amount. All campaigns are accounted in USD.
+              All contributions and campaigns are funded and accounted for in USD ($).
             </p>
 
-            {/* Payment Currency Selector */}
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
-                  Payment Currency
-                </label>
-                <span className="text-[10px] text-primary/80 font-mono">
-                  Multi-currency Stripe
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {(["USD", "INR", "GBP", "EUR"] as CurrencyCode[]).map((code) => {
-                  const isSelected = paymentCurrency === code;
-                  const c = CURRENCIES[code];
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => {
-                        setPaymentCurrency(code);
-                        setDonationInput("");
-                      }}
-                      className={`py-2 px-2 rounded-lg border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                        isSelected
-                          ? "bg-primary/20 border-primary text-primary shadow-sm"
-                          : "bg-surface border-white/10 text-on-surface-variant hover:border-white/20 hover:text-on-surface"
-                      }`}
-                    >
-                      <span>{c.flag}</span>
-                      <span>{code}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Presets */}
+            {/* Presets in USD */}
             <div className="mb-3">
-              <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant/70 mb-1.5">
-                Quick Select ({payConfig.symbol})
+              <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant/70 mb-1.5 font-bold">
+                Quick Select ($ USD)
               </label>
               <div className="flex flex-wrap gap-2">
-                {(PRESETS[paymentCurrency] || PRESETS.USD).map((preset) => (
+                {PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setDonationInput(String(preset))}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-all cursor-pointer ${
                       donationAmount === preset
-                        ? "bg-primary text-[#0F1115] border-primary font-bold"
+                        ? "bg-primary text-[#0F1115] border-primary font-bold shadow-sm"
                         : "bg-surface border-white/10 text-on-surface-variant hover:border-white/20 hover:text-on-surface"
                     }`}
                   >
-                    {payConfig.symbol}{preset.toLocaleString()}
+                    ${preset}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Amount input */}
+            {/* Amount input in USD */}
             <div className="relative mb-4">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-on-surface-variant">{payConfig.symbol}</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-primary">$</span>
               <input
                 type="number"
-                min={payConfig.minContribution}
+                min={1}
+                max={25000}
                 value={donationInput}
                 onChange={(e) => setDonationInput(e.target.value)}
-                className="w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-4 text-2xl font-bold text-on-surface outline-none transition-all font-mono"
-                placeholder={String(payConfig.minContribution)}
+                className="w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-16 text-2xl font-bold text-on-surface outline-none transition-all font-mono"
+                placeholder="50"
               />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-on-surface-variant font-mono">
+                USD
+              </span>
             </div>
 
-            {/* Authoritative Accounting Credit Box */}
-            {donationAmount > 0 && (
-              <div className="bg-surface-container/60 border border-primary/20 rounded-xl p-4 mb-5 space-y-2 text-sm animate-fade-in">
-                <div className="flex justify-between text-on-surface-variant text-xs">
-                  <span>Supporter Payment ({paymentCurrency}):</span>
-                  <span className="font-bold text-on-surface">{formatInCurrency(donationAmount, paymentCurrency)}</span>
-                </div>
-                <div className="flex justify-between text-on-surface-variant pt-2 border-t border-white/10">
-                  <span className="flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-wider">
-                    <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
-                    Authoritative Campaign Credit:
-                  </span>
-                  <span className="font-bold text-primary font-mono text-base">
-                    ${estimatedUsdAccounting.toFixed(2)} USD
-                  </span>
-                </div>
-                <p className="text-[10px] text-on-surface-variant/70 pt-1 leading-relaxed">
-                  Campaign balances are maintained in USD. The backend validates and locks in this USD accounting credit upon Stripe confirmation.
-                </p>
+            {/* Concise Currency & Payment Explanation */}
+            <div className="bg-surface-container/60 border border-white/10 rounded-xl p-3.5 mb-5 text-xs text-on-surface-variant/80 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-primary text-[11px] font-bold uppercase tracking-wider">
+                <span className="material-symbols-outlined text-[15px]">info</span>
+                <span>Currency & Payment Notice</span>
               </div>
-            )}
+              <p className="leading-relaxed text-[11px]">
+                Campaigns are funded and accounted for in USD. Your bank, card issuer, or payment provider may apply currency conversion if your funding source uses another currency.
+              </p>
+            </div>
 
             {/* Donor Info */}
             <div className="space-y-3 border-t border-white/5 pt-5">
@@ -674,7 +621,7 @@ export default function CampaignFundPage() {
 
             <button
               onClick={openStripeCheckout}
-              disabled={donationAmount < payConfig.minContribution || (!anonymous && !donorName.trim()) || submitting}
+              disabled={donationAmount < MIN_CONTRIBUTION || (!anonymous && !donorName.trim()) || submitting}
               className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? (
@@ -682,7 +629,7 @@ export default function CampaignFundPage() {
               ) : (
                 <span className="material-symbols-outlined text-sm">lock</span>
               )}
-              Pay {donationAmount >= payConfig.minContribution ? formatInCurrency(donationAmount, paymentCurrency) : ""} with Stripe
+              Pay {donationAmount >= MIN_CONTRIBUTION ? formatMoney(donationAmount) : ""} with Stripe
             </button>
 
             {stripeError && (
@@ -701,8 +648,8 @@ export default function CampaignFundPage() {
             <div className="flex justify-between items-center mb-5 pb-4 border-b border-white/10">
               <h2 className="text-base font-bold text-on-surface">Ready to Pay</h2>
               <div className="text-right">
-                <p className="text-xs text-on-surface-variant">Payment ({paymentCurrency})</p>
-                <p className="text-primary font-bold">{formatInCurrency(donationAmount, paymentCurrency)}</p>
+                <p className="text-xs text-on-surface-variant">Payment (USD)</p>
+                <p className="text-primary font-bold">{formatMoney(donationAmount)}</p>
               </div>
             </div>
 
@@ -718,11 +665,11 @@ export default function CampaignFundPage() {
               </div>
               <div className="flex justify-between text-on-surface-variant border-t border-white/5 pt-2">
                 <span>Payment Amount</span>
-                <span className="text-white font-bold">{formatInCurrency(donationAmount, paymentCurrency)}</span>
+                <span className="text-white font-bold">{formatMoney(donationAmount)}</span>
               </div>
               <div className="flex justify-between font-bold border-t border-white/5 pt-2 mt-1">
                 <span className="text-primary">Authoritative Campaign Credit</span>
-                <span className="text-primary text-base font-mono">${estimatedUsdAccounting.toFixed(2)} USD</span>
+                <span className="text-primary text-base font-mono">${Number(donationAmount || 0).toFixed(2)} USD</span>
               </div>
             </div>
 
@@ -763,7 +710,7 @@ export default function CampaignFundPage() {
                 ) : (
                   <span className="material-symbols-outlined text-sm">lock</span>
                 )}
-                Pay {formatInCurrency(donationAmount, paymentCurrency)} with Stripe
+                Pay {formatMoney(donationAmount)} with Stripe
               </button>
             </div>
           </div>
@@ -787,7 +734,7 @@ export default function CampaignFundPage() {
             <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Thank you!</h2>
             <p className="text-sm text-on-surface-variant max-w-xs mb-2">
               Your contribution of{" "}
-              <strong className="text-on-surface">{formatInCurrency(donationAmount, paymentCurrency)}</strong> has been received and credited to the campaign.
+              <strong className="text-on-surface">{formatMoney(donationAmount)}</strong> has been received and credited to the campaign.
             </p>
             {paymentId && (
               <p className="text-[10px] text-on-surface-variant/50 mb-5">
@@ -798,11 +745,11 @@ export default function CampaignFundPage() {
             <div className="bg-surface-container/50 border border-white/5 rounded-xl p-4 w-full max-w-xs mb-6 text-left text-sm space-y-2">
               <div className="flex justify-between">
                 <span className="text-on-surface-variant">Contribution</span>
-                <span className="text-on-surface font-bold">{formatInCurrency(donationAmount, paymentCurrency)}</span>
+                <span className="text-on-surface font-bold">{formatMoney(donationAmount)}</span>
               </div>
               <div className="flex justify-between text-xs text-primary pt-1">
                 <span>Campaign Credit</span>
-                <span className="font-semibold font-mono">${estimatedUsdAccounting.toFixed(2)} USD</span>
+                <span className="font-semibold font-mono">${Number(donationAmount || 0).toFixed(2)} USD</span>
               </div>
               <div className="flex justify-between text-xs text-green-400 pt-1">
                 <span>Status</span>

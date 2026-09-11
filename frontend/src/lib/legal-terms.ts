@@ -342,13 +342,27 @@ export const TERMS_SECTIONS: LegalSection[] = [
     ],
   },
   {
+    heading: "Campaign Currency and Payment Processing",
+    blocks: [
+      { type: "p", text: "All fundraising campaigns on Arishu Films are denominated in United States Dollars (USD)." },
+      { type: "p", text: "Contributions are created, processed, and confirmed by the platform in USD." },
+      { type: "p", text: "All campaign accounting, including targets, raised totals, platform fees, balances, and creator payouts, is maintained strictly in USD." },
+      { type: "p", text: "Historical campaign accounting is immutable. Once a USD contribution is confirmed and recorded, historical campaign values are not revalued due to later exchange-rate movements." },
+      { type: "p", text: "A user's bank, card issuer, or payment provider may independently perform currency conversion when funding a USD transaction using a payment method denominated in another currency." },
+      { type: "p", text: "Any such currency conversion is conducted entirely by the supporter's financial institution or payment provider and is outside the platform's campaign accounting." },
+      { type: "p", text: "Third-party payment provider and processing fees are accounted for separately from Arishu Films' platform commission." },
+      { type: "p", text: "Refunds reverse the recorded USD contribution value in accordance with the platform's refund policy." },
+      { type: "p", text: "Contributions are not investments, shares, loans, or securities, and supporters receive no equity, ownership interest, profit share, or guaranteed financial return, consistent with these Terms." },
+    ],
+  },
+  {
     heading: "Payment and Platform Fees",
     blocks: [
       { type: "p", text: "Supporter contributions accumulate as the gross campaign fund total without deduction of platform commission on individual micro-transactions." },
       { type: "p", text: "Arishu Films charges a 1% platform commission on the total accumulated gross campaign funds at the time of creator payout or withdrawal eligibility." },
       { type: "p", text: "Third-party payment processing fees (including credit/debit card processing, regional transaction fees, currency conversion fees, and international transaction charges assessed by payment providers such as Stripe) are separate from Arishu Films' platform commission." },
       { type: "p", text: "Applicable payment processing fees and the 1% platform commission are accounted for upon settlement and creator payout calculation." },
-      { type: "p", text: "The net payable amount received by a Campaign Creator at payout reflects the gross campaign funds raised, minus applicable payment processing fees and the 1% Arishu Films platform commission, subject to any chargebacks, disputes, or approved refunds." },
+      { type: "p", text: "The Creator Gross Payable calculated at payout reflects the gross campaign funds raised minus the 1% Arishu Films platform commission, subject to any chargebacks, disputes, or approved refunds. Third-party payment gateway processing fees are accounted for on a separate informational ledger unless an explicit fee-bearer policy is agreed." },
     ],
   },
   {

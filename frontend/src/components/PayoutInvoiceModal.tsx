@@ -84,13 +84,11 @@ export default function PayoutInvoiceModal({
   };
 
   const formatCurrency = (val: number) => {
-    const curr = (financials.currency || "USD").toUpperCase();
-    const locale = curr === "INR" ? "en-IN" : curr === "GBP" ? "en-GB" : curr === "EUR" ? "de-DE" : "en-US";
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: curr,
+      currency: "USD",
       maximumFractionDigits: 2,
-    }).format(val);
+    }).format(Number(val) || 0);
   };
 
   const formatDate = (isoStr?: string | null) => {
@@ -275,7 +273,7 @@ export default function PayoutInvoiceModal({
           {/* Itemized Accounting Ledger Table */}
           <div>
             <h4 className="font-mono uppercase text-[11px] tracking-wider text-white/60 print:text-gray-700 mb-2">
-              Financial Settlement Breakdown (Option B Model)
+              Financial Settlement Breakdown (USD Campaign Accounting Model)
             </h4>
             <div className="rounded-xl border border-white/10 print:border-gray-300 overflow-hidden text-xs">
               <table className="w-full text-left">
@@ -364,12 +362,9 @@ export default function PayoutInvoiceModal({
               Stripe Standard Processing Fee Reference
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 font-mono text-[10px]">
-              <div>Indian-issued card: <strong className="text-white/80 print:text-gray-700">2.0%</strong></div>
-              <div>International card: <strong className="text-white/80 print:text-gray-700">3.0%</strong></div>
-              <div>Currency conversion: <strong className="text-white/80 print:text-gray-700">+2.0%</strong></div>
-              <div>International Amex: <strong className="text-white/80 print:text-gray-700">3.5%</strong></div>
-              <div>USD/Foreign presentment: <strong className="text-white/80 print:text-gray-700">4.3%</strong></div>
-              <div>Dispute / Chargeback: <strong className="text-white/80 print:text-gray-700">₹1,000</strong></div>
+              <div>Standard Card Processing: <strong className="text-white/80 print:text-gray-700">2.9% + $0.30</strong></div>
+              <div>International Cards: <strong className="text-white/80 print:text-gray-700">+1.5%</strong></div>
+              <div>Dispute / Chargeback: <strong className="text-white/80 print:text-gray-700">$15 USD</strong></div>
             </div>
           </div>
 

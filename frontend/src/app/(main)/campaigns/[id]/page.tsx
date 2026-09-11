@@ -293,7 +293,7 @@ export default function CampaignDetailPage() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-bold text-sm text-white line-clamp-1">{b.donor_name}</span>
-                      <span className="text-xs text-primary font-bold">{formatMoney(b.amount, 0, currency, b.currency || "INR")}</span>
+                      <span className="text-xs text-primary font-bold">{formatMoney(b.amount, 0)}</span>
                     </div>
                     {b.supporter_message && (
                       <p className="text-xs text-on-surface-variant italic line-clamp-3 mb-3">

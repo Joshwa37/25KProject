@@ -511,7 +511,14 @@ ALTER TABLE public.payment_transactions
   ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
   ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0,
   ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(12,2) DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_charge_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_balance_transaction_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_exchange_rate NUMERIC(12,6),
+  ADD COLUMN IF NOT EXISTS stripe_fee NUMERIC(12,2),
+  ADD COLUMN IF NOT EXISTS stripe_settlement_currency TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_settlement_amount NUMERIC(12,2);
 
 UPDATE public.payment_transactions
    SET accounting_amount = amount,
@@ -526,7 +533,14 @@ ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS accounting_currency TEXT DEFAULT 'USD',
   ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC(12,6) DEFAULT 1.0,
   ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(12,2) DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS refunded_accounting_amount NUMERIC(12,2) DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_charge_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_balance_transaction_id TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_exchange_rate NUMERIC(12,6),
+  ADD COLUMN IF NOT EXISTS stripe_fee NUMERIC(12,2),
+  ADD COLUMN IF NOT EXISTS stripe_settlement_currency TEXT,
+  ADD COLUMN IF NOT EXISTS stripe_settlement_amount NUMERIC(12,2);
 
 UPDATE public.payments
    SET accounting_amount = amount,
@@ -540,7 +554,7 @@ ALTER TABLE public.campaign_payouts
   ADD COLUMN IF NOT EXISTS disbursement_currency TEXT DEFAULT 'USD';
 
 GRANT SELECT (currency) ON public.campaigns TO anon, authenticated;
-GRANT SELECT (accounting_amount, accounting_currency, exchange_rate, refunded_amount, refunded_accounting_amount) ON public.payments TO anon, authenticated;
+GRANT SELECT (accounting_amount, accounting_currency, exchange_rate, refunded_amount, refunded_accounting_amount, stripe_exchange_rate, stripe_fee, stripe_settlement_currency, stripe_settlement_amount) ON public.payments TO anon, authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- CONSOLIDATED MIGRATION COMPLETE

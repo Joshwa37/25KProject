@@ -13,12 +13,11 @@ type Step = 1 | 2 | 3;
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { currency: contextCurrency } = useCurrency();
   const [step, setStep] = useState<Step>(1);
   const [user, setUser] = useState<User | null>(null);
   const [tierName, setTierName] = useState("Premium Monthly");
-  const [activeCurrency, setActiveCurrency] = useState<CurrencyCode>("INR");
-  const [amount, setAmount] = useState(200);
+  const [activeCurrency, setActiveCurrency] = useState<CurrencyCode>("USD");
+  const [amount, setAmount] = useState(2.40);
   const [returnUrl, setReturnUrl] = useState("/creator/portfolio");
   const [cardName, setCardName] = useState("");
   const [cardNumber, setCardNumber] = useState("");
@@ -77,7 +76,7 @@ export default function CheckoutPage() {
         setStep(2);
       }
 
-      // Check if user is already subscribed
+      // Check current subscription status in DB
       const { data: profile } = await supabase
         .from("profiles")
         .select("is_subscribed")
@@ -93,12 +92,10 @@ export default function CheckoutPage() {
 
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const currencyParam = (params.get("currency")?.toUpperCase() as CurrencyCode) || contextCurrency || "INR";
-      const validCurrency: CurrencyCode = MEMBERSHIP_TIERS[currencyParam] ? currencyParam : "INR";
-      setActiveCurrency(validCurrency);
+      setActiveCurrency("USD");
 
       const tierParam = params.get("tier");
-      const tiers = MEMBERSHIP_TIERS[validCurrency];
+      const tiers = MEMBERSHIP_TIERS.USD;
       if (tierParam === "premium_yearly" || tierParam === "Premium Yearly") {
         setAmount(tiers.yearly.price);
         setTierName("Premium Yearly");
@@ -109,7 +106,7 @@ export default function CheckoutPage() {
       const returnParam = params.get("returnTo");
       if (returnParam) setReturnUrl(returnParam);
     }
-  }, [router, contextCurrency]);
+  }, [router]);
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

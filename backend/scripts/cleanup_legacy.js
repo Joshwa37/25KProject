@@ -29,7 +29,7 @@ async function main() {
       console.log(` - ID: ${p.id}, Amount: ${p.amount} ${p.currency}, Campaign: ${p.campaign_id}, Status: ${p.status}`);
       totalSim += Number(p.amount || 0);
     });
-    console.log(`Total simulated amount: ₹${totalSim}`);
+    console.log(`Total simulated amount: $${totalSim}`);
 
     // If simulated payments exist with campaign_id IS NULL, delete them as per migration 0006
     const orphanedSim = simPayments.filter(p => !p.campaign_id);
@@ -112,7 +112,7 @@ async function main() {
       const totalRaised = (payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
       const backersCount = (payments || []).length;
 
-      console.log(`Campaign "${c.title}" (${c.id}): Current [₹${c.raised_amount}, ${c.backers_count} backers] -> Recomputed [₹${totalRaised}, ${backersCount} backers]`);
+      console.log(`Campaign "${c.title}" (${c.id}): Current [$${c.raised_amount}, ${c.backers_count} backers] -> Recomputed [$${totalRaised}, ${backersCount} backers]`);
 
       if (c.raised_amount !== totalRaised || c.backers_count !== backersCount) {
         const { error: upErr } = await supabaseAdmin
@@ -122,7 +122,7 @@ async function main() {
         if (upErr) {
           console.error(`Error updating campaign ${c.id}:`, upErr);
         } else {
-          console.log(`Updated campaign "${c.title}" to ₹${totalRaised} (${backersCount} backers).`);
+          console.log(`Updated campaign "${c.title}" to $${totalRaised} (${backersCount} backers).`);
         }
       }
     }

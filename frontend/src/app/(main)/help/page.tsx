@@ -137,6 +137,24 @@ const FAQ_GROUPS: {
         ],
       },
       {
+        q: "What currency are campaigns funded in?",
+        a: [
+          "All Arishu Films campaigns are denominated and accounted for in USD.",
+        ],
+      },
+      {
+        q: "Can I contribute from another country?",
+        a: [
+          "Yes, using a supported payment method. Your bank, card issuer, or payment provider may apply its own currency conversion when funding a USD transaction.",
+        ],
+      },
+      {
+        q: "Will exchange-rate changes change the campaign's raised amount?",
+        a: [
+          "No. Campaign accounting is maintained in USD. Once a contribution is recorded, later exchange-rate movements do not change that historical campaign amount.",
+        ],
+      },
+      {
         q: "Can I contribute anonymously?",
         a: [
           "Yes. Tick the anonymous option and your name is not shown publicly alongside your contribution. Your email address and location are never shown publicly either way.",
