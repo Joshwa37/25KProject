@@ -5,6 +5,8 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const twilio = require("twilio");
 const Stripe = require("stripe");
+const { generatePayoutInvoicePdf } = require("./lib/pdfInvoice");
+const { sendCampaignEndedNotification, OFFICIAL_ADMIN_EMAIL } = require("./lib/emailService");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -2808,51 +2810,173 @@ app.get("/api/payouts/:id/invoice", async (req, res) => {
       return res.status(403).json({ error: "Unauthorized to view this invoice." });
     }
 
+    const invoiceData = {
+      id: payout.id,
+      invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
+      status: payout.status,
+      issuedAt: payout.requested_at,
+      reviewedAt: payout.reviewed_at,
+      paidAt: payout.paid_at,
+      bankTransferReference: payout.bank_transfer_reference,
+      adminNotes: payout.admin_notes,
+      campaign: {
+        id: payout.campaigns?.id || payout.campaign_id,
+        title: payout.campaigns?.title || "Campaign",
+        backersCount: payout.campaigns?.backers_count || 0,
+      },
+      creator: {
+        fullName: payout.profiles?.full_name || "Creator",
+        email: payout.profiles?.email || "",
+      },
+      bank: {
+        bankName: payout.payout_bank_name,
+        accountHolder: payout.payout_account_holder,
+        accountNumberMasked: payout.payout_account_number
+          ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
+          : "••••",
+        ifscCode: payout.payout_ifsc_code,
+        sortCode: payout.payout_sort_code,
+        countryCode: payout.payout_country_code,
+      },
+      financials: {
+        currency: payout.currency || "USD",
+        grossAmount: Number(payout.gross_amount),
+        gatewayProcessingFees: Number(payout.gateway_processing_fees),
+        platformCommissionRate: Number(payout.platform_commission_rate),
+        platformCommissionAmount: Number(payout.platform_commission_amount),
+        netPayoutAmount: Number(payout.net_payout_amount),
+        feeBreakdown: payout.fee_breakdown || null,
+      },
+    };
+
+    const isPdfRequest =
+      req.query.download === "pdf" ||
+      req.query.format === "pdf" ||
+      req.headers.accept?.includes("application/pdf");
+
+    if (isPdfRequest) {
+      const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .slice(0, 40)
+        .replace(/^-+|-+$/g, "");
+      const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return generatePayoutInvoicePdf(invoiceData, res);
+    }
+
     return res.status(200).json({
       success: true,
-      invoice: {
-        id: payout.id,
-        invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
-        status: payout.status,
-        issuedAt: payout.requested_at,
-        reviewedAt: payout.reviewed_at,
-        paidAt: payout.paid_at,
-        bankTransferReference: payout.bank_transfer_reference,
-        adminNotes: payout.admin_notes,
-        campaign: {
-          id: payout.campaigns?.id || payout.campaign_id,
-          title: payout.campaigns?.title || "Campaign",
-          backersCount: payout.campaigns?.backers_count || 0,
-        },
-        creator: {
-          fullName: payout.profiles?.full_name || "Creator",
-          email: payout.profiles?.email || "",
-        },
-        bank: {
-          bankName: payout.payout_bank_name,
-          accountHolder: payout.payout_account_holder,
-          accountNumberMasked: payout.payout_account_number
-            ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
-            : "••••",
-          ifscCode: payout.payout_ifsc_code,
-          sortCode: payout.payout_sort_code,
-          countryCode: payout.payout_country_code,
-        },
-        financials: {
-          currency: payout.currency || "USD",
-          grossAmount: Number(payout.gross_amount),
-          gatewayProcessingFees: Number(payout.gateway_processing_fees),
-          platformCommissionRate: Number(payout.platform_commission_rate),
-          platformCommissionAmount: Number(payout.platform_commission_amount),
-          netPayoutAmount: Number(payout.net_payout_amount),
-          feeBreakdown: payout.fee_breakdown || null,
-        },
-      },
+      invoice: invoiceData,
     });
 
   } catch (err) {
     console.error("Error fetching invoice:", err);
     return res.status(500).json({ error: "Could not fetch settlement invoice." });
+  }
+});
+
+// GET /api/creator/campaigns/:id/invoice/download
+// Directly streams the authoritative settlement invoice PDF for a campaign
+app.get("/api/creator/campaigns/:id/invoice/download", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Authentication required." });
+  }
+
+  const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
+  if (userErr || !user) {
+    return res.status(401).json({ error: "Invalid token." });
+  }
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: payout, error: pErr } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (pErr) throw pErr;
+    if (!payout) {
+      return res.status(404).json({
+        error: "No payout settlement invoice is available for this campaign yet. Please submit a payout request first.",
+      });
+    }
+
+    const isCreator = payout.creator_id === user.id;
+    let isAdmin = false;
+    if (!isCreator) {
+      const { data: adminRow } = await supabaseAdmin
+        .from("admin_users")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      isAdmin = !!adminRow;
+    }
+
+    if (!isCreator && !isAdmin) {
+      return res.status(403).json({ error: "Unauthorized to access this settlement invoice." });
+    }
+
+    const invoiceData = {
+      id: payout.id,
+      invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
+      status: payout.status,
+      issuedAt: payout.requested_at,
+      reviewedAt: payout.reviewed_at,
+      paidAt: payout.paid_at,
+      bankTransferReference: payout.bank_transfer_reference,
+      adminNotes: payout.admin_notes,
+      campaign: {
+        id: payout.campaigns?.id || payout.campaign_id,
+        title: payout.campaigns?.title || "Campaign",
+        backersCount: payout.campaigns?.backers_count || 0,
+      },
+      creator: {
+        fullName: payout.profiles?.full_name || "Creator",
+        email: payout.profiles?.email || "",
+      },
+      bank: {
+        bankName: payout.payout_bank_name,
+        accountHolder: payout.payout_account_holder,
+        accountNumberMasked: payout.payout_account_number
+          ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
+          : "••••",
+        ifscCode: payout.payout_ifsc_code,
+        sortCode: payout.payout_sort_code,
+        countryCode: payout.payout_country_code,
+      },
+      financials: {
+        currency: payout.currency || "USD",
+        grossAmount: Number(payout.gross_amount),
+        gatewayProcessingFees: Number(payout.gateway_processing_fees),
+        platformCommissionRate: Number(payout.platform_commission_rate),
+        platformCommissionAmount: Number(payout.platform_commission_amount),
+        netPayoutAmount: Number(payout.net_payout_amount),
+        feeBreakdown: payout.fee_breakdown || null,
+      },
+    };
+
+    const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 40)
+      .replace(/^-+|-+$/g, "");
+    const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    return generatePayoutInvoicePdf(invoiceData, res);
+
+  } catch (err) {
+    console.error("Error downloading campaign invoice:", err);
+    return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
   }
 });
 
@@ -3008,6 +3132,156 @@ app.post("/api/admin/payouts/:id/reject", async (req, res) => {
     return res.status(500).json({ error: "Could not reject payout." });
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SERVER-SIDE CAMPAIGN DEADLINE MONITOR & EMAIL DISPATCH ENGINE
+//
+// Automatically detects campaigns whose funding period has ended, transitions
+// their status to "Closed", and dispatches an idempotent alert email to the
+// platform administrative contact (info@arishufilms.com) and configured ADMIN_EMAILS.
+//
+// Critical Architectural Constraints:
+// - Payouts are NEVER automated. No Stripe Connect. No automatic bank transfers.
+// - Payouts are manually audited and disbursed via corporate bank wire by admin.
+// - Notification is strictly idempotent: campaign_end_notification_sent ensures
+//   no duplicate emails can ever be triggered even on frequent scheduler checks.
+// ─────────────────────────────────────────────────────────────────────────────
+async function checkCampaignDeadlines() {
+  try {
+    const now = new Date().toISOString();
+
+    // Query campaigns that:
+    // 1. Have an elapsed deadline (deadline <= now)
+    // 2. Are not already closed OR haven't had their conclusion email dispatched
+    // 3. campaign_end_notification_sent is false or null
+    const { data: expiredCampaigns, error: fetchErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, raised_amount, goal_amount, deadline, status, campaign_end_notification_sent, profiles:creator_id ( full_name, email )")
+      .lte("deadline", now)
+      .neq("status", "Closed")
+      .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false");
+
+    if (fetchErr) {
+      console.error("[Campaign Deadline Engine] Error querying expired campaigns:", fetchErr.message);
+      return { processed: 0, error: fetchErr.message };
+    }
+
+    if (!expiredCampaigns || expiredCampaigns.length === 0) {
+      return { processed: 0, expired: 0 };
+    }
+
+    console.log(`[Campaign Deadline Engine] Found ${expiredCampaigns.length} campaign(s) with elapsed funding periods.`);
+    let processedCount = 0;
+
+    for (const camp of expiredCampaigns) {
+      // Atomic idempotency check and state transition in database:
+      const { data: updatedCamp, error: updateErr } = await supabaseAdmin
+        .from("campaigns")
+        .update({
+          status: "Closed",
+          campaign_end_notification_sent: true,
+          campaign_end_notification_sent_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", camp.id)
+        .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false")
+        .select()
+        .single();
+
+      if (updateErr || !updatedCamp) {
+        // Already processed concurrently by another worker or process
+        console.warn(`[Campaign Deadline Engine] Skipped campaign ${camp.id} (concurrently processed or update condition unmet).`);
+        continue;
+      }
+
+      processedCount++;
+      console.log(`[Campaign Deadline Engine] Marked campaign ${camp.id} ("${camp.title}") as Closed.`);
+
+      // Compute authoritative USD figures
+      const gross = Number(camp.raised_amount) || 0;
+      const commission = Math.round(gross * 0.01 * 100) / 100;
+      const creatorPayable = Math.max(0, Math.round((gross - commission) * 100) / 100);
+
+      // Verify creator bank coordinates
+      const { data: bankRow } = await supabaseAdmin
+        .from("actor_payout_details")
+        .select("account_number")
+        .eq("profile_id", camp.creator_id)
+        .maybeSingle();
+
+      const hasBankDetails = Boolean(bankRow && bankRow.account_number);
+
+      // Check if creator has submitted a payout request
+      const { data: existingPayout } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("status")
+        .eq("campaign_id", camp.id)
+        .maybeSingle();
+
+      try {
+        await sendCampaignEndedNotification({
+          campaign: camp,
+          creator: camp.profiles,
+          gross,
+          commission,
+          creatorPayable,
+          hasBankDetails,
+          payoutStatus: existingPayout ? existingPayout.status : "Pending Creator Request",
+        });
+        console.log(`[Campaign Deadline Engine] Dispatched conclusion email for campaign ${camp.id} to official admins.`);
+      } catch (mailErr) {
+        console.error(`[Campaign Deadline Engine] Failed sending conclusion email for campaign ${camp.id}:`, mailErr.message);
+      }
+    }
+
+    return { processed: processedCount, totalExpired: expiredCampaigns.length };
+  } catch (err) {
+    console.error("[Campaign Deadline Engine] Fatal uncaught error:", err);
+    return { processed: 0, error: err.message };
+  }
+}
+
+// POST /api/admin/check-campaign-deadlines — Manual or cron trigger for deadline monitor
+app.post("/api/admin/check-campaign-deadlines", async (req, res) => {
+  const cronSecret = req.headers["x-cron-secret"] || req.query.cron_secret;
+  const isAuthorizedCron = process.env.CRON_SECRET && cronSecret === process.env.CRON_SECRET;
+
+  if (!isAuthorizedCron) {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+  }
+
+  try {
+    const result = await checkCampaignDeadlines();
+    return res.status(200).json({
+      success: true,
+      message: "Campaign deadline audit completed.",
+      result,
+    });
+  } catch (err) {
+    console.error("Manual deadline check error:", err);
+    return res.status(500).json({ error: "Failed to run campaign deadline audit." });
+  }
+});
+
+// Periodic deadline check runner (runs every 60s in persistent Node environments)
+let deadlineCheckInterval = null;
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
+  deadlineCheckInterval = setInterval(() => {
+    checkCampaignDeadlines().catch((err) => {
+      console.error("[Campaign Deadline Engine] Periodic check error:", err.message);
+    });
+  }, 60000);
+
+  // Initial check 5s after startup
+  setTimeout(() => {
+    checkCampaignDeadlines().catch((err) => {
+      console.error("[Campaign Deadline Engine] Boot check error:", err.message);
+    });
+  }, 5000);
+}
+
+app.checkCampaignDeadlines = checkCampaignDeadlines;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {

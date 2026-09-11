@@ -12,7 +12,6 @@ import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
-import PayoutInvoiceModal, { InvoiceData } from "@/components/PayoutInvoiceModal";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -134,8 +133,6 @@ export default function CreatorCampaignsPage() {
   // ── Payout / Withdrawal Request ──
   const [requestingPayoutCampaign, setRequestingPayoutCampaign] = useState<Campaign | null>(null);
   const [payoutRequestLoading, setPayoutRequestLoading] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceData | null>(null);
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
 
   // ── Payout Details Gate ─────────────────────────────────────────────────
   // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
@@ -525,33 +522,46 @@ export default function CreatorCampaignsPage() {
     }
   };
 
-  const handleViewCreatorInvoice = async (campaignId: string) => {
-    setInvoiceLoading(true);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+
+  const handleDownloadCreatorInvoice = async (campaignId: string, campaignTitle?: string) => {
+    setDownloadingInvoiceId(campaignId);
     setError("");
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        throw new Error("Please log in to view the settlement invoice.");
+        throw new Error("Please log in to download the settlement invoice.");
       }
-      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaignId}/payout-status`, {
+      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaignId}/invoice/download`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      const data = await res.json();
-      if (data.payout?.id) {
-        const invRes = await fetch(`${BACKEND_URL}/api/payouts/${data.payout.id}/invoice`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        const invData = await invRes.json();
-        if (invData.success && invData.invoice) {
-          setSelectedInvoice(invData.invoice);
-          return;
-        }
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(
+          errorData.error ||
+          "No payout settlement invoice is available for this campaign yet. Please submit a payout request first."
+        );
       }
-      setError("No payout invoice available yet for this campaign. Please submit a payout request first.");
+      const blob = await res.blob();
+      const safeSlug = (campaignTitle || campaignId || "campaign")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .slice(0, 40)
+        .replace(/^-+|-+$/g, "");
+      const filename = `Arishu-Films-Payout-Invoice-${safeSlug || campaignId}.pdf`;
+
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      setError(errorMessage(err, "Could not load settlement invoice."));
+      setError(errorMessage(err, "Could not download settlement invoice PDF."));
     } finally {
-      setInvoiceLoading(false);
+      setDownloadingInvoiceId(null);
     }
   };
 
@@ -1085,13 +1095,15 @@ export default function CreatorCampaignsPage() {
                       Payout
                     </button>
                     <button
-                      onClick={() => handleViewCreatorInvoice(c.id)}
-                      disabled={invoiceLoading}
-                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-white/5 border border-white/10 text-white/90 hover:text-primary hover:border-primary/40 transition-all flex items-center justify-center gap-1 cursor-pointer"
-                      title="View Settlement Statement & Tax Invoice"
+                      onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
+                      disabled={downloadingInvoiceId === c.id}
+                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-white/5 border border-white/10 text-white/90 hover:text-primary hover:border-primary/40 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                      title="Direct PDF Download — Payout Settlement & Tax Invoice"
                     >
-                      <span className="material-symbols-outlined text-[15px]">receipt_long</span>
-                      Invoice
+                      <span className="material-symbols-outlined text-[15px]">
+                        {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
+                      </span>
+                      {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                     </button>
                   </div>
                 )}
@@ -1264,13 +1276,6 @@ export default function CreatorCampaignsPage() {
         </div>,
         document.body
       )}
-
-      {/* Payout Settlement & Tax Invoice Modal */}
-      <PayoutInvoiceModal
-        invoice={selectedInvoice}
-        isOpen={!!selectedInvoice}
-        onClose={() => setSelectedInvoice(null)}
-      />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
-import PayoutInvoiceModal, { InvoiceData } from "@/components/PayoutInvoiceModal";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
@@ -101,7 +100,7 @@ export default function AdminDashboardPage() {
   // ── Payouts Management ──
   const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
-  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceData | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -231,22 +230,45 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleViewInvoice = async (payoutId: string) => {
+  const handleDownloadInvoice = async (payoutId: string, campaignTitle?: string) => {
     try {
+      setDownloadingInvoiceId(payoutId);
       setError("");
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
-      const res = await fetch(`${BACKEND_URL}/api/payouts/${payoutId}/invoice`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+
+      const res = await fetch(`${BACKEND_URL}/api/payouts/${payoutId}/invoice?download=pdf`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          Accept: "application/pdf",
+        },
       });
-      const data = await res.json();
-      if (data.success && data.invoice) {
-        setSelectedInvoice(data.invoice);
-      } else {
-        setError(data.error || "Could not load settlement invoice.");
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Could not generate settlement invoice PDF.");
       }
+
+      const blob = await res.blob();
+      const safeSlug = (campaignTitle || payoutId || "settlement")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .slice(0, 40)
+        .replace(/^-+|-+$/g, "");
+      const filename = `Arishu-Films-Payout-Invoice-${safeSlug || payoutId}.pdf`;
+
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      setError(errorMessage(err, "Failed to load settlement invoice."));
+      setError(errorMessage(err, "Failed to download settlement invoice PDF."));
+    } finally {
+      setDownloadingInvoiceId(null);
     }
   };
 
@@ -731,12 +753,15 @@ export default function AdminDashboardPage() {
                       <td className="p-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <button
-                            onClick={() => handleViewInvoice(p.id)}
-                            className="px-2.5 py-1 bg-white/5 border border-white/10 text-white hover:text-primary hover:border-primary/40 text-xs rounded transition-all flex items-center gap-1 cursor-pointer"
-                            title="View Settlement Statement & Invoice"
+                            onClick={() => handleDownloadInvoice(p.id, p.campaigns?.title)}
+                            disabled={downloadingInvoiceId === p.id}
+                            className="px-2.5 py-1 bg-white/5 border border-white/10 text-white hover:text-primary hover:border-primary/40 text-xs rounded transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            title="Direct PDF Download — Settlement Statement & Invoice"
                           >
-                            <span className="material-symbols-outlined text-[14px]">receipt_long</span>
-                            Invoice
+                            <span className="material-symbols-outlined text-[14px]">
+                              {downloadingInvoiceId === p.id ? "hourglass_empty" : "download"}
+                            </span>
+                            {downloadingInvoiceId === p.id ? "PDF..." : "Invoice"}
                           </button>
                           {isPending && (
                             <>
@@ -844,12 +869,6 @@ export default function AdminDashboardPage() {
         )}
       </section>
 
-      {/* Payout Settlement & Tax Invoice Modal */}
-      <PayoutInvoiceModal
-        invoice={selectedInvoice}
-        isOpen={!!selectedInvoice}
-        onClose={() => setSelectedInvoice(null)}
-      />
     </>
   );
 }

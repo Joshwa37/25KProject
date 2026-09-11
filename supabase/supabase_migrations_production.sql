@@ -556,6 +556,15 @@ ALTER TABLE public.campaign_payouts
 GRANT SELECT (currency) ON public.campaigns TO anon, authenticated;
 GRANT SELECT (accounting_amount, accounting_currency, exchange_rate, refunded_amount, refunded_accounting_amount, stripe_exchange_rate, stripe_fee, stripe_settlement_currency, stripe_settlement_amount) ON public.payments TO anon, authenticated;
 
+-- ── 11. CAMPAIGN END NOTIFICATION & PAYOUT ELIGIBILITY IDEMPOTENCY ───────────
+ALTER TABLE public.campaigns
+  ADD COLUMN IF NOT EXISTS campaign_end_notification_sent BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS campaign_end_notification_sent_at TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS idx_campaigns_status_deadline
+  ON public.campaigns (status, deadline)
+  WHERE status IN ('Funding Live', 'Approved');
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- CONSOLIDATED MIGRATION COMPLETE
 -- ═══════════════════════════════════════════════════════════════════════════
