@@ -295,9 +295,18 @@ export default function TalentDiscoveryPage() {
     <div className="flex-grow pt-28 pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
       {/* Search & Hero Section */}
       <section className="mb-12 flex flex-col items-center text-center">
-        <h1 className="font-headline-md text-headline-md text-on-background mb-6">
-          Discover Extraordinary Talent
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
+          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+          <span className="text-primary font-label-caps tracking-[0.25em] uppercase text-xs font-bold">
+            Arishu Creator Hub • Arish Through
+          </span>
+        </div>
+        <h1 className="font-display-lg text-3xl sm:text-4xl md:text-5xl text-white uppercase font-extrabold tracking-tight mb-3">
+          Discover Extraordinary <span className="text-gold-accent">Talent</span>
         </h1>
+        <p className="text-on-surface-variant/80 text-sm sm:text-base max-w-xl mb-6 font-body-md">
+          Connect directly with verified actors, directors, screenwriters, and creative visionaries within the Arishu Creator Hub ecosystem.
+        </p>
         <div className="w-full max-w-3xl relative">
           <input
             type="text"

@@ -65,10 +65,11 @@ export default function Navbar() {
 
   const navLinks = [
     { name: "Home", href: "/" },
+    { name: "Films", href: "/projects" },
+    { name: "Events", href: "/festival" },
     { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
     { name: "Membership", href: "/membership" },
-    { name: "About", href: "/about" },
     { name: "Creator Hub", href: "/creator" },
   ];
 
@@ -76,21 +77,24 @@ export default function Navbar() {
     <nav className="bg-surface/80 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
       <div className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 w-full max-w-container-max mx-auto">
         {/* Brand */}
-        <Link href="/" className="flex items-center">
-          <span className="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">
-            Arishu Creators Hub
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <span className="font-headline-sm text-lg md:text-xl font-black text-white tracking-wider uppercase group-hover:text-gold-accent transition-colors">
+            Arishu <span className="text-primary">Films</span>
+          </span>
+          <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-label-caps font-bold tracking-widest uppercase bg-primary/15 text-primary border border-primary/30">
+            Creators Hub
           </span>
         </Link>
 
-        {/* Navigation Links (Desktop) */}
-        <div className="hidden md:flex space-x-8">
+        {/* Navigation Links (Desktop/Tablet) */}
+        <div className="hidden md:flex items-center space-x-3 lg:space-x-5 xl:space-x-7">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
               <Link
                 key={link.name + link.href}
                 href={link.href}
-                className={`transition-all duration-200 font-body-md text-body-md ${
+                className={`transition-all duration-200 font-body-md text-sm xl:text-base ${
                   isActive
                     ? "text-primary font-bold border-b-2 border-primary pb-1"
                     : "text-on-surface-variant hover:text-primary"

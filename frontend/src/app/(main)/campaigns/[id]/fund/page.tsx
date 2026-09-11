@@ -160,6 +160,12 @@ export default function CampaignFundPage() {
       return;
     }
 
+    if (donorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail.trim())) {
+      setStripeError("Please enter a valid email address for your contribution confirmation.");
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;

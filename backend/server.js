@@ -1296,17 +1296,22 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
 // webhook_verified is still false, and Postgres locks the row for the duration
 // of the statement. Exactly one concurrent caller can win, so it is safe for the
 // webhook and the success-page redirect to race — the loser gets null and stops.
-async function claimTransaction(txnId, paymentIntentId) {
+async function claimTransaction(txnId, paymentIntentId, customerEmail = null) {
+  const updatePayload = {
+    status:              "captured",
+    verification_status: "verified",
+    webhook_verified:    true,
+    gateway_payment_id:  paymentIntentId,
+    payment_method:      "card",
+    updated_at:          new Date().toISOString(),
+  };
+  if (customerEmail) {
+    updatePayload.donor_email = customerEmail;
+  }
+
   const { data, error } = await supabaseAdmin
     .from("payment_transactions")
-    .update({
-      status:              "captured",
-      verification_status: "verified",
-      webhook_verified:    true,
-      gateway_payment_id:  paymentIntentId,
-      payment_method:      "card",
-      updated_at:          new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq("id", txnId)
     .eq("webhook_verified", false)
     .select("*")
@@ -1422,7 +1427,9 @@ async function confirmDonationBySession(session) {
   }
 
   const paymentIntentId = session.payment_intent || session.id;
-  const claimed = await claimTransaction(txn.id, paymentIntentId);
+  const customerEmail = session.customer_details?.email || session.customer_email || null;
+  const emailToSet = (!txn.donor_email && customerEmail) ? customerEmail : null;
+  const claimed = await claimTransaction(txn.id, paymentIntentId, emailToSet);
   if (!claimed) {
     return { credited: false, reason: "already-credited", txn };
   }

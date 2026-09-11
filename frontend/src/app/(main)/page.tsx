@@ -220,9 +220,10 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 max-w-5xl">
-          <span className="text-gold-accent font-label-caps tracking-[0.35em] md:tracking-[0.45em] uppercase mb-6 block text-xs md:text-sm font-semibold">
-            Independent Film Studio • Creativity without border
-          </span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-gold-accent/30 text-gold-accent font-label-caps tracking-[0.25em] md:tracking-[0.35em] uppercase mb-6 text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.15)]">
+            <span className="w-2 h-2 rounded-full bg-gold-accent animate-pulse" />
+            ARISHU FILMS • INDEPENDENT STUDIO &amp; CREATORS HUB
+          </div>
 
           <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-6 md:mb-8 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
@@ -235,12 +236,13 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-8">
-            <a
-              href="#featured-projects"
-              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-4 bg-white text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-lg"
+            <Link
+              href="/projects"
+              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-4 bg-primary text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-[0_0_30px_rgba(242,202,80,0.25)] cursor-pointer"
             >
-              Explore Films
-            </a>
+              Explore Our Films
+              <span className="material-symbols-outlined ml-2 text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+            </Link>
             <a
               href="#film-festival"
               className="flex items-center gap-4 group cursor-pointer justify-center sm:justify-start"
@@ -257,6 +259,125 @@ export default function HomePage() {
           </div>
         </div>
       </header>
+
+      {/* ── 1.5. Bento Navigation: Four Platform Pillars ── */}
+      <section className="py-12 md:py-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 md:mb-12 border-b border-white/5 pb-6">
+          <div>
+            <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] uppercase text-xs font-bold block mb-2">
+              The Platform Ecosystem
+            </span>
+            <h2 className="font-display-lg text-2xl sm:text-4xl md:text-5xl text-white uppercase font-extrabold tracking-tight">
+              Explore Our <span className="text-gold-accent">Pillars</span>
+            </h2>
+          </div>
+          <p className="text-on-surface-variant/70 text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md">
+            Four interconnected gateways uniting cinema production, global festivals, verified artists, and crowdfunded storytelling.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5 md:gap-6">
+          {/* Pillar 1: OUR FILMS */}
+          <Link
+            href="/projects"
+            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+          >
+            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
+            <div className="flex justify-between items-start relative z-10">
+              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
+                <span className="material-symbols-outlined text-2xl">movie</span>
+              </div>
+              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+                01 · Studio
+                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+            </div>
+            <div className="relative z-10 pt-8">
+              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
+                OUR FILMS
+              </h3>
+              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+                Original short films, festival award-winners, and screenlife dramas crafted with uncompromising directorial vision.
+              </p>
+            </div>
+          </Link>
+
+          {/* Pillar 2: EVENTS */}
+          <Link
+            href="/festival"
+            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+          >
+            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
+            <div className="flex justify-between items-start relative z-10">
+              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
+                <span className="material-symbols-outlined text-2xl">festival</span>
+              </div>
+              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+                02 · Showcase
+                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+            </div>
+            <div className="relative z-10 pt-8">
+              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
+                EVENTS &amp; FESTIVALS
+              </h3>
+              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+                The Short Spotlight editions, theatre screenings, filmmaker panels, and international networking gatherings.
+              </p>
+            </div>
+          </Link>
+
+          {/* Pillar 3: TALENT DISCOVERY */}
+          <Link
+            href="/talent"
+            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+          >
+            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
+            <div className="flex justify-between items-start relative z-10">
+              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
+                <span className="material-symbols-outlined text-2xl">stars</span>
+              </div>
+              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+                03 · Artists
+                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+            </div>
+            <div className="relative z-10 pt-8">
+              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
+                TALENT DISCOVERY
+              </h3>
+              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+                Verified actors, directors, screenwriters, and cinematographers ready for bold new independent casting calls.
+              </p>
+            </div>
+          </Link>
+
+          {/* Pillar 4: CAMPAIGNS */}
+          <Link
+            href="/campaigns"
+            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+          >
+            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
+            <div className="flex justify-between items-start relative z-10">
+              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
+                <span className="material-symbols-outlined text-2xl">campaign</span>
+              </div>
+              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+                04 · Crowdfunding
+                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+            </div>
+            <div className="relative z-10 pt-8">
+              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
+                CAMPAIGNS
+              </h3>
+              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+                Community-funded cinema. Back creators directly and receive behind-the-scenes rewards and official screening credits.
+              </p>
+            </div>
+          </Link>
+        </div>
+      </section>
 
       {/* ── 2. About Section: Artistry in Motion ── */}
       <section className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
@@ -303,9 +424,9 @@ export default function HomePage() {
             </div>
             <Link
               href="/projects"
-              className="text-on-surface-variant/70 font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-gold-accent transition-all duration-300 pb-2 border-b border-white/10 mt-6 md:mt-0 group inline-flex items-center"
+              className="text-gold-accent font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-white transition-all duration-300 pb-2 border-b border-gold-accent/40 hover:border-white/40 mt-6 md:mt-0 group inline-flex items-center"
             >
-              BROWSE ALL WORKS
+              Explore Our Films
               <span className="material-symbols-outlined align-middle ml-2 group-hover:translate-x-2 transition-transform text-sm">
                 arrow_forward
               </span>
