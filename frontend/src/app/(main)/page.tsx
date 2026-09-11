@@ -173,7 +173,7 @@ export default function HomePage() {
   const [selectedProject, setSelectedProject] = useState<ProjectDetail | null>(null);
   const [liveCampaigns, setLiveCampaigns] = useState<(Campaign & { profiles?: { full_name: string } | null })[]>([]);
   const [campaignsLoading, setCampaignsLoading] = useState(true);
-  const { formatDirect } = useCurrency();
+  const { format } = useCurrency();
 
   useEffect(() => {
     let active = true;
@@ -595,7 +595,7 @@ export default function HomePage() {
                         {/* Progress and Financials */}
                         <div className="mt-6 pt-4 border-t border-white/5 space-y-3">
                           <div className="flex justify-between items-center text-xs font-label-caps">
-                            <span className="text-white font-bold">{formatDirect(camp.raised_amount)}</span>
+                            <span className="text-white font-bold">{format(camp.raised_amount)}</span>
                             <span className="text-gold-accent font-bold">{progress}% funded</span>
                           </div>
                           <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -605,7 +605,7 @@ export default function HomePage() {
                             />
                           </div>
                           <div className="flex justify-between items-center text-[10px] text-on-surface-variant/60 font-label-caps">
-                            <span>Goal: {formatDirect(camp.goal_amount)}</span>
+                            <span>Goal: {format(camp.goal_amount)}</span>
                             <span>{camp.backers_count ?? 0} backers</span>
                           </div>
 

@@ -8,7 +8,8 @@ import {
   DEFAULT_CURRENCY,
   MEMBERSHIP_TIERS,
   getYearlySavings,
-  convertFromGbp,
+  convertCurrency,
+  convertFromInr,
   formatInCurrency,
   formatInCurrencyExact,
 } from "@/lib/money";
@@ -17,9 +18,9 @@ interface CurrencyContextType {
   currency: CurrencyCode;
   config: CurrencyConfig;
   setCurrency: (code: CurrencyCode) => void;
-  convert: (amountInGbp: number) => number;
-  format: (amountInGbp?: number | null, maxDigits?: number) => string;
-  formatExact: (amountInGbp?: number | null) => string;
+  convert: (amountInInr: number) => number;
+  format: (amountInInr?: number | null, maxDigits?: number) => string;
+  formatExact: (amountInInr?: number | null) => string;
   formatDirect: (amountInCurrentCurrency?: number | null, maxDigits?: number) => string;
   formatDirectExact: (amountInCurrentCurrency?: number | null) => string;
   pricing: {
@@ -121,15 +122,15 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const savings = useMemo(() => getYearlySavings(currency), [currency]);
 
-  const convert = (amountInGbp: number) => convertFromGbp(amountInGbp, currency);
+  const convert = (amountInInr: number) => convertCurrency(amountInInr, "INR", currency);
 
-  const format = (amountInGbp?: number | null, maxDigits?: number) => {
-    const converted = convertFromGbp(amountInGbp || 0, currency);
+  const format = (amountInInr?: number | null, maxDigits?: number) => {
+    const converted = convertCurrency(amountInInr || 0, "INR", currency);
     return formatInCurrency(converted, currency, maxDigits);
   };
 
-  const formatExact = (amountInGbp?: number | null) => {
-    const converted = convertFromGbp(amountInGbp || 0, currency);
+  const formatExact = (amountInInr?: number | null) => {
+    const converted = convertCurrency(amountInInr || 0, "INR", currency);
     return formatInCurrencyExact(converted, currency);
   };
 

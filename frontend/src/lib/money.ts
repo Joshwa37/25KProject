@@ -15,6 +15,7 @@ export interface CurrencyConfig {
   flag: string;
   locale: string;
   exchangeRateFromGbp: number; // e.g. 1 GBP = ~108.5 INR
+  inrPerUnit: number; // Value of 1 unit in INR (e.g. 1 USD = 83.5 INR, 1 GBP = 108.5 INR)
   minContribution: number;
   maxContribution: number;
 }
@@ -27,6 +28,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     flag: "🇮🇳",
     locale: "en-IN",
     exchangeRateFromGbp: 108.5,
+    inrPerUnit: 1.0,
     minContribution: 100,
     maxContribution: 1000000,
   },
@@ -37,6 +39,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     flag: "🇬🇧",
     locale: "en-GB",
     exchangeRateFromGbp: 1.0,
+    inrPerUnit: 108.5,
     minContribution: 1,
     maxContribution: 10000,
   },
@@ -47,6 +50,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     flag: "🇺🇸",
     locale: "en-US",
     exchangeRateFromGbp: 1.30,
+    inrPerUnit: 83.5,
     minContribution: 1.5,
     maxContribution: 13000,
   },
@@ -57,6 +61,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     flag: "🇪🇺",
     locale: "de-DE",
     exchangeRateFromGbp: 1.18,
+    inrPerUnit: 92.0,
     minContribution: 1.2,
     maxContribution: 12000,
   },
@@ -108,19 +113,48 @@ export function getYearlySavings(currency: CurrencyCode = "INR"): {
   };
 }
 
-/** Convert a base GBP amount to the target currency */
-export function convertFromGbp(amountInGbp: number, targetCurrency: CurrencyCode): number {
-  const config = CURRENCIES[targetCurrency] || CURRENCIES.INR;
-  const converted = (amountInGbp || 0) * config.exchangeRateFromGbp;
-  // Round sensibly for currency: integers for INR, 2 decimal places or rounded whole for others
-  if (targetCurrency === "INR") {
+/**
+ * Convert any amount from one currency to another using the platform's INR base.
+ * e.g. 10000 INR -> ~120 USD, ~92 GBP, ~109 EUR
+ */
+export function convertCurrency(
+  amount?: number | null,
+  fromCurrency: CurrencyCode | string | null = "INR",
+  toCurrency: CurrencyCode | string | null = "INR"
+): number {
+  const num = Number(amount) || 0;
+  const fromUpper = (fromCurrency || "INR").toUpperCase() as CurrencyCode;
+  const toUpper = (toCurrency || "INR").toUpperCase() as CurrencyCode;
+  const fromCode: CurrencyCode = CURRENCIES[fromUpper] ? fromUpper : "INR";
+  const toCode: CurrencyCode = CURRENCIES[toUpper] ? toUpper : "INR";
+
+  if (num === 0 || fromCode === toCode) return num;
+
+  const fromRate = CURRENCIES[fromCode]?.inrPerUnit || 1;
+  const toRate = CURRENCIES[toCode]?.inrPerUnit || 1;
+
+  // Convert from source to base INR, then to target currency
+  const inInr = num * fromRate;
+  const converted = inInr / toRate;
+
+  if (toCode === "INR") {
     return Math.round(converted);
   }
-  return Math.round(converted * 100) / 100;
+  return converted >= 100 ? Math.round(converted) : Math.round(converted * 100) / 100;
+}
+
+/** Convert a base INR amount to the target currency */
+export function convertFromInr(amountInInr?: number | null, targetCurrency: CurrencyCode | string | null = "INR"): number {
+  return convertCurrency(amountInInr, "INR", targetCurrency);
+}
+
+/** Convert a base GBP amount to the target currency (legacy support) */
+export function convertFromGbp(amountInGbp: number, targetCurrency: CurrencyCode | string | null): number {
+  return convertCurrency(amountInGbp, "GBP", targetCurrency);
 }
 
 /**
- * Format a number in a specific currency.
+ * Format a number in a specific currency (without conversion).
  */
 export function formatInCurrency(
   value?: number | null,
@@ -177,23 +211,29 @@ export const MIN_CONTRIBUTION = 100;
 
 export function formatMoney(
   value?: number | null,
-  maximumFractionDigits = 0,
-  currencyOverride?: CurrencyCode | string | null
+  maximumFractionDigits?: number,
+  currencyOverride?: CurrencyCode | string | null,
+  sourceCurrency: CurrencyCode | string | null = "INR"
 ): string {
-  const code: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
+  const targetCode: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
     ? (currencyOverride.toUpperCase() as CurrencyCode)
     : getActiveCurrency();
-  return formatInCurrency(value, code, maximumFractionDigits);
+
+  const converted = convertCurrency(value, sourceCurrency, targetCode);
+  return formatInCurrency(converted, targetCode, maximumFractionDigits);
 }
 
 export function formatMoneyExact(
   value?: number | null,
-  currencyOverride?: CurrencyCode | string | null
+  currencyOverride?: CurrencyCode | string | null,
+  sourceCurrency: CurrencyCode | string | null = "INR"
 ): string {
-  const code: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
+  const targetCode: CurrencyCode = (currencyOverride && CURRENCIES[currencyOverride.toUpperCase() as CurrencyCode])
     ? (currencyOverride.toUpperCase() as CurrencyCode)
     : getActiveCurrency();
-  return formatInCurrencyExact(value, code);
+
+  const converted = convertCurrency(value, sourceCurrency, targetCode);
+  return formatInCurrencyExact(converted, targetCode);
 }
 
 export function formatAmount(value?: number | null, locale = "en-GB"): string {

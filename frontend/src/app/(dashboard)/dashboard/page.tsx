@@ -297,7 +297,7 @@ export default function UserDashboardPage() {
                           <span className="block text-[10px] text-on-surface-variant/50">given anonymously</span>
                         )}
                       </td>
-                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatMoney(Number(p.amount), 0, p.currency || currency)}</td>
+                      <td className="p-4 text-on-surface font-bold whitespace-nowrap">{formatMoney(Number(p.amount), 0, currency, p.currency || "INR")}</td>
                       <td className="p-4">
                         <span className={`inline-block border px-2.5 py-0.5 rounded-sm font-label-caps text-[9px] ${
                           p.status === "success" ? "bg-green-500/10 border-green-500/30 text-green-400"

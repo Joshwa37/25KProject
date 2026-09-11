@@ -11,7 +11,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 type VelocityRange = "7D" | "30D" | "ALL";
 
 export default function CreatorAnalyticsPage() {
-  const { currency, config, formatDirect } = useCurrency();
+  const { currency, config, format } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -150,7 +150,7 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "monetization_on",
             label: "Total Funds Raised",
-            value: formatDirect(totalFunds),
+            value: format(totalFunds),
             sub: `${payments.length} payment${payments.length !== 1 ? "s" : ""}`,
           },
           {
@@ -162,13 +162,13 @@ export default function CreatorAnalyticsPage() {
           {
             icon: "avg_pace",
             label: "Avg Donation",
-            value: avgDonation > 0 ? formatDirect(avgDonation) : "—",
+            value: avgDonation > 0 ? format(avgDonation) : "—",
             sub: "per backer",
           },
           {
             icon: "emoji_events",
             label: "Largest Donation",
-            value: maxDonation > 0 ? formatDirect(maxDonation) : "—",
+            value: maxDonation > 0 ? format(maxDonation) : "—",
             sub: "single contribution",
           },
         ].map((kpi) => (
@@ -208,19 +208,19 @@ export default function CreatorAnalyticsPage() {
         <div className="flex items-center gap-4 sm:gap-6 divide-x divide-white/10 bg-[#12141a]/80 px-5 py-3 rounded-lg border border-white/5 shrink-0 overflow-x-auto">
           <div>
             <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Gross Raised</span>
-            <span className="text-base font-bold text-white">{formatDirect(totalFunds)}</span>
+            <span className="text-base font-bold text-white">{format(totalFunds)}</span>
           </div>
           <div className="pl-4 sm:pl-6">
             <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Stripe Fees (~2%)</span>
-            <span className="text-base font-bold text-error/80">− {formatDirect(Math.round(totalFunds * 0.02 * 100) / 100)}</span>
+            <span className="text-base font-bold text-error/80">− {format(Math.round(totalFunds * 0.02 * 100) / 100)}</span>
           </div>
           <div className="pl-4 sm:pl-6">
             <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Platform Commission (1%)</span>
-            <span className="text-base font-bold text-error/80">− {formatDirect(Math.round(totalFunds * 0.01 * 100) / 100)}</span>
+            <span className="text-base font-bold text-error/80">− {format(Math.round(totalFunds * 0.01 * 100) / 100)}</span>
           </div>
           <div className="pl-4 sm:pl-6">
             <span className="text-[10px] uppercase font-label-caps text-primary block">Estimated Net Payout</span>
-            <span className="text-base font-bold text-primary">{formatDirect(Math.round(totalFunds * 0.97 * 100) / 100)}</span>
+            <span className="text-base font-bold text-primary">{format(Math.round(totalFunds * 0.97 * 100) / 100)}</span>
           </div>
         </div>
       </div>
@@ -269,7 +269,7 @@ export default function CreatorAnalyticsPage() {
                       {/* Hover tooltip */}
                       {day.total > 0 && (
                         <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
-                          {formatDirect(day.total)}
+                          {format(day.total)}
                         </div>
                       )}
                       <div
@@ -322,7 +322,7 @@ export default function CreatorAnalyticsPage() {
                 <div key={country}>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-on-surface font-medium">{country}</span>
-                    <span className="text-primary font-bold">{formatDirect(amount)}</span>
+                    <span className="text-primary font-bold">{format(amount)}</span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div
@@ -393,7 +393,7 @@ export default function CreatorAnalyticsPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0, tx.currency || currency)}</span>
+                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0, currency, tx.currency || "INR")}</span>
                     </td>
                     <td className="p-4 text-on-surface-variant text-xs">
                       {[tx.donor_state, tx.donor_country].filter(Boolean).join(", ") || "—"}

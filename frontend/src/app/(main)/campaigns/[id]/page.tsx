@@ -31,7 +31,7 @@ type SupporterNote = {
 export default function CampaignDetailPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { formatDirect, currency } = useCurrency();
+  const { format, currency } = useCurrency();
 
   const [campaign, setCampaign] = useState<CampaignWithCreator | null>(null);
   const [backers, setBackers] = useState<SupporterNote[]>([]);
@@ -180,7 +180,7 @@ export default function CampaignDetailPage() {
       <div className="bg-surface-container/30 border-b border-white/5">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{formatDirect(campaign.raised_amount)}</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{format(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">RAISED</p>
           </div>
           <div className="text-center">
@@ -209,8 +209,8 @@ export default function CampaignDetailPage() {
             ></div>
           </div>
           <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>{formatDirect(campaign.raised_amount)} raised</span>
-            <span>Goal: {formatDirect(campaign.goal_amount)}</span>
+            <span>{format(campaign.raised_amount)} raised</span>
+            <span>Goal: {format(campaign.goal_amount)}</span>
           </div>
         </div>
       </div>
@@ -287,7 +287,7 @@ export default function CampaignDetailPage() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-bold text-sm text-white line-clamp-1">{b.donor_name}</span>
-                      <span className="text-xs text-primary font-bold">{formatMoney(b.amount, 0, b.currency || currency)}</span>
+                      <span className="text-xs text-primary font-bold">{formatMoney(b.amount, 0, currency, b.currency || "INR")}</span>
                     </div>
                     {b.supporter_message && (
                       <p className="text-xs text-on-surface-variant italic line-clamp-3 mb-3">
