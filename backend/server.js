@@ -19,7 +19,7 @@ app.use((req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   // Payment and account responses must never be cached by a proxy or browser.
   res.setHeader("Cache-Control", "no-store");
   res.removeHeader("X-Powered-By");
@@ -30,27 +30,50 @@ app.use((req, res, next) => {
 });
 app.disable("x-powered-by");
 
-// CORS: restrict to known origins when ALLOWED_ORIGINS is configured (comma-separated).
-// Falls back to permissive mode when unset so local development keeps working.
+// CORS: Allow production, preview, and local development origins
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
 
-if (allowedOrigins.length > 0) {
-  app.use(cors({
-    origin: (origin, cb) => {
-      // Allow server-to-server / same-origin requests that send no Origin header.
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(new Error("Origin not allowed by CORS policy."));
-    },
-    credentials: true,
-  }));
-  console.log("CORS restricted to:", allowedOrigins.join(", "));
-} else {
-  app.use(cors());
-  console.warn("WARNING: ALLOWED_ORIGINS is not set — CORS is open to all origins.");
-}
+const isOriginAllowed = (origin) => {
+  if (!origin) return true; // server-to-server, curl, mobile, same-origin
+  if (allowedOrigins.includes(origin)) return true;
+  // Allow all Vercel preview, branch, and production deployments for this project (e.g. 25-k-project-19gl.vercel.app)
+  if (/^https:\/\/25-k-project(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  // Allow official Arishu domain
+  if (/^https:\/\/([a-z0-9-]+\.)?arishufilms\.com$/i.test(origin)) return true;
+  // Allow local development ports
+  if (/^https?:\/\/localhost(:\d+)?$/i.test(origin)) return true;
+  if (/^https?:\/\/127\.0\.0\.1(:\d+)?$/i.test(origin)) return true;
+  return false;
+};
+
+const corsOptions = {
+  origin: (origin, cb) => {
+    if (isOriginAllowed(origin)) {
+      cb(null, true);
+    } else {
+      console.warn(`[CORS] Rejected origin: ${origin}`);
+      cb(null, false);
+    }
+  },
+  credentials: true,
+  methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+    "x-cron-secret",
+  ],
+  exposedHeaders: ["Content-Disposition", "Content-Length", "Content-Type"],
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
+
 
 // Stripe webhook signature verification needs the ORIGINAL raw request bytes.
 // express.json() would consume the stream first and hand the route a parsed
