@@ -150,7 +150,7 @@ export default function TalentDiscoveryPage() {
             age: ageFromDob(actor.dob) ?? (Number(actor.age) || null),
             skills: actor.skills || [],
             languages: actor.languages || [],
-            external_portfolio_url: actor.social_links?.use_external_portfolio && actor.social_links?.deployment_url ? actor.social_links.deployment_url : null,
+            external_portfolio_url: actor.social_links?.deployment_url || null,
             is_subscribed: Boolean(actor.profiles?.is_subscribed),
           }));
           setDbTalents(parsed);
@@ -740,9 +740,7 @@ export default function TalentDiscoveryPage() {
             {filteredTalents.map((talent) => (
               <Link
                 key={talent.id}
-                href={talent.external_portfolio_url || `/talent/${talent.id}`}
-                target={talent.external_portfolio_url ? "_blank" : undefined}
-                rel={talent.external_portfolio_url ? "noopener noreferrer" : undefined}
+                href={`/talent/${talent.id}`}
                 className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
               >
 

@@ -81,7 +81,6 @@ export default function PortfolioPage() {
   // Deployment Preview
   const [deploymentUrl, setDeploymentUrl] = useState("");
   const [deploymentName, setDeploymentName] = useState("");
-  const [useExternalPortfolio, setUseExternalPortfolio] = useState(false);
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -188,7 +187,6 @@ export default function PortfolioPage() {
       setActorAwards(actorProf.awards || []);
       setDeploymentUrl(actorProf.social_links?.deployment_url || "");
       setDeploymentName(actorProf.social_links?.deployment_name || "");
-      setUseExternalPortfolio(actorProf.social_links?.use_external_portfolio === true);
     } else {
       setActorDob("");
       setActorAge(25);
@@ -216,7 +214,6 @@ export default function PortfolioPage() {
       setActorAwards([]);
       setDeploymentUrl("");
       setDeploymentName("");
-      setUseExternalPortfolio(false);
     }
   };
 
@@ -600,7 +597,6 @@ export default function PortfolioPage() {
             ...actorProfile?.social_links,
             deployment_url: deploymentUrl.trim(),
             deployment_name: deploymentName.trim(),
-            use_external_portfolio: useExternalPortfolio,
           }
         };
       }
@@ -623,26 +619,6 @@ export default function PortfolioPage() {
     }
   };
 
-  const handleToggleExternalPortfolioDirectly = async (val: boolean) => {
-    if (!user) return;
-    setUseExternalPortfolio(val);
-    try {
-      const updatedSocials = {
-        ...actorProfile?.social_links,
-        use_external_portfolio: val,
-      };
-      const { error: err } = await supabase
-        .from("actor_profiles")
-        .update({ social_links: updatedSocials })
-        .eq("user_id", user.id);
-
-      if (err) throw err;
-      setActorProfile((prev) => (prev ? { ...prev, social_links: updatedSocials } : prev));
-      setSuccess(val ? "Set external portfolio as main public profile!" : "Switched back to standard profile.");
-    } catch (err) {
-      console.error("Toggle error:", errorMessage(err));
-    }
-  };
 
 
   const handleOpenGatedModal = (modal: ModalType) => {
@@ -696,17 +672,13 @@ export default function PortfolioPage() {
         <div className="flex gap-4">
           {actorProfile ? (
             <Link
-              href={
-                useExternalPortfolio && deploymentUrl
-                  ? deploymentUrl
-                  : `/talent/${actorProfile.user_id}`
-              }
+              href={`/talent/${actorProfile.user_id}`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">
-                {useExternalPortfolio && deploymentUrl ? "open_in_new" : "visibility"}
+                visibility
               </span>
               Preview Profile
             </Link>
@@ -1035,45 +1007,26 @@ export default function PortfolioPage() {
                   </div>
                 </a>
 
-                {/* Quick Toggle: Set External Portfolio as Main Public Profile */}
-                <div className="mt-4 p-4 rounded-xl bg-[#0c0e12] border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className={`material-symbols-outlined text-xl ${useExternalPortfolio ? "text-primary" : "text-on-surface-variant/50"}`}>
-                      {useExternalPortfolio ? "domain_verification" : "language"}
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-on-surface flex items-center gap-2">
-                        Set Portfolio Link as Main Public Profile
-                        {useExternalPortfolio && (
-                          <span className="bg-primary/20 text-primary border border-primary/30 text-[9px] px-2 py-0.5 rounded-full font-label-caps uppercase tracking-wider">
-                            ACTIVE ✓
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
-                        {useExternalPortfolio
-                          ? "Visitors to your profile and Preview Profile button will redirect directly to your portfolio site."
-                          : "Enable to redirect visitors from your public profile link directly to your custom portfolio."}
-                      </p>
-                    </div>
+                {/* Attached Info Note */}
+                <div className="mt-4 p-4 rounded-xl bg-[#0c0e12] border border-white/10 flex items-center gap-3">
+                  <span className="material-symbols-outlined text-xl text-primary">
+                    check_circle
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-on-surface">
+                      Portfolio Link Attached
+                    </p>
+                    <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
+                      A &ldquo;View Portfolio&rdquo; button is displayed on your public profile so visitors can explore your work.
+                    </p>
                   </div>
-
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={useExternalPortfolio}
-                      onChange={(e) => handleToggleExternalPortfolioDirectly(e.target.checked)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                  </label>
                 </div>
               </>
             ) : (
               <div className="bg-[#0c0e12]/40 border border-white/5 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center">
                 <span className="material-symbols-outlined text-3xl text-on-surface-variant/40 mb-2">add_link</span>
                 <p className="text-xs font-bold text-on-surface">No Portfolio Link Attached</p>
-                <p className="text-[10px] text-on-surface-variant mt-1">Add your live portfolio or website link to display a preview card</p>
+                <p className="text-[10px] text-on-surface-variant mt-1">Add your live portfolio or website link to display a &ldquo;View Portfolio&rdquo; button on your public profile</p>
               </div>
             )}
           </section>
@@ -1908,22 +1861,14 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="pt-2 border-t border-white/10">
-                    <label className="flex items-start gap-3 cursor-pointer group bg-surface p-4 rounded-xl border border-white/10 hover:border-primary/40 transition-all">
-                      <input
-                        type="checkbox"
-                        checked={useExternalPortfolio}
-                        onChange={(e) => setUseExternalPortfolio(e.target.checked)}
-                        className="mt-1 w-4 h-4 rounded border-white/20 text-primary focus:ring-primary bg-[#15171c]"
-                      />
-                      <div>
-                        <span className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors block">
-                          Set as Main Public Profile (Redirect Visitors)
-                        </span>
-                        <span className="text-xs text-on-surface-variant/80 block mt-0.5 leading-relaxed">
-                          When checked, clicking <strong>&ldquo;Preview Profile&rdquo;</strong> and anyone visiting your public profile link will be redirected directly to your portfolio website.
-                        </span>
-                      </div>
-                    </label>
+                    <div className="flex items-start gap-3 bg-surface p-4 rounded-xl border border-white/10">
+                      <span className="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5">
+                        info
+                      </span>
+                      <p className="text-xs text-on-surface-variant/80 leading-relaxed">
+                        When you add a link here, a <strong className="text-primary">&ldquo;View Portfolio&rdquo;</strong> button will automatically appear on your public profile, allowing visitors to open and explore your external site.
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
