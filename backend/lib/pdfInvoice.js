@@ -1,4 +1,5 @@
-﻿const PDFDocument = require('pdfkit');
+const PDFDocument = require('pdfkit');
+const { LEGAL_CONFIG } = require('./legalConfig');
 
 /**
  * Generates an authoritative PDF settlement invoice for a campaign payout.
@@ -13,8 +14,8 @@ function generatePayoutInvoicePdf(invoice, outStream) {
         size: 'A4',
         margin: 40,
         info: {
-          Title: 'Arishu Films Payout Invoice - ' + (invoice.invoiceNumber || invoice.id),
-          Author: 'Arishu Films Ltd',
+          Title: `${LEGAL_CONFIG.shortName} Payout Invoice - ` + (invoice.invoiceNumber || invoice.id),
+          Author: LEGAL_CONFIG.legalName,
           Subject: 'Creator Payout & Campaign Financial Settlement Invoice',
           Keywords: 'payout, invoice, arishu films, settlement, creator',
         }
@@ -61,13 +62,13 @@ function generatePayoutInvoicePdf(invoice, outStream) {
       doc.fillColor('#FFFFFF')
          .fontSize(18)
          .font('Helvetica-Bold')
-         .text('ARISHU FILMS LTD', 55, 52);
+         .text(LEGAL_CONFIG.legalName.toUpperCase(), 55, 52);
 
       doc.fillColor('#94A3B8')
          .fontSize(8.5)
          .font('Helvetica')
-         .text('Arishu Creators Hub • Official Financial Settlement Invoice', 55, 74)
-         .text('UK Company No: 16733473 • England & Wales • info@arishufilms.com • https://arishufilms.com', 55, 86);
+         .text(`${LEGAL_CONFIG.name} • Official Financial Settlement Invoice`, 55, 74)
+         .text(`UK Company No: ${LEGAL_CONFIG.companyNumber} • ${LEGAL_CONFIG.jurisdiction} • ${LEGAL_CONFIG.officialEmail} • ${LEGAL_CONFIG.officialWebsite}`, 55, 86);
 
       // Gold Accent Strip
       doc.rect(40, 105, 515, 3).fill(primaryColor);
@@ -255,7 +256,7 @@ function generatePayoutInvoicePdf(invoice, outStream) {
       doc.moveTo(40, footerY).lineTo(555, footerY).stroke(lineBorder);
 
       doc.fillColor(textMuted).fontSize(7.5).font('Helvetica')
-         .text('Arishu Films Ltd • Registered in England and Wales (Company No. 16733473) • Official Settlement Invoice Document', 40, footerY + 8, { align: 'center', width: 515 })
+         .text(`${LEGAL_CONFIG.legalName} • Registered in ${LEGAL_CONFIG.jurisdiction} (Company No. ${LEGAL_CONFIG.companyNumber}) • Official Settlement Invoice Document`, 40, footerY + 8, { align: 'center', width: 515 })
          .text('Generated: ' + new Date().toISOString() + ' • Authoritative Database Reference: ' + (invoice.id || invoice.invoiceNumber), 40, footerY + 18, { align: 'center', width: 515 });
 
       doc.end();

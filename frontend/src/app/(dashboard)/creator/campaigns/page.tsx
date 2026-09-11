@@ -532,7 +532,7 @@ export default function CreatorCampaignsPage() {
       if (!session?.access_token) {
         throw new Error("Please log in to download the settlement invoice.");
       }
-      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaignId}/invoice/download`, {
+      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaignId}/invoice/pdf`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (!res.ok) {

@@ -2771,83 +2771,102 @@ app.get("/api/creator/campaigns/:id/payout-status", async (req, res) => {
   }
 });
 
-// GET /api/payouts/:id/invoice
-// Fetches full settlement invoice data for creators and admins.
-app.get("/api/payouts/:id/invoice", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Authentication required." });
+// Helper to structure authoritative invoice data from database payout row
+function buildPayoutInvoiceData(payout) {
+  return {
+    id: payout.id,
+    invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
+    status: payout.status,
+    issuedAt: payout.requested_at,
+    reviewedAt: payout.reviewed_at,
+    paidAt: payout.paid_at,
+    bankTransferReference: payout.bank_transfer_reference,
+    adminNotes: payout.admin_notes,
+    campaign: {
+      id: payout.campaigns?.id || payout.campaign_id,
+      title: payout.campaigns?.title || "Campaign",
+      backersCount: payout.campaigns?.backers_count || 0,
+    },
+    creator: {
+      fullName: payout.profiles?.full_name || "Creator",
+      email: payout.profiles?.email || "",
+    },
+    bank: {
+      bankName: payout.payout_bank_name,
+      accountHolder: payout.payout_account_holder,
+      accountNumberMasked: payout.payout_account_number
+        ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
+        : "••••",
+      ifscCode: payout.payout_ifsc_code,
+      sortCode: payout.payout_sort_code,
+      countryCode: payout.payout_country_code,
+    },
+    financials: {
+      currency: payout.currency || "USD",
+      grossAmount: Number(payout.gross_amount),
+      gatewayProcessingFees: Number(payout.gateway_processing_fees),
+      platformCommissionRate: Number(payout.platform_commission_rate),
+      platformCommissionAmount: Number(payout.platform_commission_amount),
+      netPayoutAmount: Number(payout.net_payout_amount),
+      feeBreakdown: payout.fee_breakdown || null,
+    },
+  };
+}
+
+// Streams the authoritative vector PDF invoice as an HTTP attachment response
+function streamInvoicePdfResponse(invoiceData, res) {
+  const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, "");
+  const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  return generatePayoutInvoicePdf(invoiceData, res);
+}
+
+// Verifies caller authorization (campaign creator or admin) and fetches payout record
+async function fetchAuthorizedPayout(payoutId, user) {
+  const { data: payout, error: pErr } = await supabaseAdmin
+    .from("campaign_payouts")
+    .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+    .eq("id", payoutId)
+    .maybeSingle();
+
+  if (pErr) throw pErr;
+  if (!payout) return { errorStatus: 404, errorMessage: "Payout invoice not found." };
+
+  const isCreator = payout.creator_id === user.id;
+  let isAdmin = false;
+  if (!isCreator) {
+    const { data: adminRow } = await supabaseAdmin
+      .from("admin_users")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    isAdmin = Boolean(adminRow);
   }
 
-  const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
-  if (userErr || !user) {
-    return res.status(401).json({ error: "Invalid token." });
+  if (!isCreator && !isAdmin) {
+    return { errorStatus: 403, errorMessage: "Unauthorized to view this invoice." };
   }
+
+  return { payout };
+}
+
+// GET /api/payouts/:id/invoice
+// Fetches full settlement invoice data for creators and admins (JSON by default, PDF on request)
+app.get("/api/payouts/:id/invoice", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
   try {
-    const { data: payout, error: pErr } = await supabaseAdmin
-      .from("campaign_payouts")
-      .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
-      .eq("id", req.params.id)
-      .maybeSingle();
+    const { payout: authorizedPayout, errorStatus, errorMessage: authError } = await fetchAuthorizedPayout(req.params.id, user);
+    if (authError) return res.status(errorStatus).json({ error: authError });
 
-    if (pErr) throw pErr;
-    if (!payout) return res.status(404).json({ error: "Payout invoice not found." });
-
-    // Check if user is the creator or an admin
-    const isCreator = payout.creator_id === user.id;
-    let isAdmin = false;
-    if (!isCreator) {
-      const { data: adminRow } = await supabaseAdmin
-        .from("admin_users")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      isAdmin = !!adminRow;
-    }
-
-    if (!isCreator && !isAdmin) {
-      return res.status(403).json({ error: "Unauthorized to view this invoice." });
-    }
-
-    const invoiceData = {
-      id: payout.id,
-      invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
-      status: payout.status,
-      issuedAt: payout.requested_at,
-      reviewedAt: payout.reviewed_at,
-      paidAt: payout.paid_at,
-      bankTransferReference: payout.bank_transfer_reference,
-      adminNotes: payout.admin_notes,
-      campaign: {
-        id: payout.campaigns?.id || payout.campaign_id,
-        title: payout.campaigns?.title || "Campaign",
-        backersCount: payout.campaigns?.backers_count || 0,
-      },
-      creator: {
-        fullName: payout.profiles?.full_name || "Creator",
-        email: payout.profiles?.email || "",
-      },
-      bank: {
-        bankName: payout.payout_bank_name,
-        accountHolder: payout.payout_account_holder,
-        accountNumberMasked: payout.payout_account_number
-          ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
-          : "••••",
-        ifscCode: payout.payout_ifsc_code,
-        sortCode: payout.payout_sort_code,
-        countryCode: payout.payout_country_code,
-      },
-      financials: {
-        currency: payout.currency || "USD",
-        grossAmount: Number(payout.gross_amount),
-        gatewayProcessingFees: Number(payout.gateway_processing_fees),
-        platformCommissionRate: Number(payout.platform_commission_rate),
-        platformCommissionAmount: Number(payout.platform_commission_amount),
-        netPayoutAmount: Number(payout.net_payout_amount),
-        feeBreakdown: payout.fee_breakdown || null,
-      },
-    };
+    const invoiceData = buildPayoutInvoiceData(authorizedPayout);
 
     const isPdfRequest =
       req.query.download === "pdf" ||
@@ -2855,41 +2874,40 @@ app.get("/api/payouts/:id/invoice", async (req, res) => {
       req.headers.accept?.includes("application/pdf");
 
     if (isPdfRequest) {
-      const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .slice(0, 40)
-        .replace(/^-+|-+$/g, "");
-      const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
-
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      return generatePayoutInvoicePdf(invoiceData, res);
+      return streamInvoicePdfResponse(invoiceData, res);
     }
 
     return res.status(200).json({
       success: true,
       invoice: invoiceData,
     });
-
   } catch (err) {
     console.error("Error fetching invoice:", err);
     return res.status(500).json({ error: "Could not fetch settlement invoice." });
   }
 });
 
-// GET /api/creator/campaigns/:id/invoice/download
-// Directly streams the authoritative settlement invoice PDF for a campaign
-app.get("/api/creator/campaigns/:id/invoice/download", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Authentication required." });
-  }
+// GET /api/payouts/:id/invoice/pdf — Dedicated endpoint to stream payout PDF directly
+app.get("/api/payouts/:id/invoice/pdf", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
-  const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(authHeader.split(" ")[1]);
-  if (userErr || !user) {
-    return res.status(401).json({ error: "Invalid token." });
+  try {
+    const { payout: authorizedPayout, errorStatus, errorMessage: authError } = await fetchAuthorizedPayout(req.params.id, user);
+    if (authError) return res.status(errorStatus).json({ error: authError });
+
+    const invoiceData = buildPayoutInvoiceData(authorizedPayout);
+    return streamInvoicePdfResponse(invoiceData, res);
+  } catch (err) {
+    console.error("Error streaming payout invoice PDF:", err);
+    return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
   }
+});
+
+// Common handler for creator campaign invoice PDF
+async function handleCreatorCampaignInvoicePdf(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
   const campaignId = req.params.id;
 
@@ -2917,68 +2935,27 @@ app.get("/api/creator/campaigns/:id/invoice/download", async (req, res) => {
         .select("id")
         .eq("user_id", user.id)
         .maybeSingle();
-      isAdmin = !!adminRow;
+      isAdmin = Boolean(adminRow);
     }
 
     if (!isCreator && !isAdmin) {
       return res.status(403).json({ error: "Unauthorized to access this settlement invoice." });
     }
 
-    const invoiceData = {
-      id: payout.id,
-      invoiceNumber: payout.invoice_number || `INV-${payout.id.slice(0, 8).toUpperCase()}`,
-      status: payout.status,
-      issuedAt: payout.requested_at,
-      reviewedAt: payout.reviewed_at,
-      paidAt: payout.paid_at,
-      bankTransferReference: payout.bank_transfer_reference,
-      adminNotes: payout.admin_notes,
-      campaign: {
-        id: payout.campaigns?.id || payout.campaign_id,
-        title: payout.campaigns?.title || "Campaign",
-        backersCount: payout.campaigns?.backers_count || 0,
-      },
-      creator: {
-        fullName: payout.profiles?.full_name || "Creator",
-        email: payout.profiles?.email || "",
-      },
-      bank: {
-        bankName: payout.payout_bank_name,
-        accountHolder: payout.payout_account_holder,
-        accountNumberMasked: payout.payout_account_number
-          ? `•••• •••• •••• ${payout.payout_account_number.slice(-4)}`
-          : "••••",
-        ifscCode: payout.payout_ifsc_code,
-        sortCode: payout.payout_sort_code,
-        countryCode: payout.payout_country_code,
-      },
-      financials: {
-        currency: payout.currency || "USD",
-        grossAmount: Number(payout.gross_amount),
-        gatewayProcessingFees: Number(payout.gateway_processing_fees),
-        platformCommissionRate: Number(payout.platform_commission_rate),
-        platformCommissionAmount: Number(payout.platform_commission_amount),
-        netPayoutAmount: Number(payout.net_payout_amount),
-        feeBreakdown: payout.fee_breakdown || null,
-      },
-    };
-
-    const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .slice(0, 40)
-      .replace(/^-+|-+$/g, "");
-    const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
-
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-    return generatePayoutInvoicePdf(invoiceData, res);
-
+    const invoiceData = buildPayoutInvoiceData(payout);
+    return streamInvoicePdfResponse(invoiceData, res);
   } catch (err) {
-    console.error("Error downloading campaign invoice:", err);
+    console.error("Error downloading campaign invoice PDF:", err);
     return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
   }
-});
+}
+
+// GET /api/creator/campaigns/:id/invoice/pdf — Dedicated endpoint
+app.get("/api/creator/campaigns/:id/invoice/pdf", handleCreatorCampaignInvoicePdf);
+
+// GET /api/creator/campaigns/:id/invoice/download — Backward compatible alias
+app.get("/api/creator/campaigns/:id/invoice/download", handleCreatorCampaignInvoicePdf);
+
 
 // GET /api/admin/payouts — Lists all withdrawal requests for admin review
 app.get("/api/admin/payouts", async (req, res) => {
@@ -3149,56 +3126,71 @@ app.post("/api/admin/payouts/:id/reject", async (req, res) => {
 async function checkCampaignDeadlines() {
   try {
     const now = new Date().toISOString();
+    const leaseCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
-    // Query campaigns that:
-    // 1. Have an elapsed deadline (deadline <= now)
-    // 2. Are not already closed OR haven't had their conclusion email dispatched
-    // 3. campaign_end_notification_sent is false or null
-    const { data: expiredCampaigns, error: fetchErr } = await supabaseAdmin
+    // Query campaigns with elapsed deadline where notification has not been confirmed sent
+    const { data: candidates, error: fetchErr } = await supabaseAdmin
       .from("campaigns")
-      .select("id, title, creator_id, raised_amount, goal_amount, deadline, status, campaign_end_notification_sent, profiles:creator_id ( full_name, email )")
+      .select("id, title, creator_id, raised_amount, goal_amount, deadline, status, campaign_end_notification_sent, campaign_end_notification_status, campaign_end_notification_claimed_at, campaign_end_notification_attempts, profiles:creator_id ( full_name, email )")
       .lte("deadline", now)
-      .neq("status", "Closed")
-      .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false");
+      .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false")
+      .order("deadline", { ascending: true })
+      .limit(50);
 
     if (fetchErr) {
       console.error("[Campaign Deadline Engine] Error querying expired campaigns:", fetchErr.message);
       return { processed: 0, error: fetchErr.message };
     }
 
-    if (!expiredCampaigns || expiredCampaigns.length === 0) {
+    if (!candidates || candidates.length === 0) {
       return { processed: 0, expired: 0 };
     }
 
-    console.log(`[Campaign Deadline Engine] Found ${expiredCampaigns.length} campaign(s) with elapsed funding periods.`);
+    // Filter out in-flight sending attempts unless their lease has expired (>5 mins)
+    const eligibleCampaigns = candidates.filter((c) => {
+      if (c.campaign_end_notification_sent === true) return false;
+      if (c.campaign_end_notification_status === "sending") {
+        if (c.campaign_end_notification_claimed_at && c.campaign_end_notification_claimed_at > leaseCutoff) {
+          return false; // In-flight attempt still active
+        }
+      }
+      return true;
+    });
+
+    if (eligibleCampaigns.length === 0) {
+      return { processed: 0, inFlight: candidates.length };
+    }
+
+    console.log(`[Campaign Deadline Engine] Found ${eligibleCampaigns.length} campaign(s) ready for deadline settlement audit.`);
     let processedCount = 0;
 
-    for (const camp of expiredCampaigns) {
-      // Atomic idempotency check and state transition in database:
-      const { data: updatedCamp, error: updateErr } = await supabaseAdmin
+    for (const camp of eligibleCampaigns) {
+      // 1. Atomically transition campaign to 'Closed' and claim notification sending lock.
+      // Notice: campaign_end_notification_sent REMAINS FALSE until email delivery succeeds!
+      const currentAttempts = camp.campaign_end_notification_attempts || 0;
+      const { data: claimedCamp, error: claimErr } = await supabaseAdmin
         .from("campaigns")
         .update({
           status: "Closed",
-          campaign_end_notification_sent: true,
-          campaign_end_notification_sent_at: new Date().toISOString(),
+          campaign_end_notification_status: "sending",
+          campaign_end_notification_claimed_at: new Date().toISOString(),
+          campaign_end_notification_attempts: currentAttempts + 1,
           updated_at: new Date().toISOString(),
         })
         .eq("id", camp.id)
         .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false")
-        .select()
-        .single();
+        .select("*, profiles:creator_id ( full_name, email )")
+        .maybeSingle();
 
-      if (updateErr || !updatedCamp) {
-        // Already processed concurrently by another worker or process
-        console.warn(`[Campaign Deadline Engine] Skipped campaign ${camp.id} (concurrently processed or update condition unmet).`);
+      if (claimErr || !claimedCamp) {
+        console.warn(`[Campaign Deadline Engine] Skipped campaign ${camp.id} (concurrently claimed or already updated).`);
         continue;
       }
 
-      processedCount++;
-      console.log(`[Campaign Deadline Engine] Marked campaign ${camp.id} ("${camp.title}") as Closed.`);
+      console.log(`[Campaign Deadline Engine] Transitioned campaign ${camp.id} ("${camp.title}") to Closed and claimed notification lease.`);
 
-      // Compute authoritative USD figures
-      const gross = Number(camp.raised_amount) || 0;
+      // 2. Compute authoritative USD figures
+      const gross = Number(claimedCamp.raised_amount) || 0;
       const commission = Math.round(gross * 0.01 * 100) / 100;
       const creatorPayable = Math.max(0, Math.round((gross - commission) * 100) / 100);
 
@@ -3206,7 +3198,7 @@ async function checkCampaignDeadlines() {
       const { data: bankRow } = await supabaseAdmin
         .from("actor_payout_details")
         .select("account_number")
-        .eq("profile_id", camp.creator_id)
+        .eq("profile_id", claimedCamp.creator_id)
         .maybeSingle();
 
       const hasBankDetails = Boolean(bankRow && bankRow.account_number);
@@ -3215,36 +3207,81 @@ async function checkCampaignDeadlines() {
       const { data: existingPayout } = await supabaseAdmin
         .from("campaign_payouts")
         .select("status")
-        .eq("campaign_id", camp.id)
+        .eq("campaign_id", claimedCamp.id)
         .maybeSingle();
 
+      // 3. Attempt email dispatch
+      let mailSuccess = false;
+      let mailErrorMsg = null;
+
       try {
-        await sendCampaignEndedNotification({
-          campaign: camp,
-          creator: camp.profiles,
+        const mailResult = await sendCampaignEndedNotification({
+          campaign: claimedCamp,
+          creator: claimedCamp.profiles,
           gross,
           commission,
           creatorPayable,
           hasBankDetails,
           payoutStatus: existingPayout ? existingPayout.status : "Pending Creator Request",
         });
-        console.log(`[Campaign Deadline Engine] Dispatched conclusion email for campaign ${camp.id} to official admins.`);
+
+        if (mailResult && (mailResult.messageId || mailResult.accepted?.length > 0)) {
+          mailSuccess = true;
+        } else {
+          mailErrorMsg = "Email transport returned no messageId";
+        }
       } catch (mailErr) {
-        console.error(`[Campaign Deadline Engine] Failed sending conclusion email for campaign ${camp.id}:`, mailErr.message);
+        mailErrorMsg = mailErr.message || "Failed to dispatch email";
+        console.error(`[Campaign Deadline Engine] Email failed for campaign ${claimedCamp.id}:`, mailErrorMsg);
+      }
+
+      // 4. Update status: ONLY set campaign_end_notification_sent = true upon verified success!
+      if (mailSuccess) {
+        await supabaseAdmin
+          .from("campaigns")
+          .update({
+            campaign_end_notification_sent: true,
+            campaign_end_notification_sent_at: new Date().toISOString(),
+            campaign_end_notification_status: "sent",
+            campaign_end_notification_last_error: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", claimedCamp.id);
+
+        processedCount++;
+        console.log(`[Campaign Deadline Engine] Campaign ${claimedCamp.id} notification successfully sent and marked sent=true.`);
+      } else {
+        // Retain a retryable failed state: sent remains false, lease cleared for next check
+        await supabaseAdmin
+          .from("campaigns")
+          .update({
+            campaign_end_notification_sent: false,
+            campaign_end_notification_status: "failed",
+            campaign_end_notification_last_error: String(mailErrorMsg).slice(0, 500),
+            campaign_end_notification_claimed_at: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", claimedCamp.id);
+
+        console.warn(`[Campaign Deadline Engine] Campaign ${claimedCamp.id} notification marked failed (retryable on next cycle).`);
       }
     }
 
-    return { processed: processedCount, totalExpired: expiredCampaigns.length };
+    return { processed: processedCount, totalEligible: eligibleCampaigns.length };
   } catch (err) {
     console.error("[Campaign Deadline Engine] Fatal uncaught error:", err);
     return { processed: 0, error: err.message };
   }
 }
 
-// POST /api/admin/check-campaign-deadlines — Manual or cron trigger for deadline monitor
-app.post("/api/admin/check-campaign-deadlines", async (req, res) => {
+// Handler for manual admin trigger and automated server-side cron triggers
+async function handleCheckCampaignDeadlinesRoute(req, res) {
+  const authHeader = req.headers.authorization || "";
   const cronSecret = req.headers["x-cron-secret"] || req.query.cron_secret;
-  const isAuthorizedCron = process.env.CRON_SECRET && cronSecret === process.env.CRON_SECRET;
+
+  const isAuthorizedCron =
+    (process.env.CRON_SECRET && (cronSecret === process.env.CRON_SECRET || authHeader === `Bearer ${process.env.CRON_SECRET}`)) ||
+    (req.headers["user-agent"] && req.headers["user-agent"].includes("vercel-cron"));
 
   if (!isAuthorizedCron) {
     const admin = await requireAdmin(req, res);
@@ -3259,10 +3296,15 @@ app.post("/api/admin/check-campaign-deadlines", async (req, res) => {
       result,
     });
   } catch (err) {
-    console.error("Manual deadline check error:", err);
+    console.error("Deadline check route error:", err);
     return res.status(500).json({ error: "Failed to run campaign deadline audit." });
   }
-});
+}
+
+app.get("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
+app.post("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
+app.get("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
+app.post("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
 
 // Periodic deadline check runner (runs every 60s in persistent Node environments)
 let deadlineCheckInterval = null;

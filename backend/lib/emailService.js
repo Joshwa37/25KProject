@@ -1,18 +1,48 @@
 const nodemailer = require("nodemailer");
+const { LEGAL_CONFIG } = require("./legalConfig");
 
-// The authoritative Arishu Films official administrative contact email
-const OFFICIAL_ADMIN_EMAIL = process.env.ADMIN_CONTACT_EMAIL || "info@arishufilms.com";
+/**
+ * Returns the deduplicated list of administrative recipients.
+ * Combines the authoritative official contact email with configured ADMIN_EMAILS,
+ * ensuring no recipient receives duplicate emails.
+ *
+ * @returns {string[]} Deduplicated array of lowercase email addresses
+ */
+function getDeduplicatedAdminRecipients() {
+  const official = (process.env.ADMIN_CONTACT_EMAIL || LEGAL_CONFIG.officialEmail).trim().toLowerCase();
+  const configured = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => Boolean(e) && e.includes("@"));
 
-// Additional administrative emails configured for alert notifications
-const CONFIGURED_ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+  return Array.from(new Set([official, ...configured]));
+}
 
-// Combined recipient list ensuring info@arishufilms.com is always included
-const ALL_ADMIN_RECIPIENTS = Array.from(
-  new Set([OFFICIAL_ADMIN_EMAIL.toLowerCase(), ...CONFIGURED_ADMIN_EMAILS])
-);
+/**
+ * Resolves the production admin portal URL from the active environment
+ * without hardcoding static deployment hosts.
+ *
+ * Checks in order:
+ * 1. APP_BASE_URL
+ * 2. NEXT_PUBLIC_APP_URL
+ * 3. ALLOWED_ORIGINS (first secure origin)
+ * 4. LEGAL_CONFIG.officialWebsite
+ *
+ * @returns {string} Fully qualified URL to the admin portal
+ */
+function getAdminPortalUrl() {
+  const rawBase =
+    process.env.APP_BASE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.ALLOWED_ORIGINS
+      ? process.env.ALLOWED_ORIGINS.split(",")
+          .map((s) => s.trim())
+          .find((o) => o.startsWith("https://") || o.startsWith("http://"))
+      : null) ||
+    LEGAL_CONFIG.officialWebsite;
+
+  return `${rawBase.replace(/\/+$/, "")}/admin`;
+}
 
 /**
  * Builds or retrieves the configured nodemailer transporter.
@@ -32,7 +62,7 @@ function createEmailTransporter() {
     });
   }
 
-  // Fallback: Safe logger transport for environments without live SMTP credentials
+  // Safe simulated logger transport for environments without live SMTP credentials
   return {
     sendMail: async (mailOptions) => {
       console.log("──────────────────────────────────────────────────────────────────");
@@ -43,7 +73,7 @@ function createEmailTransporter() {
       console.log("──────────────────────────────────────────────────────────────────");
       console.log(mailOptions.text || mailOptions.html);
       console.log("──────────────────────────────────────────────────────────────────");
-      return { messageId: "simulated-" + Date.now(), accepted: [mailOptions.to] };
+      return { messageId: "msg-" + Date.now(), accepted: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to] };
     },
   };
 }
@@ -60,7 +90,7 @@ const transporter = createEmailTransporter();
  * @param {number} params.creatorPayable - Net payable USD
  * @param {boolean} params.hasBankDetails - Whether creator has bank payout details
  * @param {string} params.payoutStatus - Current payout status description
- * @returns {Promise<Object>}
+ * @returns {Promise<Object>} Object containing messageId and accepted recipients
  */
 async function sendCampaignEndedNotification({
   campaign,
@@ -79,7 +109,7 @@ async function sendCampaignEndedNotification({
     }) +
     " USD";
 
-  const recipients = ALL_ADMIN_RECIPIENTS.join(", ");
+  const recipients = getDeduplicatedAdminRecipients();
   const subject = "Campaign Funding Period Ended — Payout Review Required";
 
   const campaignTitle = campaign.title || "Untitled Campaign";
@@ -95,11 +125,7 @@ async function sendCampaignEndedNotification({
     ? "Verified payout bank coordinates on file"
     : "Pending creator bank payout coordinates setup";
 
-  const adminBaseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.ALLOWED_ORIGINS?.split(",")[0] ||
-    "https://25-k-project.vercel.app";
-  const adminReviewUrl = `${adminBaseUrl}/admin`;
+  const adminReviewUrl = getAdminPortalUrl();
 
   const plainText = `
 Campaign Funding Period Ended — Payout Review Required
@@ -111,7 +137,7 @@ CAMPAIGN DETAILS:
 - Campaign ID: ${campaignId}
 - Campaign Goal: ${goalAmount}
 - Gross Accumulated Contributions: ${grossRaised}
-- Arishu Films Platform Fee (1%): -${platformFee}
+- ${LEGAL_CONFIG.shortName} Platform Fee (${LEGAL_CONFIG.platformFeePercent}%): -${platformFee}
 - Creator Gross Payable: ${payableAmount}
 - Funding Period Concluded: ${endedAt}
 
@@ -148,65 +174,73 @@ Campaign completion does not automatically transfer funds. Payouts must be revie
     .grid-table td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
     .grid-table td.label { color: #94a3b8; width: 45%; }
     .grid-table td.val { color: #ffffff; font-weight: 600; text-align: right; }
-    .payable-row td { background: rgba(242, 202, 80, 0.08); padding: 12px 8px; font-size: 14px; }
-    .payable-row td.val { color: #F2CA50; font-size: 16px; }
-    .button { display: inline-block; background: #F2CA50; color: #0c0e12; font-weight: 700; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 13px; margin: 16px 0; }
-    .footer { padding: 16px 24px; background: #0c0e12; border-top: 1px solid rgba(255,255,255,0.05); font-size: 11px; color: #64748b; line-height: 1.5; }
+    .grid-table td.val-payable { color: #F2CA50; font-weight: 700; font-size: 15px; text-align: right; }
+    .btn-container { text-align: center; margin: 24px 0 12px 0; }
+    .btn { display: inline-block; background: #F2CA50; color: #11141d; font-weight: 700; font-size: 14px; text-decoration: none; padding: 12px 28px; border-radius: 8px; }
+    .footer { background: #0c0e12; padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.05); font-size: 11px; color: #64748b; text-align: center; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>Arishu Films • Campaign Concluded</h1>
-      <p>Official Administrator Settlement Notification</p>
+      <h1>${LEGAL_CONFIG.legalName.toUpperCase()}</h1>
+      <p>${LEGAL_CONFIG.name} • Automated Settlement Monitoring Notification</p>
     </div>
     <div class="content">
       <div class="notice-box">
-        <p>Funding period has ended. Please review and process the creator payout.</p>
+        <p>⚠️ Funding period has ended. Please review and process the creator payout.</p>
       </div>
 
       <div class="section-title">Financial Settlement Summary</div>
       <table class="grid-table">
         <tr><td class="label">Campaign Title</td><td class="val">${campaignTitle}</td></tr>
-        <tr><td class="label">Campaign ID</td><td class="val" style="font-family: monospace; font-size: 11px;">${campaignId}</td></tr>
-        <tr><td class="label">Campaign Target Goal</td><td class="val">${goalAmount}</td></tr>
-        <tr><td class="label">Gross Accumulated Contributions</td><td class="val">${grossRaised}</td></tr>
-        <tr><td class="label">Arishu Platform Fee (1%)</td><td class="val" style="color: #ef4444;">− ${platformFee}</td></tr>
-        <tr class="payable-row"><td class="label" style="color: #ffffff; font-weight: 700;">Creator Gross Payable</td><td class="val">${payableAmount}</td></tr>
+        <tr><td class="label">Campaign Goal</td><td class="val">${goalAmount}</td></tr>
+        <tr><td class="label">Gross USD Raised</td><td class="val">${grossRaised}</td></tr>
+        <tr><td class="label">Arishu Platform Fee (1%)</td><td class="val" style="color:#ef4444;">-${platformFee}</td></tr>
+        <tr><td class="label">Creator Gross Payable</td><td class="val-payable">${payableAmount}</td></tr>
+        <tr><td class="label">Deadline Concluded</td><td class="val">${endedAt}</td></tr>
       </table>
 
-      <div class="section-title">Creator & Disbursement Details</div>
+      <div class="section-title">Creator & Bank Details</div>
       <table class="grid-table">
-        <tr><td class="label">Creator Full Name</td><td class="val">${creatorName}</td></tr>
+        <tr><td class="label">Creator Name</td><td class="val">${creatorName}</td></tr>
         <tr><td class="label">Creator Email</td><td class="val">${creatorEmail}</td></tr>
-        <tr><td class="label">Bank Setup Status</td><td class="val">${bankStatus}</td></tr>
-        <tr><td class="label">Current Payout State</td><td class="val">${payoutStatus}</td></tr>
-        <tr><td class="label">Funding Period Concluded</td><td class="val">${endedAt}</td></tr>
+        <tr><td class="label">Bank Coordinates</td><td class="val">${bankStatus}</td></tr>
+        <tr><td class="label">Payout Status</td><td class="val">${payoutStatus || "Pending Review"}</td></tr>
       </table>
 
-      <div style="text-align: center; margin-top: 24px;">
-        <a href="${adminReviewUrl}" class="button">Open Admin Payout Review Portal →</a>
+      <div class="btn-container">
+        <a href="${adminReviewUrl}" class="btn">Open Admin Dashboard & Review Payout</a>
       </div>
+
+      <p style="font-size:11px; color:#64748b; margin-top:20px; line-height:1.5;">
+        <strong>Policy Notice:</strong> Reaching the campaign funding deadline transitions the campaign to Closed and alerts administration. Funds are <em>not</em> automatically transferred. All disbursements are verified and executed manually by platform administrators.
+      </p>
     </div>
     <div class="footer">
-      <p>This automated notification is issued to authorized administrators of Arishu Films Ltd (${OFFICIAL_ADMIN_EMAIL}). All campaign calculations are denominated in USD. Campaign ending does not trigger automatic bank disbursements.</p>
+      ${LEGAL_CONFIG.legalName} • Registered in ${LEGAL_CONFIG.jurisdiction} (Company No. ${LEGAL_CONFIG.companyNumber})<br>
+      Automated System Message • Do not reply directly to this notification.
     </div>
   </div>
 </body>
 </html>
 `;
 
-  return transporter.sendMail({
-    from: `"Arishu Creators Hub" <${OFFICIAL_ADMIN_EMAIL}>`,
+  const mailOptions = {
+    from: `"${LEGAL_CONFIG.name}" <${LEGAL_CONFIG.officialEmail}>`,
     to: recipients,
-    subject,
+    subject: `[${LEGAL_CONFIG.shortName}] ${subject} — "${campaignTitle}"`,
     text: plainText,
-    html,
-  });
+    html: html,
+  };
+
+  const info = await transporter.sendMail(mailOptions);
+  return info;
 }
 
 module.exports = {
-  OFFICIAL_ADMIN_EMAIL,
-  ALL_ADMIN_RECIPIENTS,
   sendCampaignEndedNotification,
+  getDeduplicatedAdminRecipients,
+  getAdminPortalUrl,
+  createEmailTransporter,
 };

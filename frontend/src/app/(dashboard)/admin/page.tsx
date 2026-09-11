@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
 
-      const res = await fetch(`${BACKEND_URL}/api/payouts/${payoutId}/invoice?download=pdf`, {
+      const res = await fetch(`${BACKEND_URL}/api/payouts/${payoutId}/invoice/pdf`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
           Accept: "application/pdf",
