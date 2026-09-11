@@ -243,4 +243,5 @@ module.exports = {
   getDeduplicatedAdminRecipients,
   getAdminPortalUrl,
   createEmailTransporter,
+  OFFICIAL_ADMIN_EMAIL: LEGAL_CONFIG.officialEmail,
 };

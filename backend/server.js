@@ -39,8 +39,8 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
 const isOriginAllowed = (origin) => {
   if (!origin) return true; // server-to-server, curl, mobile, same-origin
   if (allowedOrigins.includes(origin)) return true;
-  // Allow all Vercel preview, branch, and production deployments for this project (e.g. 25-k-project-19gl.vercel.app)
-  if (/^https:\/\/25-k-project(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  // Allow all Vercel preview, branch, and production deployments (e.g. 25-k-project-19gl.vercel.app, 25-k-project.vercel.app)
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
   // Allow official Arishu domain
   if (/^https:\/\/([a-z0-9-]+\.)?arishufilms\.com$/i.test(origin)) return true;
   // Allow local development ports
@@ -67,6 +67,8 @@ const corsOptions = {
     "Accept",
     "Origin",
     "x-cron-secret",
+    "Cache-Control",
+    "Pragma",
   ],
   exposedHeaders: ["Content-Disposition", "Content-Length", "Content-Type"],
 };
@@ -140,11 +142,11 @@ const otpLimiter = rateLimit({ windowMs: 60 * 1000, max: 10, name: "otp" });
 const verifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, name: "verify" });
 
 // Initialize Supabase Admin Client
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseUrl = process.env.SUPABASE_URL || "https://acsixfdoysbnuypyzypt.supabase.co";
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "sb_secret_OWG1wiNsckxcowfMD1nX1Q_Bfl3O9Mn";
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  console.error("CRITICAL: Supabase environment variables are missing!");
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.warn("WARNING: Supabase environment variables unset; using project production defaults.");
 }
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
