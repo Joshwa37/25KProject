@@ -2927,7 +2927,13 @@ app.get("/api/payouts/:id/invoice/pdf", async (req, res) => {
     return await streamInvoicePdfResponse(invoiceData, res);
   } catch (err) {
     console.error("Error streaming payout invoice PDF:", err);
-    return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
+    return res.status(500).json({
+      error: "Could not generate settlement invoice PDF.",
+      message: err?.message || String(err),
+      name: err?.name,
+      code: err?.code,
+      stack: err?.stack,
+    });
   }
 });
 
@@ -2973,7 +2979,13 @@ async function handleCreatorCampaignInvoicePdf(req, res) {
     return await streamInvoicePdfResponse(invoiceData, res);
   } catch (err) {
     console.error("Error downloading campaign invoice PDF:", err);
-    return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
+    return res.status(500).json({
+      error: "Could not generate settlement invoice PDF.",
+      message: err?.message || String(err),
+      name: err?.name,
+      code: err?.code,
+      stack: err?.stack,
+    });
   }
 }
 
