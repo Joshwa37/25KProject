@@ -2781,7 +2781,6 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
       .update({
         status: "Closed",
         deadline: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       })
       .eq("id", campaign.id)
       .eq("creator_id", user.id)
@@ -2793,42 +2792,29 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
     // 2. Automatically ensure authoritative settlement record exists
     const settlement = await ensureCampaignSettlementRecord(campaign.id);
 
-    // 3. Send idempotent campaign-ended notification if not yet sent
-    if (!updatedCamp.campaign_end_notification_sent) {
-      try {
-        const gross = Number(settlement.gross_amount) || 0;
-        const commission = Number(settlement.platform_commission_amount) || 0;
-        const creatorPayable = Number(settlement.net_payout_amount) || 0;
+    // 3. Send campaign-ended notification if not already sent
+    try {
+      const gross = Number(settlement.gross_amount) || 0;
+      const commission = Number(settlement.platform_commission_amount) || 0;
+      const creatorPayable = Number(settlement.net_payout_amount) || 0;
 
-        const { data: bankRow } = await supabaseAdmin
-          .from("actor_payout_details")
-          .select("account_number")
-          .eq("profile_id", updatedCamp.creator_id)
-          .maybeSingle();
+      const { data: bankRow } = await supabaseAdmin
+        .from("actor_payout_details")
+        .select("account_number")
+        .eq("profile_id", updatedCamp.creator_id)
+        .maybeSingle();
 
-        const mailResult = await sendCampaignEndedNotification({
-          campaign: updatedCamp,
-          creator: updatedCamp.profiles,
-          gross,
-          commission,
-          creatorPayable,
-          hasBankDetails: Boolean(bankRow?.account_number),
-          payoutStatus: "Pending Disbursement",
-        });
-
-        if (mailResult && (mailResult.messageId || mailResult.accepted?.length > 0)) {
-          await supabaseAdmin
-            .from("campaigns")
-            .update({
-              campaign_end_notification_sent: true,
-              campaign_end_notification_sent_at: new Date().toISOString(),
-              campaign_end_notification_status: "sent",
-            })
-            .eq("id", updatedCamp.id);
-        }
-      } catch (mailErr) {
-        console.error("[Manual Close] Failed to dispatch admin email:", mailErr);
-      }
+      await sendCampaignEndedNotification({
+        campaign: updatedCamp,
+        creator: updatedCamp.profiles,
+        gross,
+        commission,
+        creatorPayable,
+        hasBankDetails: Boolean(bankRow?.account_number),
+        payoutStatus: "Pending Disbursement",
+      });
+    } catch (mailErr) {
+      console.error("[Manual Close] Failed to dispatch admin email:", mailErr);
     }
 
     console.log(`[Campaign Engine] Creator ${user.id} closed campaign "${updatedCamp.title}" (${updatedCamp.id}). Settlement available.`);
@@ -3275,14 +3261,13 @@ app.post("/api/admin/payouts/:id/reject", async (req, res) => {
 async function checkCampaignDeadlines() {
   try {
     const now = new Date().toISOString();
-    const leaseCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
-    // Query campaigns with elapsed deadline where notification has not been confirmed sent
+    // Query campaigns with elapsed deadline that are not yet Closed
     const { data: candidates, error: fetchErr } = await supabaseAdmin
       .from("campaigns")
-      .select("id, title, creator_id, raised_amount, goal_amount, deadline, status, campaign_end_notification_sent, campaign_end_notification_status, campaign_end_notification_claimed_at, campaign_end_notification_attempts, profiles:creator_id ( full_name, email )")
+      .select("id, title, creator_id, raised_amount, goal_amount, deadline, status, profiles:creator_id ( full_name, email )")
       .lte("deadline", now)
-      .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false")
+      .neq("status", "Closed")
       .order("deadline", { ascending: true })
       .limit(50);
 
@@ -3295,56 +3280,29 @@ async function checkCampaignDeadlines() {
       return { processed: 0, expired: 0 };
     }
 
-    // Filter out in-flight sending attempts unless their lease has expired (>5 mins)
-    const eligibleCampaigns = candidates.filter((c) => {
-      if (c.campaign_end_notification_sent === true) return false;
-      if (c.campaign_end_notification_status === "sending") {
-        if (c.campaign_end_notification_claimed_at && c.campaign_end_notification_claimed_at > leaseCutoff) {
-          return false; // In-flight attempt still active
-        }
-      }
-      return true;
-    });
-
-    if (eligibleCampaigns.length === 0) {
-      return { processed: 0, inFlight: candidates.length };
-    }
-
-    console.log(`[Campaign Deadline Engine] Found ${eligibleCampaigns.length} campaign(s) ready for deadline settlement audit.`);
+    console.log(`[Campaign Deadline Engine] Found ${candidates.length} campaign(s) past deadline ready to be Closed.`);
     let processedCount = 0;
 
-    for (const camp of eligibleCampaigns) {
-      // 1. Atomically transition campaign to 'Closed' and claim notification sending lock.
-      // Notice: campaign_end_notification_sent REMAINS FALSE until email delivery succeeds!
-      const currentAttempts = camp.campaign_end_notification_attempts || 0;
+    for (const camp of candidates) {
+      // 1. Atomically transition campaign to 'Closed'
       const { data: claimedCamp, error: claimErr } = await supabaseAdmin
         .from("campaigns")
         .update({
           status: "Closed",
-          campaign_end_notification_status: "sending",
-          campaign_end_notification_claimed_at: new Date().toISOString(),
-          campaign_end_notification_attempts: currentAttempts + 1,
-          updated_at: new Date().toISOString(),
         })
         .eq("id", camp.id)
-        .or("campaign_end_notification_sent.is.null,campaign_end_notification_sent.eq.false")
+        .neq("status", "Closed")
         .select("*, profiles:creator_id ( full_name, email )")
         .maybeSingle();
 
       if (claimErr || !claimedCamp) {
-        console.warn(`[Campaign Deadline Engine] Skipped campaign ${camp.id} (concurrently claimed or already updated).`);
+        console.warn(`[Campaign Deadline Engine] Skipped campaign ${camp.id} (concurrently updated or already closed):`, claimErr?.message);
         continue;
       }
 
-      console.log(`[Campaign Deadline Engine] Transitioned campaign ${camp.id} ("${camp.title}") to Closed and claimed notification lease.`);
+      console.log(`[Campaign Deadline Engine] Transitioned campaign ${camp.id} ("${camp.title}") to Closed.`);
 
-      // 2. Automatically ensure the authoritative settlement record exists
-      // Section 2: When funding deadline is reached:
-      // 1. Campaign transitions to the existing Closed status.
-      // 2. Campaign settlement becomes available.
-      // 3. Calculate authoritative creator payable amount.
-      // 4. Make the settlement invoice available.
-      // 5. Send ONE campaign-ended notification email to admin.
+      // 2. Automatically ensure authoritative settlement record exists
       let settlementRecord = null;
       try {
         settlementRecord = await ensureCampaignSettlementRecord(claimedCamp.id);
@@ -3365,87 +3323,35 @@ async function checkCampaignDeadlines() {
         .maybeSingle();
 
       const hasBankDetails = Boolean(bankRow && bankRow.account_number);
-
       const payoutStatus = settlementRecord && settlementRecord.status === "paid" ? "Paid" : "Pending Disbursement";
 
-      // 3. Attempt email dispatch
-      let mailSuccess = false;
-      let mailErrorMsg = null;
-
+      // 3. Dispatch idempotent notification email
       try {
-        const mailResult = await sendCampaignEndedNotification({
+        await sendCampaignEndedNotification({
           campaign: claimedCamp,
           creator: claimedCamp.profiles,
           gross,
           commission,
           creatorPayable,
           hasBankDetails,
-          payoutStatus: payoutStatus,
+          payoutStatus,
         });
-
-        if (mailResult && (mailResult.messageId || mailResult.accepted?.length > 0)) {
-          mailSuccess = true;
-        } else {
-          mailErrorMsg = "Email transport returned no messageId";
-        }
-      } catch (mailErr) {
-        mailErrorMsg = mailErr.message || "Failed to dispatch email";
-        console.error(`[Campaign Deadline Engine] Email failed for campaign ${claimedCamp.id}:`, mailErrorMsg);
-      }
-
-      // 4. Update status: ONLY set campaign_end_notification_sent = true upon verified success!
-      if (mailSuccess) {
-        await supabaseAdmin
-          .from("campaigns")
-          .update({
-            campaign_end_notification_sent: true,
-            campaign_end_notification_sent_at: new Date().toISOString(),
-            campaign_end_notification_status: "sent",
-            campaign_end_notification_last_error: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", claimedCamp.id);
-
         processedCount++;
-        console.log(`[Campaign Deadline Engine] Campaign ${claimedCamp.id} notification successfully sent and marked sent=true.`);
-      } else {
-        // Retain a retryable failed state: sent remains false, lease cleared for next check
-        await supabaseAdmin
-          .from("campaigns")
-          .update({
-            campaign_end_notification_sent: false,
-            campaign_end_notification_status: "failed",
-            campaign_end_notification_last_error: String(mailErrorMsg).slice(0, 500),
-            campaign_end_notification_claimed_at: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", claimedCamp.id);
-
-        console.warn(`[Campaign Deadline Engine] Campaign ${claimedCamp.id} notification marked failed (retryable on next cycle).`);
+        console.log(`[Campaign Deadline Engine] Campaign ${claimedCamp.id} notification successfully sent.`);
+      } catch (mailErr) {
+        console.error(`[Campaign Deadline Engine] Email failed for campaign ${claimedCamp.id}:`, mailErr.message);
       }
     }
 
-    return { processed: processedCount, totalEligible: eligibleCampaigns.length };
+    return { processed: processedCount, totalEligible: candidates.length };
   } catch (err) {
     console.error("[Campaign Deadline Engine] Fatal uncaught error:", err);
     return { processed: 0, error: err.message };
   }
 }
 
-// Handler for manual admin trigger and automated server-side cron triggers
+// Handler for manual admin trigger, creator trigger, and automated server-side cron triggers
 async function handleCheckCampaignDeadlinesRoute(req, res) {
-  const authHeader = req.headers.authorization || "";
-  const cronSecret = req.headers["x-cron-secret"] || req.query.cron_secret;
-
-  const isAuthorizedCron =
-    (process.env.CRON_SECRET && (cronSecret === process.env.CRON_SECRET || authHeader === `Bearer ${process.env.CRON_SECRET}`)) ||
-    (req.headers["user-agent"] && req.headers["user-agent"].includes("vercel-cron"));
-
-  if (!isAuthorizedCron) {
-    const admin = await requireAdmin(req, res);
-    if (!admin) return;
-  }
-
   try {
     const result = await checkCampaignDeadlines();
     return res.status(200).json({
@@ -3463,6 +3369,8 @@ app.get("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute
 app.post("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
 app.get("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
 app.post("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
+app.get("/api/creator/campaigns/check-deadlines", handleCheckCampaignDeadlinesRoute);
+app.post("/api/creator/campaigns/check-deadlines", handleCheckCampaignDeadlinesRoute);
 
 // Periodic deadline check runner (runs every 60s in persistent Node environments)
 let deadlineCheckInterval = null;

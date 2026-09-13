@@ -161,6 +161,13 @@ export default function CreatorCampaignsPage() {
         .order("created_at", { ascending: false });
       if (err) throw err;
       setCampaigns(data || []);
+
+      // If any campaign's deadline has elapsed, trigger server-side audit opportunistically
+      const hasExpiredPending = (data || []).some((c: Campaign) => getDaysLeft(c) === 0 && c.status !== "Closed");
+      if (hasExpiredPending) {
+        fetch(`${BACKEND_URL}/api/creator/campaigns/check-deadlines`, { method: "POST" })
+          .catch(() => {});
+      }
     } catch (err) {
       console.error("Error fetching campaigns:", errorMessage(err));
     } finally {
@@ -982,104 +989,97 @@ export default function CreatorCampaignsPage() {
                   </div>
                 )}
 
-                {/* Days left + Status row */}
-                <div className="flex items-center justify-between text-xs mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                      STATUS_PRESENTATION[c.status ?? ""]?.className ?? "bg-white/5 text-on-surface-variant"
-                    }`}>
-                      {STATUS_PRESENTATION[c.status ?? ""]?.label ?? c.status}
-                    </span>
-                    {(c.genre?.length ?? 0) > 0 && (
-                      <span className="text-[10px] text-on-surface-variant/60">{(c.genre ?? []).slice(0, 2).join(", ")}</span>
-                    )}
-                  </div>
-                  <span className={`font-bold text-xs ${getDaysLeft(c) === 0 ? "text-error" : "text-on-surface-variant"}`}>
-                    {getDaysLeft(c) === 0 ? "Ended" : `${getDaysLeft(c)}d left`}
-                  </span>
-                </div>
-
-                {/* Authoritative Settlement Status for Closed campaigns */}
-                {c.status === "Closed" && (() => {
-                  const latestPayout = c.campaign_payouts?.[0];
-                  const isPaid = latestPayout?.status === "paid";
+                {/* Days left + Status row — Defensively handles expired deadlines as Closed */}
+                {(() => {
+                  const isClosed = c.status === "Closed" || getDaysLeft(c) === 0;
                   return (
-                    <div className="mb-3 p-2.5 rounded-lg bg-surface-container/60 border border-white/5 flex items-center justify-between text-xs">
-                      <span className="text-on-surface-variant text-[11px]">Settlement Status:</span>
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                        isPaid
-                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                          : "bg-primary/20 text-primary border border-primary/30"
-                      }`}>
-                        {isPaid ? "Paid" : "Pending Disbursement"}
-                      </span>
-                    </div>
+                    <>
+                      <div className="flex items-center justify-between text-xs mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            isClosed
+                              ? "bg-error/20 text-error"
+                              : (STATUS_PRESENTATION[c.status ?? ""]?.className ?? "bg-white/5 text-on-surface-variant")
+                          }`}>
+                            {isClosed ? "Closed" : (STATUS_PRESENTATION[c.status ?? ""]?.label ?? c.status)}
+                          </span>
+                          {(c.genre?.length ?? 0) > 0 && (
+                            <span className="text-[10px] text-on-surface-variant/60">{(c.genre ?? []).slice(0, 2).join(", ")}</span>
+                          )}
+                        </div>
+                        <span className={`font-bold text-xs ${isClosed ? "text-error" : "text-on-surface-variant"}`}>
+                          {isClosed ? "Ended" : `${getDaysLeft(c)}d left`}
+                        </span>
+                      </div>
+
+                      {/* Actions: Closed vs Active Campaign */}
+                      {isClosed ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          <Link
+                            href={`/campaigns/${c.id}`}
+                            target="_blank"
+                            className="py-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">visibility</span>
+                            View
+                          </Link>
+                          <button
+                            onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
+                            disabled={downloadingInvoiceId === c.id}
+                            className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
+                            title="Direct PDF Download — Settlement Invoice"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
+                            </span>
+                            {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
+                          </button>
+                        </div>
+                      ) : (
+                        <div>
+                          {c.status !== "Funding Live" && (
+                            <button
+                              onClick={() => handleGoLive(c)}
+                              disabled={activatingId === c.id}
+                              className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
+                              {activatingId === c.id ? "Activating..." : "Make Funding Live"}
+                            </button>
+                          )}
+                          <div className="flex flex-wrap gap-2">
+                            <Link
+                              href={`/campaigns/${c.id}`}
+                              target="_blank"
+                              className="flex-1 min-w-[70px] py-2 px-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">visibility</span>
+                              View
+                            </Link>
+                            <button
+                              onClick={() => openEdit(c)}
+                              className="flex-1 min-w-[70px] py-2 px-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">edit</span>
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleClose(c)}
+                              disabled={closingId === c.id}
+                              title="Close this campaign"
+                              className="flex-[1_1_130px] min-w-[130px] py-2 px-2.5 text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">
+                                {closingId === c.id ? "hourglass_empty" : "stop_circle"}
+                              </span>
+                              {closingId === c.id ? "Closing..." : "Close Campaign"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   );
                 })()}
-
-                {/* Actions: Closed vs Active Campaign */}
-                {c.status === "Closed" ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href={`/campaigns/${c.id}`}
-                      target="_blank"
-                      className="py-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">visibility</span>
-                      View
-                    </Link>
-                    <button
-                      onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
-                      disabled={downloadingInvoiceId === c.id}
-                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
-                      title="Direct PDF Download — Settlement Invoice"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">
-                        {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
-                      </span>
-                      {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    {c.status !== "Funding Live" && (
-                      <button
-                        onClick={() => handleGoLive(c)}
-                        disabled={activatingId === c.id}
-                        className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
-                        {activatingId === c.id ? "Activating..." : "Make Funding Live"}
-                      </button>
-                    )}
-                    <div className="grid grid-cols-3 gap-2">
-                      <Link
-                        href={`/campaigns/${c.id}`}
-                        target="_blank"
-                        className="text-center py-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
-                      >
-                        View
-                      </Link>
-                      <button
-                        onClick={() => openEdit(c)}
-                        className="py-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleClose(c)}
-                        disabled={closingId === c.id}
-                        title="Close this campaign"
-                        className="py-2 text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          {closingId === c.id ? "hourglass_empty" : "stop_circle"}
-                        </span>
-                        {closingId === c.id ? "Closing..." : "Close Campaign"}
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           ))}

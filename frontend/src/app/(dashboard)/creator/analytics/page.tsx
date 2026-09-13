@@ -193,37 +193,7 @@ export default function CreatorAnalyticsPage() {
         ))}
       </div>
 
-      {/* ── Accumulated Commission & Payout Summary (Option B) ─────────── */}
-      <div className="bg-gradient-to-r from-primary/10 via-surface-container/60 to-surface-container/30 border border-primary/20 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>
-            <span>Settlement &amp; Commission Model (Option B)</span>
-          </div>
-          <p className="text-sm text-on-surface-variant max-w-xl">
-            Individual backer contributions fund your campaign at 100% gross value. Upon creator withdrawal, the 1% Arishu Films platform commission and payment gateway processing fees are deducted from the accumulated total.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-4 sm:gap-6 divide-x divide-white/10 bg-[#12141a]/80 px-5 py-3 rounded-lg border border-white/5 shrink-0 overflow-x-auto">
-          <div>
-            <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Gross Raised</span>
-            <span className="text-base font-bold text-white">{format(totalFunds)}</span>
-          </div>
-          <div className="pl-4 sm:pl-6">
-            <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Stripe Fees (~2%)</span>
-            <span className="text-base font-bold text-error/80">− {format(Math.round(totalFunds * 0.02 * 100) / 100)}</span>
-          </div>
-          <div className="pl-4 sm:pl-6">
-            <span className="text-[10px] uppercase font-label-caps text-on-surface-variant block">Platform Commission (1%)</span>
-            <span className="text-base font-bold text-error/80">− {format(Math.round(totalFunds * 0.01 * 100) / 100)}</span>
-          </div>
-          <div className="pl-4 sm:pl-6">
-            <span className="text-[10px] uppercase font-label-caps text-primary block">Estimated Net Payout</span>
-            <span className="text-base font-bold text-primary">{format(Math.round(totalFunds * 0.97 * 100) / 100)}</span>
-          </div>
-        </div>
-      </div>
 
       {/* ── Velocity Chart + Demographics ────────────────────────────────── */}
       <div className="grid grid-cols-12 gap-gutter">
