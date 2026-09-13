@@ -1,4 +1,13 @@
 const PDFDocument = require('pdfkit');
+// Statically require standard fonts so Vercel @vercel/nft traces and bundles them into the Lambda artifact
+try {
+  require('pdfkit/standard-fonts/Helvetica');
+  require('pdfkit/standard-fonts/HelveticaBold');
+  require('pdfkit/standard-fonts/Courier');
+  require('pdfkit/standard-fonts/TimesRoman');
+} catch (fontTraceErr) {
+  // Graceful fallback if bundled differently
+}
 const { LEGAL_CONFIG } = require('./legalConfig');
 
 /**
