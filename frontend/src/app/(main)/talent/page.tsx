@@ -60,7 +60,6 @@ export default function TalentDiscoveryPage() {
   const [loading, setLoading] = useState(true);
 
   // Filter States
-  const [onlyVerified, setOnlyVerified] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState("All Roles");
   const [selectedAgeRange, setSelectedAgeRange] = useState("All Ages");
@@ -168,9 +167,6 @@ export default function TalentDiscoveryPage() {
 
   // Only use real DB profiles — no hardcoded mock data
   const filteredTalents = dbTalents.filter((t) => {
-    // 0. Verified Members Filter
-    if (onlyVerified && !t.is_subscribed) return false;
-
     // 1. Text Search query (Name, role, skills, languages)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -272,7 +268,6 @@ export default function TalentDiscoveryPage() {
   };
 
   const handleResetFilters = () => {
-    setOnlyVerified(false);
     setSearchQuery("");
     setSelectedRole("All Roles");
     setSelectedAgeRange("All Ages");
@@ -346,32 +341,6 @@ export default function TalentDiscoveryPage() {
           </div>
           <div className="space-y-6">
 
-            {/* Verified Pro Quick Toggle */}
-            <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-base" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  verified
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-on-surface">Verified Pro</p>
-                  <p className="text-[10px] text-on-surface-variant/70">Subscribed Creators</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOnlyVerified((v) => !v)}
-                className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
-                  onlyVerified ? "bg-primary" : "bg-white/10"
-                }`}
-              >
-                <div
-                  className={`w-3.5 h-3.5 rounded-full bg-[#0F1115] absolute top-0.5 transition-transform ${
-                    onlyVerified ? "left-5" : "left-1"
-                  }`}
-                />
-              </button>
-            </div>
-            
             {/* Primary Role Filter */}
             <div className="flex flex-col gap-2">
               <label className="font-label-caps text-label-caps text-on-surface-variant">
@@ -750,17 +719,7 @@ export default function TalentDiscoveryPage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
 
-                {/* Verified Pro Badge */}
-                {talent.is_subscribed && (
-                  <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-primary/40 flex items-center gap-1.5 shadow-lg z-10">
-                    <span className="material-symbols-outlined text-primary text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>
-                      verified
-                    </span>
-                    <span className="text-[10px] font-label-caps font-bold text-primary uppercase tracking-wider">
-                      Verified Pro
-                    </span>
-                  </div>
-                )}
+
                 <div className="absolute bottom-0 w-full p-5 flex flex-col gap-1">
                   <div className="flex justify-between items-start">
                     <div>
