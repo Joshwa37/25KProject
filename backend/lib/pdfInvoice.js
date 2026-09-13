@@ -2,12 +2,12 @@ const PDFDocument = require('pdfkit');
 const { LEGAL_CONFIG } = require('./legalConfig');
 
 /**
- * Generates an authoritative PDF settlement invoice for a campaign payout.
+ * Generates an authoritative PDF settlement invoice Buffer for a campaign payout.
+ * Highly optimized for serverless environments (AWS Lambda / Vercel) to prevent stream deadlocks.
  * @param {Object} invoice - Authoritative payout invoice data
- * @param {stream.Writable} outStream - Destination stream (e.g. Express res)
- * @returns {Promise<void>}
+ * @returns {Promise<Buffer>}
  */
-function generatePayoutInvoicePdf(invoice, outStream) {
+function generatePayoutInvoiceBuffer(invoice) {
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({
@@ -21,11 +21,10 @@ function generatePayoutInvoicePdf(invoice, outStream) {
         }
       });
 
+      const chunks = [];
+      doc.on('data', (chunk) => chunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
-      outStream.on('error', reject);
-      outStream.on('finish', resolve);
-
-      doc.pipe(outStream);
 
       // --- Color Palette ---
       const primaryColor = '#F2CA50'; // Arishu gold
@@ -266,6 +265,30 @@ function generatePayoutInvoicePdf(invoice, outStream) {
   });
 }
 
+/**
+ * Universal helper that writes the PDF buffer to a response or writable stream,
+ * or resolves with the complete Buffer.
+ * @param {Object} invoice
+ * @param {stream.Writable|express.Response} [outStream]
+ * @returns {Promise<Buffer>}
+ */
+async function generatePayoutInvoicePdf(invoice, outStream) {
+  const buffer = await generatePayoutInvoiceBuffer(invoice);
+  if (outStream) {
+    if (typeof outStream.status === 'function' && typeof outStream.send === 'function') {
+      return outStream.status(200).send(buffer);
+    }
+    if (typeof outStream.write === 'function') {
+      outStream.write(buffer);
+      if (typeof outStream.end === 'function') {
+        outStream.end();
+      }
+    }
+  }
+  return buffer;
+}
+
 module.exports = {
   generatePayoutInvoicePdf,
+  generatePayoutInvoiceBuffer,
 };

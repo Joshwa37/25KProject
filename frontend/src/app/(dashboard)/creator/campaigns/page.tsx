@@ -557,7 +557,9 @@ export default function CreatorCampaignsPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
+      setTimeout(() => {
+        window.URL.revokeObjectURL(blobUrl);
+      }, 5000);
     } catch (err) {
       setError(errorMessage(err, "Could not download settlement invoice PDF."));
     } finally {

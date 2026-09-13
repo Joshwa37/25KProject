@@ -264,7 +264,9 @@ export default function AdminDashboardPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
+      setTimeout(() => {
+        window.URL.revokeObjectURL(blobUrl);
+      }, 5000);
     } catch (err) {
       setError(errorMessage(err, "Failed to download settlement invoice PDF."));
     } finally {

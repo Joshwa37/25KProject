@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const twilio = require("twilio");
 const Stripe = require("stripe");
-const { generatePayoutInvoicePdf } = require("./lib/pdfInvoice");
+const { generatePayoutInvoicePdf, generatePayoutInvoiceBuffer } = require("./lib/pdfInvoice");
 const { sendCampaignEndedNotification, OFFICIAL_ADMIN_EMAIL } = require("./lib/emailService");
 
 const app = express();
@@ -2839,7 +2839,7 @@ function buildPayoutInvoiceData(payout) {
 }
 
 // Streams the authoritative vector PDF invoice as an HTTP attachment response
-function streamInvoicePdfResponse(invoiceData, res) {
+async function streamInvoicePdfResponse(invoiceData, res) {
   const safeCampaignSlug = (invoiceData.campaign.title || invoiceData.campaign.id || "campaign")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -2847,9 +2847,11 @@ function streamInvoicePdfResponse(invoiceData, res) {
     .replace(/^-+|-+$/g, "");
   const filename = `Arishu-Films-Payout-Invoice-${safeCampaignSlug || invoiceData.id}.pdf`;
 
+  const pdfBuffer = await generatePayoutInvoiceBuffer(invoiceData);
   res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Length", pdfBuffer.length);
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  return generatePayoutInvoicePdf(invoiceData, res);
+  return res.status(200).send(pdfBuffer);
 }
 
 // Verifies caller authorization (campaign creator or admin) and fetches payout record
@@ -2899,7 +2901,7 @@ app.get("/api/payouts/:id/invoice", async (req, res) => {
       req.headers.accept?.includes("application/pdf");
 
     if (isPdfRequest) {
-      return streamInvoicePdfResponse(invoiceData, res);
+      return await streamInvoicePdfResponse(invoiceData, res);
     }
 
     return res.status(200).json({
@@ -2922,7 +2924,7 @@ app.get("/api/payouts/:id/invoice/pdf", async (req, res) => {
     if (authError) return res.status(errorStatus).json({ error: authError });
 
     const invoiceData = buildPayoutInvoiceData(authorizedPayout);
-    return streamInvoicePdfResponse(invoiceData, res);
+    return await streamInvoicePdfResponse(invoiceData, res);
   } catch (err) {
     console.error("Error streaming payout invoice PDF:", err);
     return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
@@ -2968,7 +2970,7 @@ async function handleCreatorCampaignInvoicePdf(req, res) {
     }
 
     const invoiceData = buildPayoutInvoiceData(payout);
-    return streamInvoicePdfResponse(invoiceData, res);
+    return await streamInvoicePdfResponse(invoiceData, res);
   } catch (err) {
     console.error("Error downloading campaign invoice PDF:", err);
     return res.status(500).json({ error: "Could not generate settlement invoice PDF." });
