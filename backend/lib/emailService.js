@@ -110,7 +110,7 @@ async function sendCampaignEndedNotification({
     " USD";
 
   const recipients = getDeduplicatedAdminRecipients();
-  const subject = "Campaign Funding Period Ended — Payout Review Required";
+  const subject = "Campaign Funding Period Ended — Settlement Required";
 
   const campaignTitle = campaign.title || "Untitled Campaign";
   const campaignId = campaign.id;
@@ -128,9 +128,9 @@ async function sendCampaignEndedNotification({
   const adminReviewUrl = getAdminPortalUrl();
 
   const plainText = `
-Campaign Funding Period Ended — Payout Review Required
+Campaign Funding Period Ended — Settlement Required
 
-Funding period has ended. Please review and process the creator payout.
+The funding period for this campaign has ended. Please review the settlement and manually process the creator payment.
 
 CAMPAIGN DETAILS:
 - Campaign Name: ${campaignTitle}
@@ -148,11 +148,11 @@ CREATOR INFORMATION:
 - Bank Payout Setup: ${bankStatus}
 
 REQUIRED ACTION:
-Funding period has ended. Please review and process the creator payout via the Admin Dashboard:
+The funding period for this campaign has ended. Please review the settlement and manually process the creator payment.
 ${adminReviewUrl}
 
 NOTE:
-Campaign completion does not automatically transfer funds. Payouts must be reviewed, approved, and disbursed manually by platform administration.
+Campaign completion does not automatically transfer funds. The platform owner manually processes the creator payment outside the website.
 `;
 
   const html = `
@@ -184,11 +184,11 @@ Campaign completion does not automatically transfer funds. Payouts must be revie
   <div class="container">
     <div class="header">
       <h1>${LEGAL_CONFIG.legalName.toUpperCase()}</h1>
-      <p>${LEGAL_CONFIG.name} • Automated Settlement Monitoring Notification</p>
+      <p>${LEGAL_CONFIG.name} • Settlement Required Notification</p>
     </div>
     <div class="content">
       <div class="notice-box">
-        <p>⚠️ Funding period has ended. Please review and process the creator payout.</p>
+        <p>⚠️ The funding period for this campaign has ended. Please review the settlement and manually process the creator payment.</p>
       </div>
 
       <div class="section-title">Financial Settlement Summary</div>
@@ -210,11 +210,11 @@ Campaign completion does not automatically transfer funds. Payouts must be revie
       </table>
 
       <div class="btn-container">
-        <a href="${adminReviewUrl}" class="btn">Open Admin Dashboard & Review Payout</a>
+        <a href="${adminReviewUrl}" class="btn">View Settlement Record</a>
       </div>
 
       <p style="font-size:11px; color:#64748b; margin-top:20px; line-height:1.5;">
-        <strong>Policy Notice:</strong> Reaching the campaign funding deadline transitions the campaign to Closed and alerts administration. Funds are <em>not</em> automatically transferred. All disbursements are verified and executed manually by platform administrators.
+        <strong>Notice:</strong> Campaign completion does not automatically transfer funds. The platform owner manually processes creator payments outside the website.
       </p>
     </div>
     <div class="footer">

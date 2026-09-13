@@ -290,6 +290,10 @@ export default function CreatorCampaignsPage() {
   };
 
   const openEdit = (c: Campaign) => {
+    if (c.status === "Closed") {
+      setError("Closed campaigns cannot be edited.");
+      return;
+    }
     const rawLoc = c.location || "";
     const parts = rawLoc.split(",").map((s: string) => s.trim());
     let countryVal = "United Kingdom";
@@ -342,6 +346,13 @@ export default function CreatorCampaignsPage() {
         throw new Error("Your session has expired. Please log in again.");
       }
       const currentUser = session.user;
+
+      if (editingId) {
+        const targetCamp = campaigns.find((c) => c.id === editingId);
+        if (targetCamp?.status === "Closed") {
+          throw new Error("Closed campaigns cannot be edited.");
+        }
+      }
 
       const numGoal = parseFloat(form.goal_amount);
       const safeGoal = isNaN(numGoal) || numGoal < 0 ? 0 : numGoal;
@@ -531,16 +542,29 @@ export default function CreatorCampaignsPage() {
 
   const handleClose = async (c: Campaign) => {
     if (!user) return;
-    if (!confirm(`Close "${c.title}"? Donors will no longer be able to back this campaign.`)) return;
+    if (!confirm("Are you sure you want to close this campaign?\nAfter closing, the campaign will no longer accept contributions.")) return;
     setClosingId(c.id);
     try {
-      const { error: err } = await supabase
-        .from("campaigns")
-        .update({ status: "Closed", deadline: new Date().toISOString() })
-        .eq("id", c.id)
-        .eq("creator_id", user.id);
-      if (err) throw err;
-      setSuccess("Campaign closed.");
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (token) {
+        const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${c.id}/close`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || "Failed to close campaign via server.");
+        }
+      } else {
+        const { error: err } = await supabase
+          .from("campaigns")
+          .update({ status: "Closed", deadline: new Date().toISOString() })
+          .eq("id", c.id)
+          .eq("creator_id", user.id);
+        if (err) throw err;
+      }
+      setSuccess("Campaign closed successfully. Settlement invoice is now available.");
       fetchCampaigns(user.id);
     } catch (err) {
       setError("Failed to close: " + errorMessage(err));
@@ -995,25 +1019,26 @@ export default function CreatorCampaignsPage() {
 
                 {/* Actions: Closed vs Active Campaign */}
                 {c.status === "Closed" ? (
-                  <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href={`/campaigns/${c.id}`}
+                      target="_blank"
+                      className="py-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">visibility</span>
+                      View
+                    </Link>
                     <button
                       onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
                       disabled={downloadingInvoiceId === c.id}
-                      className="w-full py-2.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
+                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
                       title="Direct PDF Download — Settlement Invoice"
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
                       </span>
-                      {downloadingInvoiceId === c.id ? "Generating PDF..." : "Invoice"}
+                      {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                     </button>
-                    <Link
-                      href={`/campaigns/${c.id}`}
-                      target="_blank"
-                      className="block w-full text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
-                    >
-                      View Campaign
-                    </Link>
                   </div>
                 ) : (
                   <div>
@@ -1027,42 +1052,30 @@ export default function CreatorCampaignsPage() {
                         {activatingId === c.id ? "Activating..." : "Make Funding Live"}
                       </button>
                     )}
-                    <div className="flex gap-2 flex-wrap">
+                    <div className="grid grid-cols-3 gap-2">
                       <Link
                         href={`/campaigns/${c.id}`}
                         target="_blank"
-                        className="flex-1 text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                        className="text-center py-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
                       >
                         View
                       </Link>
                       <button
                         onClick={() => openEdit(c)}
-                        className="flex-1 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                        className="py-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() => openExtend(c)}
-                        title="Extend deadline"
-                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">schedule</span>
-                      </button>
-                      <button
                         onClick={() => handleClose(c)}
                         disabled={closingId === c.id}
-                        title="Close campaign"
-                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-orange-400/40 hover:text-orange-400 transition-all"
+                        title="Close this campaign"
+                        className="py-2 text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
                       >
-                        <span className="material-symbols-outlined text-[15px]">{closingId === c.id ? "hourglass_empty" : "stop_circle"}</span>
-                      </button>
-                      <button
-                        onClick={() => handleDelete(c.id)}
-                        disabled={deletingId === c.id}
-                        title="Delete"
-                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
+                        <span className="material-symbols-outlined text-[14px]">
+                          {closingId === c.id ? "hourglass_empty" : "stop_circle"}
+                        </span>
+                        {closingId === c.id ? "Closing..." : "Close Campaign"}
                       </button>
                     </div>
                   </div>

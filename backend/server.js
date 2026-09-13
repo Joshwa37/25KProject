@@ -2743,6 +2743,108 @@ app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
   });
 });
 
+// POST /api/creator/campaigns/:id/close — Creator closes their own campaign
+// Authorization: authenticated creator + campaign.creator_id === user.id
+app.post("/api/creator/campaigns/:id/close", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("*, profiles:creator_id ( full_name, email )")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "Unauthorized: You can only close your own campaigns." });
+    }
+
+    if (campaign.status === "Closed") {
+      const settlement = await ensureCampaignSettlementRecord(campaign.id);
+      return res.status(200).json({
+        success: true,
+        message: "Campaign is already closed.",
+        campaign,
+        settlement,
+      });
+    }
+
+    // 1. Transition campaign to Closed
+    const { data: updatedCamp, error: updateErr } = await supabaseAdmin
+      .from("campaigns")
+      .update({
+        status: "Closed",
+        deadline: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", campaign.id)
+      .eq("creator_id", user.id)
+      .select("*, profiles:creator_id ( full_name, email )")
+      .single();
+
+    if (updateErr) throw updateErr;
+
+    // 2. Automatically ensure authoritative settlement record exists
+    const settlement = await ensureCampaignSettlementRecord(campaign.id);
+
+    // 3. Send idempotent campaign-ended notification if not yet sent
+    if (!updatedCamp.campaign_end_notification_sent) {
+      try {
+        const gross = Number(settlement.gross_amount) || 0;
+        const commission = Number(settlement.platform_commission_amount) || 0;
+        const creatorPayable = Number(settlement.net_payout_amount) || 0;
+
+        const { data: bankRow } = await supabaseAdmin
+          .from("actor_payout_details")
+          .select("account_number")
+          .eq("profile_id", updatedCamp.creator_id)
+          .maybeSingle();
+
+        const mailResult = await sendCampaignEndedNotification({
+          campaign: updatedCamp,
+          creator: updatedCamp.profiles,
+          gross,
+          commission,
+          creatorPayable,
+          hasBankDetails: Boolean(bankRow?.account_number),
+          payoutStatus: "Pending Disbursement",
+        });
+
+        if (mailResult && (mailResult.messageId || mailResult.accepted?.length > 0)) {
+          await supabaseAdmin
+            .from("campaigns")
+            .update({
+              campaign_end_notification_sent: true,
+              campaign_end_notification_sent_at: new Date().toISOString(),
+              campaign_end_notification_status: "sent",
+            })
+            .eq("id", updatedCamp.id);
+        }
+      } catch (mailErr) {
+        console.error("[Manual Close] Failed to dispatch admin email:", mailErr);
+      }
+    }
+
+    console.log(`[Campaign Engine] Creator ${user.id} closed campaign "${updatedCamp.title}" (${updatedCamp.id}). Settlement available.`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Campaign closed successfully. Settlement invoice is now available.",
+      campaign: updatedCamp,
+      settlement,
+    });
+  } catch (err) {
+    console.error("Error closing campaign:", err);
+    return res.status(500).json({ error: "Failed to close campaign: " + err.message });
+  }
+});
+
 // GET /api/creator/campaigns/:id/payout-status
 // Returns the current payout status and accumulated breakdown for a campaign.
 app.get("/api/creator/campaigns/:id/payout-status", async (req, res) => {

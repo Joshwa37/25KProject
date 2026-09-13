@@ -660,39 +660,36 @@ export default function AdminDashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-xl">payments</span>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Creator Payouts &amp; Withdrawals</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface">Campaign Settlements &amp; Invoices</h2>
               {payouts.filter((p) => p.status === "pending").length > 0 && (
                 <span className="bg-primary/20 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
-                  {payouts.filter((p) => p.status === "pending").length} Pending
+                  {payouts.filter((p) => p.status === "pending").length} Pending Disbursement
                 </span>
               )}
             </div>
             <p className="text-xs text-on-surface-variant/70 mt-1">
-              1% platform commission is deducted on accumulated gross raised. Review bank details and record disbursement references.
+              Authoritative financial records for closed campaigns. 1% platform fee is retained; the owner processes creator payments manually via external bank remittance.
             </p>
           </div>
         </div>
 
         {payouts.length === 0 ? (
           <p className="p-8 text-center text-sm text-on-surface-variant/60">
-            No withdrawal requests submitted yet.
+            No campaign settlements recorded yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[840px]">
               <thead>
                 <tr className="bg-surface/50 border-b border-white/10 text-xs">
-                  {["Campaign", "Creator", "Gross Raised", "Stripe Fees", "1% Commission", "Net Payable", "Bank Destination", "Status", "Actions"].map((h) => (
+                  {["Campaign", "Creator", "Gross Raised", "Stripe Fees", "1% Commission", "Creator Payable", "Bank Destination", "Settlement Status", "Invoice"].map((h) => (
                     <th key={h} className="p-4 font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 font-body-md text-sm text-on-surface">
                 {payouts.map((p) => {
-                  const isPending = p.status === "pending";
-                  const isApproved = p.status === "approved";
                   const isPaid = p.status === "paid";
-                  const isRejected = p.status === "rejected";
 
                   return (
                     <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
@@ -701,7 +698,7 @@ export default function AdminDashboardPage() {
                           {p.campaigns?.title || p.campaign_id.slice(0, 8)}
                         </span>
                         <span className="text-[10px] text-on-surface-variant/60 font-mono">
-                          Requested: {formatDate(p.requested_at)}
+                          Closed: {formatDate(p.requested_at)}
                         </span>
                       </td>
                       <td className="p-4">
@@ -717,7 +714,7 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="p-4 text-xs whitespace-nowrap">
                         {p.gateway_processing_fees > 0 ? (
-                          <span className="text-error font-medium">− {formatMoney(p.gateway_processing_fees)}</span>
+                          <span className="text-on-surface-variant font-medium">{formatMoney(p.gateway_processing_fees)} (info)</span>
                         ) : (
                           <span className="text-on-surface-variant/40">—</span>
                         )}
@@ -740,11 +737,9 @@ export default function AdminDashboardPage() {
                       <td className="p-4 whitespace-nowrap">
                         <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
                           isPaid ? "bg-green-500/20 text-green-400 border border-green-500/30" :
-                          isApproved ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
-                          isPending ? "bg-primary/20 text-primary border border-primary/30" :
-                          "bg-error/20 text-error border border-error/30"
+                          "bg-primary/20 text-primary border border-primary/30"
                         }`}>
-                          {p.status}
+                          {isPaid ? "Paid" : "Pending Disbursement"}
                         </span>
                         {p.bank_transfer_reference && (
                           <span className="text-[10px] text-on-surface-variant/70 block mt-1 font-mono">
@@ -765,29 +760,12 @@ export default function AdminDashboardPage() {
                             </span>
                             {downloadingInvoiceId === p.id ? "PDF..." : "Invoice"}
                           </button>
-                          {isPending && (
-                            <>
-                              <button
-                                onClick={() => handleApprovePayout(p)}
-                                disabled={actionInProgress === p.id}
-                                className="px-2.5 py-1 bg-primary text-[#0F1115] font-bold text-xs rounded hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
-                              >
-                                Approve
-                              </button>
-                              <button
-                                onClick={() => handleRejectPayout(p.id)}
-                                disabled={actionInProgress === p.id}
-                                className="px-2 py-1 border border-error/30 text-error hover:bg-error/10 text-xs rounded transition-all disabled:opacity-50 cursor-pointer"
-                              >
-                                Reject
-                              </button>
-                            </>
-                          )}
-                          {(isApproved || isPending) && (
+                          {!isPaid && (
                             <button
                               onClick={() => handleMarkPaid(p.id)}
                               disabled={actionInProgress === p.id}
                               className="px-2.5 py-1 bg-green-500/20 border border-green-500/40 text-green-400 hover:bg-green-500/30 font-bold text-xs rounded transition-all disabled:opacity-50 cursor-pointer"
+                              title="Record UTR reference after external bank transfer"
                             >
                               Mark Paid
                             </button>
