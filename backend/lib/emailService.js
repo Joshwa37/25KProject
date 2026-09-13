@@ -130,7 +130,7 @@ async function sendCampaignEndedNotification({
   const plainText = `
 Campaign Funding Period Ended — Payout Review Required
 
-A campaign funding deadline has elapsed. Please review campaign performance and process the creator payout request according to platform policy.
+Funding period has ended. Please review and process the creator payout.
 
 CAMPAIGN DETAILS:
 - Campaign Name: ${campaignTitle}
@@ -138,14 +138,14 @@ CAMPAIGN DETAILS:
 - Campaign Goal: ${goalAmount}
 - Gross Accumulated Contributions: ${grossRaised}
 - ${LEGAL_CONFIG.shortName} Platform Fee (${LEGAL_CONFIG.platformFeePercent}%): -${platformFee}
-- Creator Gross Payable: ${payableAmount}
-- Funding Period Concluded: ${endedAt}
+- Creator Payable Amount: ${payableAmount}
+- Campaign End Date/Time: ${endedAt}
+- Settlement Status: ${payoutStatus || "Pending Disbursement"}
 
 CREATOR INFORMATION:
-- Name: ${creatorName}
-- Email: ${creatorEmail}
+- Creator Name: ${creatorName}
+- Creator Email: ${creatorEmail}
 - Bank Payout Setup: ${bankStatus}
-- Payout Status: ${payoutStatus || "Pending Creator Payout Request / Admin Audit"}
 
 REQUIRED ACTION:
 Funding period has ended. Please review and process the creator payout via the Admin Dashboard:
@@ -206,7 +206,7 @@ Campaign completion does not automatically transfer funds. Payouts must be revie
         <tr><td class="label">Creator Name</td><td class="val">${creatorName}</td></tr>
         <tr><td class="label">Creator Email</td><td class="val">${creatorEmail}</td></tr>
         <tr><td class="label">Bank Coordinates</td><td class="val">${bankStatus}</td></tr>
-        <tr><td class="label">Payout Status</td><td class="val">${payoutStatus || "Pending Review"}</td></tr>
+        <tr><td class="label">Settlement Status</td><td class="val" style="color:#F2CA50;">${payoutStatus || "Pending Disbursement"}</td></tr>
       </table>
 
       <div class="btn-container">

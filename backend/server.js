@@ -2630,115 +2630,117 @@ function generateInvoiceNumber(campaignId) {
   return `INV-${dateStr}-${prefix || "ARSH"}-${rand}`;
 }
 
-// POST /api/creator/campaigns/:id/request-payout
-// Creator requests withdrawal of accumulated funds for an eligible campaign.
-app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
-  const user = await requireUser(req, res);
-  if (!user) return;
+/**
+ * Automatically calculates and ensures an authoritative settlement record exists
+ * in `campaign_payouts` for a given campaign.
+ *
+ * Guaranteed Business Invariants:
+ * - Authoritative USD calculation ($ gross - 1% Arishu fee = net payable)
+ * - Informational Stripe fees recorded on separate ledger; NOT deducted
+ * - Status defaults to 'pending' (Pending Disbursement) until admin marks Paid
+ * - Idempotent: returns existing payout record without duplicate entries
+ * - Zero automatic money transfers or Stripe Connect
+ *
+ * @param {string} campaignId
+ * @returns {Promise<Object>} Authoritative payout record
+ */
+async function ensureCampaignSettlementRecord(campaignId) {
+  // 1. Fetch campaign details
+  const { data: campaign, error: campErr } = await supabaseAdmin
+    .from("campaigns")
+    .select("id, title, creator_id, status, raised_amount, deadline, backers_count")
+    .eq("id", campaignId)
+    .maybeSingle();
 
-  const campaignId = req.params.id;
+  if (campErr) throw campErr;
+  if (!campaign) throw new Error(`Campaign ${campaignId} not found.`);
 
-  try {
-    const { data: campaign, error: campErr } = await supabaseAdmin
-      .from("campaigns")
-      .select("id, title, creator_id, status, raised_amount, deadline")
-      .eq("id", campaignId)
-      .maybeSingle();
+  // 2. Check if settlement already exists
+  const { data: existingPayout, error: pErr } = await supabaseAdmin
+    .from("campaign_payouts")
+    .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+    .eq("campaign_id", campaignId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    if (campErr) throw campErr;
-    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
-
-    if (campaign.creator_id !== user.id) {
-      return res.status(403).json({ error: "You can only request payouts for your own campaigns." });
-    }
-
-    const grossAmount = Number(campaign.raised_amount) || 0;
-    if (grossAmount <= 0) {
-      return res.status(400).json({ error: "This campaign has no raised funds to withdraw." });
-    }
-
-    // Check if an existing payout is already in flight or paid
-    const { data: existingPayout } = await supabaseAdmin
-      .from("campaign_payouts")
-      .select("id, status, net_payout_amount, requested_at, invoice_number")
-      .eq("campaign_id", campaign.id)
-      .in("status", ["pending", "approved", "in_transit", "paid"])
-      .maybeSingle();
-
-    if (existingPayout) {
-      return res.status(400).json({
-        error: `A payout for this campaign is already ${existingPayout.status}.`,
-        payout: existingPayout,
-      });
-    }
-
-    // Lookup creator bank details
-    const { data: bankDetails, error: bankErr } = await supabaseAdmin
-      .from("actor_payout_details")
-      .select("*")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-
-    if (bankErr) throw bankErr;
-    if (!bankDetails || !bankDetails.account_number || !bankDetails.bank_name) {
-      return res.status(400).json({
-        error: "Please complete your bank payout details in settings before requesting a payout.",
-        missingBankDetails: true,
-      });
-    }
-
-    // Fetch transactions to compute Option B Stripe fees in USD
-    const { data: txns } = await supabaseAdmin
-      .from("payment_transactions")
-      .select("amount, currency, accounting_amount, accounting_currency, donor_country, status")
-      .eq("campaign_id", campaign.id)
-      .in("status", ["captured", "success"]);
-
-    const fees = calculateCampaignFees(grossAmount, txns || []);
-    const invoiceNumber = generateInvoiceNumber(campaign.id);
-    const disbursementCurrency = "USD";
-
-    const { data: payout, error: insertErr } = await supabaseAdmin
-      .from("campaign_payouts")
-      .insert({
-        campaign_id: campaign.id,
-        creator_id: user.id,
-        gross_amount: fees.grossAmount,
-        platform_commission_rate: fees.platformCommissionRate,
-        platform_commission_amount: fees.platformCommissionAmount,
-        gateway_processing_fees: fees.gatewayProcessingFees,
-        net_payout_amount: fees.netPayoutAmount,
-        invoice_number: invoiceNumber,
-        fee_breakdown: fees.feeBreakdown,
-        currency: PLATFORM_ACCOUNTING_CURRENCY, // USD accounting
-        disbursement_currency: disbursementCurrency,
-        payout_bank_name: bankDetails.bank_name,
-        payout_account_holder: bankDetails.account_holder_name,
-        payout_account_number: bankDetails.account_number,
-        payout_sort_code: bankDetails.sort_code || null,
-        payout_ifsc_code: bankDetails.ifsc_code || null,
-        payout_country_code: bankDetails.country_code || "IN",
-        status: "pending",
-        requested_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (insertErr) throw insertErr;
-
-    console.log(`Payout requested: Campaign "${campaign.title}" | Gross: $${fees.grossAmount} USD | Stripe Fees: $${fees.gatewayProcessingFees} | 1% Arishu Fee: $${fees.platformCommissionAmount} | Net: $${fees.netPayoutAmount} USD | Disbursing as: ${disbursementCurrency} | Invoice: ${invoiceNumber}`);
-
-    return res.status(200).json({
-      success: true,
-      payout,
-      invoiceNumber,
-      message: "Withdrawal request submitted for review. Admin will disburse funds to your verified bank account.",
-    });
-
-  } catch (err) {
-    console.error("Error requesting payout:", err);
-    return res.status(500).json({ error: "Failed to submit payout request: " + err.message });
+  if (pErr) throw pErr;
+  if (existingPayout) {
+    return existingPayout;
   }
+
+  // 3. Fetch creator bank details if available
+  const { data: bankDetails } = await supabaseAdmin
+    .from("actor_payout_details")
+    .select("*")
+    .eq("profile_id", campaign.creator_id)
+    .maybeSingle();
+
+  // 4. Fetch confirmed payment transactions to compute informational Stripe fees
+  const { data: txns } = await supabaseAdmin
+    .from("payment_transactions")
+    .select("amount, currency, accounting_amount, accounting_currency, donor_country, status")
+    .eq("campaign_id", campaign.id)
+    .in("status", ["captured", "success"]);
+
+  const grossAmount = Number(campaign.raised_amount) || 0;
+  const fees = calculateCampaignFees(grossAmount, txns || []);
+  const invoiceNumber = generateInvoiceNumber(campaign.id);
+  const disbursementCurrency = "USD";
+
+  // 5. Insert authoritative settlement record with status 'pending' (Pending Disbursement)
+  const { data: newPayout, error: insertErr } = await supabaseAdmin
+    .from("campaign_payouts")
+    .insert({
+      campaign_id: campaign.id,
+      creator_id: campaign.creator_id,
+      gross_amount: fees.grossAmount,
+      platform_commission_rate: fees.platformCommissionRate,
+      platform_commission_amount: fees.platformCommissionAmount,
+      gateway_processing_fees: fees.gatewayProcessingFees,
+      net_payout_amount: fees.netPayoutAmount,
+      invoice_number: invoiceNumber,
+      fee_breakdown: fees.feeBreakdown,
+      currency: PLATFORM_ACCOUNTING_CURRENCY, // "USD"
+      disbursement_currency: disbursementCurrency,
+      payout_bank_name: bankDetails?.bank_name || "On File / Direct Remittance",
+      payout_account_holder: bankDetails?.account_holder_name || "Creator",
+      payout_account_number: bankDetails?.account_number || "••••",
+      payout_sort_code: bankDetails?.sort_code || null,
+      payout_ifsc_code: bankDetails?.ifsc_code || null,
+      payout_country_code: bankDetails?.country_code || "US",
+      status: "pending", // Pending Disbursement
+      requested_at: new Date().toISOString(),
+    })
+    .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+    .single();
+
+  if (insertErr) {
+    // Handle concurrent execution race gracefully by re-reading existing row
+    const { data: retryExisting } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (retryExisting) return retryExisting;
+    throw insertErr;
+  }
+
+  console.log(`[Settlement Engine] Auto-initialized settlement invoice for campaign "${campaign.title}" (${campaign.id}) | Gross: $${fees.grossAmount} USD | 1% Arishu Fee: $${fees.platformCommissionAmount} | Net Payable: $${fees.netPayoutAmount} USD | Status: Pending Disbursement | Invoice: ${invoiceNumber}`);
+
+  return newPayout;
+}
+
+// POST /api/creator/campaigns/:id/request-payout — DEPRECATED (Section 12: Security)
+// Platform owner/admin initiates and executes settlements. Creators do NOT request payouts.
+app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
+  return res.status(410).json({
+    error: "Creator payout requests are deprecated. Settlements are automatically generated upon campaign closure and processed by platform administration.",
+    deprecated: true,
+  });
 });
 
 // GET /api/creator/campaigns/:id/payout-status
@@ -2945,22 +2947,17 @@ async function handleCreatorCampaignInvoicePdf(req, res) {
   const campaignId = req.params.id;
 
   try {
-    const { data: payout, error: pErr } = await supabaseAdmin
-      .from("campaign_payouts")
-      .select("*, campaigns:campaign_id ( title, id, raised_amount, backers_count ), profiles:creator_id ( full_name, email )")
-      .eq("campaign_id", campaignId)
-      .order("created_at", { ascending: false })
-      .limit(1)
+    // 1. Fetch campaign to verify existence and authorization
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, status, deadline")
+      .eq("id", campaignId)
       .maybeSingle();
 
-    if (pErr) throw pErr;
-    if (!payout) {
-      return res.status(404).json({
-        error: "No payout settlement invoice is available for this campaign yet. Please submit a payout request first.",
-      });
-    }
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
 
-    const isCreator = payout.creator_id === user.id;
+    const isCreator = campaign.creator_id === user.id;
     let isAdmin = false;
     if (!isCreator) {
       const { data: adminRow } = await supabaseAdmin
@@ -2974,6 +2971,17 @@ async function handleCreatorCampaignInvoicePdf(req, res) {
     if (!isCreator && !isAdmin) {
       return res.status(403).json({ error: "Unauthorized to access this settlement invoice." });
     }
+
+    // 2. Active campaign check (Test 1: Active campaign does not incorrectly show invoice as settlement invoice)
+    const isEnded = campaign.status === "Closed" || (campaign.deadline && new Date(campaign.deadline) <= new Date());
+    if (!isEnded && !isAdmin) {
+      return res.status(400).json({
+        error: "Campaign is currently active. The authoritative settlement invoice is generated once the campaign has closed.",
+      });
+    }
+
+    // 3. Automatically ensure authoritative settlement record exists without requiring creator payout request
+    const payout = await ensureCampaignSettlementRecord(campaignId);
 
     const invoiceData = buildPayoutInvoiceData(payout);
     return await streamInvoicePdfResponse(invoiceData, res);
@@ -3228,10 +3236,24 @@ async function checkCampaignDeadlines() {
 
       console.log(`[Campaign Deadline Engine] Transitioned campaign ${camp.id} ("${camp.title}") to Closed and claimed notification lease.`);
 
-      // 2. Compute authoritative USD figures
-      const gross = Number(claimedCamp.raised_amount) || 0;
-      const commission = Math.round(gross * 0.01 * 100) / 100;
-      const creatorPayable = Math.max(0, Math.round((gross - commission) * 100) / 100);
+      // 2. Automatically ensure the authoritative settlement record exists
+      // Section 2: When funding deadline is reached:
+      // 1. Campaign transitions to the existing Closed status.
+      // 2. Campaign settlement becomes available.
+      // 3. Calculate authoritative creator payable amount.
+      // 4. Make the settlement invoice available.
+      // 5. Send ONE campaign-ended notification email to admin.
+      let settlementRecord = null;
+      try {
+        settlementRecord = await ensureCampaignSettlementRecord(claimedCamp.id);
+      } catch (settleErr) {
+        console.error(`[Campaign Deadline Engine] Error ensuring settlement record for ${claimedCamp.id}:`, settleErr);
+      }
+
+      // Compute authoritative USD figures
+      const gross = settlementRecord ? Number(settlementRecord.gross_amount) : (Number(claimedCamp.raised_amount) || 0);
+      const commission = settlementRecord ? Number(settlementRecord.platform_commission_amount) : Math.round(gross * 0.01 * 100) / 100;
+      const creatorPayable = settlementRecord ? Number(settlementRecord.net_payout_amount) : Math.max(0, Math.round((gross - commission) * 100) / 100);
 
       // Verify creator bank coordinates
       const { data: bankRow } = await supabaseAdmin
@@ -3242,12 +3264,7 @@ async function checkCampaignDeadlines() {
 
       const hasBankDetails = Boolean(bankRow && bankRow.account_number);
 
-      // Check if creator has submitted a payout request
-      const { data: existingPayout } = await supabaseAdmin
-        .from("campaign_payouts")
-        .select("status")
-        .eq("campaign_id", claimedCamp.id)
-        .maybeSingle();
+      const payoutStatus = settlementRecord && settlementRecord.status === "paid" ? "Paid" : "Pending Disbursement";
 
       // 3. Attempt email dispatch
       let mailSuccess = false;
@@ -3261,7 +3278,7 @@ async function checkCampaignDeadlines() {
           commission,
           creatorPayable,
           hasBankDetails,
-          payoutStatus: existingPayout ? existingPayout.status : "Pending Creator Request",
+          payoutStatus: payoutStatus,
         });
 
         if (mailResult && (mailResult.messageId || mailResult.accepted?.length > 0)) {

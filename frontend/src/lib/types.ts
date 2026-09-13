@@ -86,6 +86,8 @@ export interface Campaign {
   reviewed_by?: string | null;
   /** Why a campaign was rejected — shown back to the creator. */
   review_note?: string | null;
+  /** Settlement details from campaign_payouts */
+  campaign_payouts?: { id: string; status: string; bank_transfer_reference?: string | null; net_payout_amount?: number | null; invoice_number?: string | null }[] | null;
 }
 
 /** public.payments — the confirmed-donation ledger */

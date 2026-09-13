@@ -91,17 +91,21 @@ function generatePayoutInvoiceBuffer(invoice) {
       y += 20;
 
       // Status pill
-      const statusText = (invoice.status || 'pending').toUpperCase();
-      let statusColor = '#475569';
-      let statusBg = '#F1F5F9';
+      const rawStatus = (invoice.status || 'pending').toLowerCase().replace(/_/g, ' ');
+      let statusDisplay = 'PENDING DISBURSEMENT';
+      let statusColor = warningColor;
+      let statusBg = '#FEF3C7';
 
-      if (statusText === 'PAID') {
+      if (rawStatus === 'paid') {
+        statusDisplay = 'PAID';
         statusColor = successColor;
         statusBg = '#CCFBF1';
-      } else if (statusText === 'APPROVED') {
+      } else if (rawStatus === 'approved') {
+        statusDisplay = 'APPROVED';
         statusColor = '#1D4ED8';
         statusBg = '#DBEAFE';
-      } else if (statusText === 'PENDING') {
+      } else {
+        statusDisplay = 'PENDING DISBURSEMENT';
         statusColor = warningColor;
         statusBg = '#FEF3C7';
       }
@@ -112,14 +116,14 @@ function generatePayoutInvoiceBuffer(invoice) {
       doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('INVOICE NUMBER', 50, y + 6);
       doc.fillColor(textDark).fontSize(9.5).font('Helvetica-Bold').text(invoice.invoiceNumber || 'INV-SETTLEMENT', 50, y + 17);
 
-      doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('REQUEST DATE', 185, y + 6);
+      doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('SETTLEMENT DATE', 185, y + 6);
       doc.fillColor(textDark).fontSize(9).font('Helvetica').text(formatDate(invoice.issuedAt), 185, y + 18);
 
       doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('STATUS', 330, y + 6);
-      doc.fillColor(statusColor).fontSize(9).font('Helvetica-Bold').text(statusText, 330, y + 18);
+      doc.fillColor(statusColor).fontSize(8.5).font('Helvetica-Bold').text(statusDisplay, 330, y + 18);
 
-      doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('BANK REFERENCE / UTR', 420, y + 6);
-      doc.fillColor(textDark).fontSize(8.5).font('Helvetica').text(invoice.bankTransferReference || 'Pending disbursement', 420, y + 18, { width: 130, ellipsis: true });
+      doc.fillColor(textMuted).fontSize(8).font('Helvetica-Bold').text('BANK REFERENCE / UTR', 440, y + 6);
+      doc.fillColor(textDark).fontSize(8.5).font('Helvetica').text(invoice.bankTransferReference || 'Pending disbursement', 440, y + 18, { width: 110, ellipsis: true });
 
       // ─── Payee & Campaign 2-Column Grid ──────────────────────────
       y += 48;

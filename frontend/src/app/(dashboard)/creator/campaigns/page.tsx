@@ -130,10 +130,6 @@ export default function CreatorCampaignsPage() {
   const [closingId, setClosingId] = useState<string | null>(null);
   const [activatingId, setActivatingId] = useState<string | null>(null);
 
-  // ── Payout / Withdrawal Request ──
-  const [requestingPayoutCampaign, setRequestingPayoutCampaign] = useState<Campaign | null>(null);
-  const [payoutRequestLoading, setPayoutRequestLoading] = useState(false);
-
   // ── Payout Details Gate ─────────────────────────────────────────────────
   // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
   const [showPayoutModal, setShowPayoutModal] = useState(false);
@@ -160,7 +156,7 @@ export default function CreatorCampaignsPage() {
     try {
       const { data, error: err } = await supabase
         .from("campaigns")
-        .select("*")
+        .select("*, campaign_payouts(id, status, bank_transfer_reference, net_payout_amount, invoice_number)")
         .eq("creator_id", userId)
         .order("created_at", { ascending: false });
       if (err) throw err;
@@ -487,40 +483,6 @@ export default function CreatorCampaignsPage() {
     }
   };
 
-  const handleRequestPayout = async (campaign: Campaign) => {
-    setPayoutRequestLoading(true);
-    setError("");
-    setSuccess("");
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Your session has expired. Please log in again.");
-      }
-      const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${campaign.id}/request-payout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.missingBankDetails) {
-          setRequestingPayoutCampaign(null);
-          setShowPayoutModal(true);
-          return;
-        }
-        throw new Error(data.error || "Failed to submit payout request.");
-      }
-      setSuccess("Payout request submitted successfully! Admin will verify and disburse the net funds to your bank.");
-      setRequestingPayoutCampaign(null);
-      if (user) fetchCampaigns(user.id);
-    } catch (err) {
-      setError(errorMessage(err, "Failed to submit payout request."));
-    } finally {
-      setPayoutRequestLoading(false);
-    }
-  };
 
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
 
@@ -936,80 +898,7 @@ export default function CreatorCampaignsPage() {
         document.body
       )}
 
-      {/* Request Payout Modal */}
-      {requestingPayoutCampaign && mounted && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#14171F] border border-primary/30 rounded-2xl w-full max-w-md p-6 shadow-2xl my-auto relative text-left animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-xl">account_balance_wallet</span>
-                <h2 className="font-headline-sm text-on-surface font-bold">Request Campaign Payout</h2>
-              </div>
-              <button onClick={() => setRequestingPayoutCampaign(null)} className="text-on-surface-variant hover:text-primary cursor-pointer">
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
 
-            <p className="text-xs text-on-surface-variant mb-4">
-              Withdraw accumulated funding for <strong className="text-on-surface">{requestingPayoutCampaign.title}</strong>.
-            </p>
-
-            <div className="bg-surface-container/60 border border-white/5 rounded-xl p-4 mb-3 space-y-2.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Gross Funds Raised (USD):</span>
-                <span className="font-bold text-white font-mono">${Number(requestingPayoutCampaign.raised_amount || 0).toLocaleString()} USD</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-on-surface-variant flex items-center gap-1">
-                  Arishu Platform Commission
-                  <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">1%</span>
-                </span>
-                <span className="text-error font-bold font-mono">− ${((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.01).toFixed(2)} USD</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-on-surface-variant flex items-center gap-1">
-                  Stripe Processing Fees
-                  <span className="text-[10px] bg-white/10 text-on-surface-variant px-1.5 py-0.5 rounded font-mono">Separate ledger</span>
-                </span>
-                <span className="text-on-surface-variant font-mono text-[11px]">Calculated upon disbursement</span>
-              </div>
-              <div className="flex justify-between pt-2.5 border-t border-white/10 font-bold">
-                <span className="text-primary">Creator Gross Payable:</span>
-                <span className="text-primary text-base font-mono">${((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.99).toFixed(2)} USD</span>
-              </div>
-              {currency !== "USD" && (
-                <div className="text-[11px] text-right text-on-surface-variant/70 pt-1 border-t border-white/5">
-                  Display estimate: <span className="text-on-surface font-medium">≈ {formatMoney(Math.round((Number(requestingPayoutCampaign.raised_amount) || 0) * 0.99), 0, currency)}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 mb-4 text-[10px] text-on-surface-variant/70 space-y-1">
-              <div className="font-mono uppercase font-bold text-white/60">Disbursement & Platform Fee Policy:</div>
-              <p className="text-[10px] text-on-surface-variant/70">
-                Campaign accounting is maintained in USD. Arishu platform fee (1%) is deducted from total accumulated funds upon payout request. Actual bank disbursement will settle to your local currency.
-              </p>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => handleRequestPayout(requestingPayoutCampaign)}
-                disabled={payoutRequestLoading}
-                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer text-xs uppercase tracking-wider"
-              >
-                {payoutRequestLoading ? "Submitting..." : "Confirm & Request Payout"}
-              </button>
-              <button
-                onClick={() => setRequestingPayoutCampaign(null)}
-                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all cursor-pointer text-xs"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
 
 
       {/* Campaign List */}
@@ -1086,79 +975,98 @@ export default function CreatorCampaignsPage() {
                   </span>
                 </div>
 
-                {/* Actions */}
-                {(c.raised_amount ?? 0) > 0 && (
-                  <div className="grid grid-cols-2 gap-2 mb-2">
-                    <button
-                      onClick={() => setRequestingPayoutCampaign(c)}
-                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25 transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
-                      Payout
-                    </button>
+                {/* Authoritative Settlement Status for Closed campaigns */}
+                {c.status === "Closed" && (() => {
+                  const latestPayout = c.campaign_payouts?.[0];
+                  const isPaid = latestPayout?.status === "paid";
+                  return (
+                    <div className="mb-3 p-2.5 rounded-lg bg-surface-container/60 border border-white/5 flex items-center justify-between text-xs">
+                      <span className="text-on-surface-variant text-[11px]">Settlement Status:</span>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        isPaid
+                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                          : "bg-primary/20 text-primary border border-primary/30"
+                      }`}>
+                        {isPaid ? "Paid" : "Pending Disbursement"}
+                      </span>
+                    </div>
+                  );
+                })()}
+
+                {/* Actions: Closed vs Active Campaign */}
+                {c.status === "Closed" ? (
+                  <div className="space-y-2">
                     <button
                       onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
                       disabled={downloadingInvoiceId === c.id}
-                      className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-white/5 border border-white/10 text-white/90 hover:text-primary hover:border-primary/40 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                      title="Direct PDF Download — Payout Settlement & Tax Invoice"
+                      className="w-full py-2.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
+                      title="Direct PDF Download — Settlement Invoice"
                     >
-                      <span className="material-symbols-outlined text-[15px]">
+                      <span className="material-symbols-outlined text-[16px]">
                         {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
                       </span>
-                      {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
+                      {downloadingInvoiceId === c.id ? "Generating PDF..." : "Invoice"}
                     </button>
+                    <Link
+                      href={`/campaigns/${c.id}`}
+                      target="_blank"
+                      className="block w-full text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                    >
+                      View Campaign
+                    </Link>
+                  </div>
+                ) : (
+                  <div>
+                    {c.status !== "Funding Live" && (
+                      <button
+                        onClick={() => handleGoLive(c)}
+                        disabled={activatingId === c.id}
+                        className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
+                        {activatingId === c.id ? "Activating..." : "Make Funding Live"}
+                      </button>
+                    )}
+                    <div className="flex gap-2 flex-wrap">
+                      <Link
+                        href={`/campaigns/${c.id}`}
+                        target="_blank"
+                        className="flex-1 text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                      >
+                        View
+                      </Link>
+                      <button
+                        onClick={() => openEdit(c)}
+                        className="flex-1 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => openExtend(c)}
+                        title="Extend deadline"
+                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">schedule</span>
+                      </button>
+                      <button
+                        onClick={() => handleClose(c)}
+                        disabled={closingId === c.id}
+                        title="Close campaign"
+                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-orange-400/40 hover:text-orange-400 transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">{closingId === c.id ? "hourglass_empty" : "stop_circle"}</span>
+                      </button>
+                      <button
+                        onClick={() => handleDelete(c.id)}
+                        disabled={deletingId === c.id}
+                        title="Delete"
+                        className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
+                      </button>
+                    </div>
                   </div>
                 )}
-                {c.status !== "Funding Live" && c.status !== "Closed" && (
-                  <button
-                    onClick={() => handleGoLive(c)}
-                    disabled={activatingId === c.id}
-                    className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
-                    {activatingId === c.id ? "Activating..." : "Make Funding Live"}
-                  </button>
-                )}
-                <div className="flex gap-2 flex-wrap">
-                  <Link
-                    href={`/campaigns/${c.id}`}
-                    target="_blank"
-                    className="flex-1 text-center py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
-                  >
-                    View
-                  </Link>
-                  <button
-                    onClick={() => openEdit(c)}
-                    className="flex-1 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => openExtend(c)}
-                    title="Extend deadline"
-                    className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">schedule</span>
-                  </button>
-                  {c.status !== "Closed" && (
-                    <button
-                      onClick={() => handleClose(c)}
-                      disabled={closingId === c.id}
-                      title="Close campaign"
-                      className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-orange-400/40 hover:text-orange-400 transition-all"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">{closingId === c.id ? "hourglass_empty" : "stop_circle"}</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => handleDelete(c.id)}
-                    disabled={deletingId === c.id}
-                    title="Delete"
-                    className="px-2.5 py-2 text-xs border border-white/10 rounded-lg text-on-surface-variant hover:border-error/40 hover:text-error transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">{deletingId === c.id ? "hourglass_empty" : "delete"}</span>
-                  </button>
-                </div>
               </div>
             </div>
           ))}
