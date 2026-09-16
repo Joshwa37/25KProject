@@ -8,6 +8,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile } from "@/lib/types";
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
 export default function CreatorDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,14 @@ export default function CreatorDashboardPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Stripe Connect States
+  const [stripeStatus, setStripeStatus] = useState<"not_connected" | "pending" | "action_required" | "connected" | "restricted">("not_connected");
+  const [stripeChargesEnabled, setStripeChargesEnabled] = useState(false);
+  const [stripePayoutsEnabled, setStripePayoutsEnabled] = useState(false);
+  const [stripeConnecting, setStripeConnecting] = useState(false);
+  const [stripeError, setStripeError] = useState("");
+
 
 
 
@@ -73,6 +83,53 @@ export default function CreatorDashboardPage() {
     }
   };
 
+  const fetchStripeStatus = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch(`${BACKEND_URL}/api/stripe/connect/status`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setStripeStatus(data.onboardingStatus || "not_connected");
+        setStripeChargesEnabled(Boolean(data.chargesEnabled));
+        setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
+      }
+    } catch (err) {
+      console.warn("Could not fetch Stripe Connect status:", err);
+    }
+  };
+
+  const handleConnectStripe = async () => {
+    setStripeConnecting(true);
+    setStripeError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Please log in again.");
+      }
+      const res = await fetch(`${BACKEND_URL}/api/stripe/connect/onboard`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ origin: window.location.origin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to start Stripe onboarding.");
+      }
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      setStripeError(errorMessage(err, "Failed to connect with Stripe."));
+      setStripeConnecting(false);
+    }
+  };
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
@@ -81,6 +138,18 @@ export default function CreatorDashboardPage() {
       }
       setUser(session.user);
       fetchProfile(session.user.id);
+      fetchStripeStatus();
+
+      // Check return from Stripe onboarding
+      if (typeof window !== "undefined") {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("stripe_connect") === "return") {
+          setSuccess("Returned from Stripe onboarding. Checking account status...");
+          fetchStripeStatus();
+        } else if (urlParams.get("stripe_connect") === "refresh") {
+          setStripeError("Stripe onboarding session expired or refreshed. Please click below to resume.");
+        }
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -90,6 +159,7 @@ export default function CreatorDashboardPage() {
       }
       setUser(session.user);
       fetchProfile(session.user.id);
+      fetchStripeStatus();
     });
 
     return () => subscription.unsubscribe();
@@ -319,20 +389,114 @@ export default function CreatorDashboardPage() {
           <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
             <div>
               <p className="font-label-caps text-label-caps text-primary mb-2">
-                Workspace: {profile?.role?.toUpperCase()} ({profile?.full_name})
+                Role: {profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : "Creator"} ({profile?.full_name})
               </p>
               <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">
-                Project: {profile?.project_name || "Neon Horizon"}
+                My Creative Workspace
               </h1>
+              {profile?.project_name && (
+                <p className="text-sm text-on-surface-variant/80 mt-1">
+                  Project: <span className="text-on-surface font-semibold">{profile.project_name}</span>
+                </p>
+              )}
             </div>
             <Link
               href="/creator/portfolio"
-              className="bg-primary text-[#0F1115] hover:bg-primary-container transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group font-bold"
+              className="bg-primary text-[#0F1115] hover:bg-primary-container transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group font-bold shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]">folder_open</span>
-              Actor Workspace
+              My Creative Workspace
             </Link>
           </header>
+
+          {/* Stripe Connect Card */}
+          <div className="bg-[#1C1F26]/60 backdrop-blur-[20px] border border-white/10 rounded-xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <div className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-primary text-2xl">account_balance</span>
+                  <h3 className="font-headline-sm text-lg font-bold text-on-surface">Stripe Creator Payouts</h3>
+                  {stripeStatus === "connected" ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">verified</span> Connected
+                    </span>
+                  ) : stripeStatus === "action_required" ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      Action Required
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-on-surface-variant border border-white/10">
+                      Not Connected
+                    </span>
+                  )}
+                </div>
+
+                {stripeStatus === "connected" ? (
+                  <p className="font-body-md text-sm text-on-surface-variant/90 leading-relaxed">
+                    Stripe onboarding completed. Automated creator payouts and 1% platform fee deductions are active. Payouts will be disbursed directly to your bank through Stripe.
+                  </p>
+                ) : stripeStatus === "action_required" ? (
+                  <p className="font-body-md text-sm text-amber-200/90 leading-relaxed">
+                    Additional verification details or account requirements are due. Complete your setup on Stripe to enable automated payouts for your campaigns.
+                  </p>
+                ) : (
+                  <p className="font-body-md text-sm text-on-surface-variant/80 leading-relaxed">
+                    Connect your Stripe Standard account to receive automated creator payouts. Your KYC, identity, and bank information will be entered securely through Stripe.
+                  </p>
+                )}
+
+                {stripeError && (
+                  <div className="p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
+                    <span className="material-symbols-outlined text-sm">error</span>
+                    <span>{stripeError}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                {stripeStatus === "connected" ? (
+                  <button
+                    onClick={handleConnectStripe}
+                    disabled={stripeConnecting}
+                    className="px-5 py-2.5 border border-white/10 hover:border-white/20 bg-white/5 text-on-surface font-button-text text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2"
+                  >
+                    {stripeConnecting ? (
+                      <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    ) : (
+                      <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                    )}
+                    Manage Stripe Account
+                  </button>
+                ) : stripeStatus === "action_required" ? (
+                  <button
+                    onClick={handleConnectStripe}
+                    disabled={stripeConnecting}
+                    className="px-6 py-3 bg-amber-500 text-black hover:bg-amber-400 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
+                  >
+                    {stripeConnecting ? (
+                      <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                    ) : (
+                      <span className="material-symbols-outlined text-[18px]">bolt</span>
+                    )}
+                    Complete Stripe Setup
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleConnectStripe}
+                    disabled={stripeConnecting}
+                    className="px-6 py-3 bg-primary text-[#0F1115] hover:brightness-110 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
+                  >
+                    {stripeConnecting ? (
+                      <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                    ) : (
+                      <span className="material-symbols-outlined text-[18px]">account_balance</span>
+                    )}
+                    Connect Stripe
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
           {/* Minimalist Dashboard Placeholder */}
           <div className="max-w-2xl bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 shadow-2xl">

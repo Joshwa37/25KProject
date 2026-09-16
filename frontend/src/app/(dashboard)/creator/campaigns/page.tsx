@@ -130,17 +130,7 @@ export default function CreatorCampaignsPage() {
   const [closingId, setClosingId] = useState<string | null>(null);
   const [activatingId, setActivatingId] = useState<string | null>(null);
 
-  // ── Payout Details Gate ─────────────────────────────────────────────────
-  // Shown only ONCE — before the actor’s first campaign. Saved to actor_payout_details.
-  const [showPayoutModal, setShowPayoutModal] = useState(false);
-  const [payoutForm, setPayoutForm] = useState({
-    account_holder_name: "",
-    account_number: "",
-    sort_code: "",
-    bank_name: "",
-  });
-  const [payoutSaving, setPayoutSaving] = useState(false);
-  const [payoutError, setPayoutError] = useState("");
+
 
   // Region options for the country currently selected in the form. Countries
   // with a known region list get a dropdown; everywhere else falls back to free
@@ -215,85 +205,13 @@ export default function CreatorCampaignsPage() {
     }));
   };
 
-  const openCreate = async () => {
+  const openCreate = () => {
     if (!user) return;
-    // ── Payout gate: check if actor already has bank details ──
-    const { data: payoutDetails } = await supabase
-      .from("actor_payout_details")
-      .select("id")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-
-    if (!payoutDetails) {
-      // No payout details yet — show the modal before creating campaign
-      setPayoutForm({ account_holder_name: "", account_number: "", sort_code: "", bank_name: "" });
-      setPayoutError("");
-      setShowPayoutModal(true);
-    } else {
-      // Already has payout details — skip modal, open campaign form
-      setForm({ ...EMPTY_FORM });
-      setEditingId(null);
-      setError("");
-      setSuccess("");
-      setShowForm(true);
-    }
-  };
-
-  // Called when actor submits payout details in the modal
-  const handlePayoutSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setPayoutSaving(true);
-    setPayoutError("");
-
-    // UK bank details. Sort code is six digits, usually written XX-XX-XX;
-    // strip the punctuation and validate the digits. Account number is eight
-    // digits. The same rules are enforced by a CHECK constraint in migration
-    // 0007, so a mistake here cannot store details that fail at payout time.
-    const sortCode = payoutForm.sort_code.replace(/[\s-]/g, "");
-    if (!/^[0-9]{6}$/.test(sortCode)) {
-      setPayoutError("Sort code must be 6 digits, for example 12-34-56.");
-      setPayoutSaving(false);
-      return;
-    }
-    const accountNumber = payoutForm.account_number.replace(/\s/g, "");
-    if (!/^[0-9]{8}$/.test(accountNumber)) {
-      setPayoutError("Account number must be 8 digits.");
-      setPayoutSaving(false);
-      return;
-    }
-    if (!payoutForm.account_holder_name.trim()) {
-      setPayoutError("Account holder name is required.");
-      setPayoutSaving(false);
-      return;
-    }
-
-    try {
-      const { error: insertErr } = await supabase
-        .from("actor_payout_details")
-        .insert({
-          profile_id:           user.id,
-          country_code:         "GB",
-          account_holder_name:  payoutForm.account_holder_name.trim(),
-          account_number:       accountNumber,
-          sort_code:            sortCode,
-          bank_name:            payoutForm.bank_name.trim(),
-        });
-
-      if (insertErr) throw insertErr;
-
-      // Saved! Close modal and open campaign form
-      setShowPayoutModal(false);
-      setForm({ ...EMPTY_FORM });
-      setEditingId(null);
-      setError("");
-      setSuccess("");
-      setShowForm(true);
-    } catch (err) {
-      setPayoutError(errorMessage(err, "Failed to save payout details."));
-    } finally {
-      setPayoutSaving(false);
-    }
+    setForm({ ...EMPTY_FORM });
+    setEditingId(null);
+    setError("");
+    setSuccess("");
+    setShowForm(true);
   };
 
   const openEdit = (c: Campaign) => {
@@ -405,13 +323,27 @@ export default function CreatorCampaignsPage() {
           .eq("id", editingId)
           .eq("creator_id", currentUser.id);
         if (err) throw err;
+        if (form.status === "Funding Live" && session.access_token) {
+          await fetch(`${BACKEND_URL}/api/creator/campaigns/${editingId}/publish`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }).catch(() => {});
+        }
         setSuccess("Campaign updated successfully!");
       } else {
         // Ownership is set once, at creation.
-        const { error: err } = await supabase
+        const { data: newCamp, error: err } = await supabase
           .from("campaigns")
-          .insert({ ...payload, creator_id: currentUser.id });
+          .insert({ ...payload, creator_id: currentUser.id })
+          .select()
+          .single();
         if (err) throw err;
+        if (form.status === "Funding Live" && newCamp?.id && session.access_token) {
+          await fetch(`${BACKEND_URL}/api/creator/campaigns/${newCamp.id}/publish`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }).catch(() => {});
+        }
         setSuccess("Campaign created! It's now live on the Campaigns page.");
       }
 
@@ -585,6 +517,24 @@ export default function CreatorCampaignsPage() {
     setActivatingId(c.id);
     setError("");
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (token) {
+        const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${c.id}/publish`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (res.ok) {
+          setSuccess(`"${c.title}" is now Funding Live!`);
+          fetchCampaigns(user.id);
+          return;
+        }
+      }
+
+      // Fallback direct update
       const { error: err } = await supabase
         .from("campaigns")
         .update({ status: "Funding Live" })
@@ -1044,35 +994,35 @@ export default function CreatorCampaignsPage() {
                               className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
                             >
                               <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
-                              {activatingId === c.id ? "Activating..." : "Make Funding Live"}
+                              {activatingId === c.id ? "Publishing..." : "Publish / Go Live"}
                             </button>
                           )}
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-3 gap-2 mt-1">
                             <Link
                               href={`/campaigns/${c.id}`}
                               target="_blank"
-                              className="flex-1 min-w-[70px] py-2 px-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
+                              className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
                             >
-                              <span className="material-symbols-outlined text-[15px]">visibility</span>
+                              <span className="material-symbols-outlined text-[14px]">visibility</span>
                               View
                             </Link>
                             <button
                               onClick={() => openEdit(c)}
-                              className="flex-1 min-w-[70px] py-2 px-2 text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
+                              className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[15px]">edit</span>
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
                               Edit
                             </button>
                             <button
                               onClick={() => handleClose(c)}
                               disabled={closingId === c.id}
                               title="Close this campaign"
-                              className="flex-[1_1_130px] min-w-[130px] py-2 px-2.5 text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
+                              className="py-2 px-1 text-center text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
                             >
                               <span className="material-symbols-outlined text-[14px]">
                                 {closingId === c.id ? "hourglass_empty" : "stop_circle"}
                               </span>
-                              {closingId === c.id ? "Closing..." : "Close Campaign"}
+                              {closingId === c.id ? "Closing..." : "Close"}
                             </button>
                           </div>
                         </div>
@@ -1086,119 +1036,7 @@ export default function CreatorCampaignsPage() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════
-          PAYOUT DETAILS MODAL
-          Shown before the first campaign is created.
-          After save, actor_payout_details is populated once.
-      ══════════════════════════════════════════════════════════════ */}
-      {showPayoutModal && mounted && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-2xl my-auto relative text-left">
-            {/* Header */}
-            <div className="flex items-start gap-3 mb-6">
-              <span className="material-symbols-outlined text-primary text-3xl mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance</span>
-              <div>
-                <h2 className="font-bold text-on-surface text-lg">Payout Details Required</h2>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  Before publishing your first campaign, please add your bank account details. These are stored securely and reused for all your future campaigns.
-                </p>
-              </div>
-            </div>
 
-            <form onSubmit={handlePayoutSave} className="space-y-4">
-              {/* Account Holder Name */}
-              <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Account Holder Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={payoutForm.account_holder_name}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_holder_name: e.target.value }))}
-                  placeholder="Full name as on bank account"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
-                />
-              </div>
-
-              {/* Account Number */}
-              <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Account Number *</label>
-                <input
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={payoutForm.account_number}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, account_number: e.target.value.replace(/\D/g, "").slice(0, 8) }))}
-                  placeholder="8 digits"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-widest"
-                />
-              </div>
-
-              {/* Sort Code */}
-              <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Sort Code *</label>
-                <input
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={payoutForm.sort_code}
-                  onChange={(e) => {
-                    // Accept typing with or without dashes; display as XX-XX-XX.
-                    const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-                    const pretty = digits.replace(/(\d{2})(?=\d)/g, "$1-");
-                    setPayoutForm((f) => ({ ...f, sort_code: pretty }));
-                  }}
-                  placeholder="12-34-56"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all font-mono tracking-widest"
-                />
-              </div>
-
-              {/* Bank Name */}
-              <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1.5">Bank Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={payoutForm.bank_name}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
-                  placeholder="e.g. Barclays, HSBC, Monzo"
-                  className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
-                />
-              </div>
-
-              {payoutError && (
-                <div className="p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
-                  <span className="material-symbols-outlined text-sm">error</span>{payoutError}
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPayoutModal(false)}
-                  className="flex-1 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:bg-surface-container text-sm transition-all cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={payoutSaving}
-                  className="flex-1 py-2.5 bg-primary text-[#0F1115] font-bold rounded-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-                >
-                  {payoutSaving ? (
-                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
-                  ) : (
-                    <span className="material-symbols-outlined text-sm">save</span>
-                  )}
-                  Save & Continue
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { ActorProfile } from "@/lib/types";
+import type { User } from "@supabase/supabase-js";
 
 /** An actor_profiles row joined with the owning profile. */
 type TalentRow = ActorProfile & { profiles?: { role: string | null; is_subscribed: boolean | null } | null };
@@ -58,6 +59,8 @@ function parseHeightCm(raw: unknown): number | null {
 export default function TalentDiscoveryPage() {
   const [dbTalents, setDbTalents] = useState<TalentCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState("");
@@ -116,6 +119,13 @@ export default function TalentDiscoveryPage() {
 
 
   useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
     const fetchActors = async () => {
       try {
         const { data, error } = await supabase
@@ -163,6 +173,7 @@ export default function TalentDiscoveryPage() {
     };
 
     fetchActors();
+    return () => subscription.unsubscribe();
   }, []);
 
   // Only use real DB profiles — no hardcoded mock data
@@ -286,10 +297,21 @@ export default function TalentDiscoveryPage() {
     setFilterStateSearch("");
   };
 
+  const activeFilterCount = [
+    selectedRole !== "All Roles",
+    selectedAgeRange !== "All Ages",
+    selectedHeightRange !== "Any Height",
+    selectedColorTone !== "All Color Tones",
+    selectedLanguages.length > 0,
+    selectedSkills.length > 0,
+    Boolean(minExp || maxExp),
+    Boolean(effectiveFilterCountry || effectiveFilterState),
+  ].filter(Boolean).length;
+
   return (
     <div className="flex-grow pt-28 pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
       {/* Search & Hero Section */}
-      <section className="mb-12 flex flex-col items-center text-center">
+      <section className="mb-10 flex flex-col items-center text-center">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           <span className="text-primary font-label-caps tracking-[0.25em] uppercase text-xs font-bold">
@@ -324,22 +346,86 @@ export default function TalentDiscoveryPage() {
         </div>
       </section>
 
-      {/* Layout: Sidebar Filters + Talent Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Sidebar Filters */}
-        <aside className="lg:col-span-3 bg-surface-container/20 border border-white/5 rounded-xl p-6 backdrop-blur-sm sticky top-28">
-          <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/5">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
-              Filters
-            </h2>
+      {/* Top Filter Bar: [ Filters ] button + Count + Active Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-surface-container/20 border border-white/5 rounded-2xl p-4 md:p-5 backdrop-blur-sm">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setIsFilterDrawerOpen(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all text-sm font-bold shadow-lg shadow-primary/20 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-lg">tune</span>
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-[#0F1115] text-primary font-black">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {activeFilterCount > 0 && (
             <button
+              type="button"
               onClick={handleResetFilters}
-              className="font-button-text text-button-text text-primary/70 hover:text-primary transition-colors cursor-pointer"
+              className="text-xs text-on-surface-variant hover:text-primary transition-colors cursor-pointer underline ml-2"
             >
-              Reset
+              Reset all filters ({activeFilterCount})
             </button>
-          </div>
-          <div className="space-y-6">
+          )}
+        </div>
+
+        <p className="text-on-surface-variant font-body-md text-sm">
+          Showing <span className="text-on-surface font-semibold">{filteredTalents.length}</span> elite professionals
+        </p>
+      </div>
+
+      {/* Side Drawer Panel (Slide-Over) */}
+      {isFilterDrawerOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+          {/* Backdrop */}
+          <div
+            onClick={() => setIsFilterDrawerOpen(false)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+          />
+
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div className="w-screen max-w-md bg-[#12141A] border-l border-white/10 shadow-2xl flex flex-col justify-between">
+              {/* Drawer Header */}
+              <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-surface/50">
+                <div className="flex items-center gap-2.5">
+                  <span className="material-symbols-outlined text-primary text-2xl">tune</span>
+                  <h2 id="slide-over-title" className="text-lg font-bold text-white uppercase tracking-wider">
+                    Talent Filters
+                  </h2>
+                  {activeFilterCount > 0 && (
+                    <span className="px-2 py-0.5 text-[11px] rounded-full bg-primary/20 text-primary border border-primary/30 font-bold">
+                      {activeFilterCount} active
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="text-xs text-primary/80 hover:text-primary transition-colors mr-2 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterDrawerOpen(false)}
+                    className="p-1.5 text-on-surface-variant hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+                    aria-label="Close filters"
+                  >
+                    <span className="material-symbols-outlined text-2xl">close</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Drawer Body — Filter Controls */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
             {/* Primary Role Filter */}
             <div className="flex flex-col gap-2">
@@ -693,19 +779,34 @@ export default function TalentDiscoveryPage() {
             </div>
 
 
-          </div>
-        </aside>
+              </div>
 
-        {/* Main Content Area: Talent Grid */}
-        <div className="lg:col-span-9">
-          <div className="flex justify-between items-end mb-6">
-            <p className="text-on-surface-variant font-body-md">
-              Showing <span className="text-on-surface font-semibold">{filteredTalents.length}</span> elite professionals
-            </p>
+              {/* Drawer Footer */}
+              <div className="p-5 border-t border-white/10 bg-surface/80 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="flex-1 py-2.5 px-4 rounded-lg border border-white/10 text-on-surface-variant hover:text-white hover:border-white/20 text-xs font-bold uppercase tracking-wider transition-colors"
+                >
+                  Clear All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFilterDrawerOpen(false)}
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-primary text-[#0F1115] hover:bg-surface-tint text-xs font-bold uppercase tracking-wider transition-all shadow-md"
+                >
+                  Show {filteredTalents.length} Results
+                </button>
+              </div>
+            </div>
           </div>
+        </div>
+      )}
 
-          {/* Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      {/* Main Content Area: Full-Width Talent Grid */}
+      <div className="w-full">
+        {/* Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredTalents.map((talent) => (
               <Link
                 key={talent.id}
@@ -762,20 +863,25 @@ export default function TalentDiscoveryPage() {
               <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-6">
                 Be the first to join! Create your creator profile and get discovered by filmmakers worldwide.
               </p>
-              <a href="/login" className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-2.5 rounded hover:bg-surface-tint transition-all">
+              <Link href={user ? "/creator" : "/login?redirectTo=/creator"} className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-2.5 rounded hover:bg-surface-tint transition-all inline-block">
                 Join as a Creator
-              </a>
+              </Link>
             </div>
           )}
 
           {!loading && dbTalents.length > 0 && filteredTalents.length === 0 && (
             <div className="text-center py-20 bg-surface-container/20 rounded-xl border border-white/5">
               <span className="material-symbols-outlined text-4xl text-on-surface-variant mb-2">search_off</span>
-              <p className="text-sm text-on-surface-variant">No talents match the chosen filter configuration.</p>
+              <p className="text-sm text-on-surface-variant mb-4">No talents match the chosen filter configuration.</p>
+              <button
+                onClick={handleResetFilters}
+                className="text-xs text-primary font-bold uppercase tracking-wider hover:underline"
+              >
+                Reset Filters
+              </button>
             </div>
           )}
         </div>
       </div>
-    </div>
   );
 }

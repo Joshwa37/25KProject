@@ -38,6 +38,7 @@ yarn-error.log*
 .env.production.local
 *.env
 .env.local*
+supabase/.temp/
 /backend/.env
 /frontend/.env.local
 /frontend/.env.development.local

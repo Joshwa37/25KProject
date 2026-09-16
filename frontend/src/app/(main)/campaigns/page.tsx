@@ -7,6 +7,7 @@ import { getDaysLeft, getProgress } from "@/lib/campaign";
 import { useCurrency } from "@/context/CurrencyContext";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
+import type { User } from "@supabase/supabase-js";
 
 /** A campaign row plus the creator's display name, resolved by join. */
 type CampaignWithCreator = Campaign & {
@@ -19,6 +20,17 @@ export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState<CampaignWithCreator[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     const fetchCampaigns = async () => {
@@ -129,7 +141,7 @@ export default function CampaignsPage() {
               Be the first to launch a film campaign and get backed by supporters who believe in your story.
             </p>
             <Link
-              href="/login"
+              href={user ? "/creator/campaigns" : "/login?redirectTo=/creator/campaigns"}
               className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded hover:bg-surface-tint transition-all inline-flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
@@ -245,7 +257,7 @@ export default function CampaignsPage() {
             </div>
           </div>
           <Link
-            href="/login"
+            href={user ? "/creator/campaigns" : "/login?redirectTo=/creator/campaigns"}
             className="px-6 py-3 border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 font-button-text text-button-text font-bold rounded-lg flex items-center gap-2 flex-shrink-0"
           >
             Submit Your Campaign

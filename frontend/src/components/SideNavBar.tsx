@@ -109,7 +109,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
           <span className="material-symbols-outlined text-on-surface-variant/30 text-[18px]">
             lock
           </span>
-          Actor Workspace
+          My Creative Workspace
           
           {/* Tooltip */}
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-2.5 py-1.5 bg-[#1C1F26] border border-white/10 text-[11px] text-primary rounded shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50 font-medium">
@@ -124,7 +124,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
           <span className="material-symbols-outlined text-primary" style={{ fontSize: "18px" }}>
             folder_open
           </span>
-          Actor Workspace
+          My Creative Workspace
         </Link>
       )}
 

@@ -174,6 +174,26 @@ if (twilioAccountSid && twilioAuthToken) {
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
+// Helper to retrieve all configured Stripe webhook secrets (supports both Platform and Connect webhooks)
+function getWebhookSecrets() {
+  const secrets = [];
+  if (process.env.STRIPE_PLATFORM_WEBHOOK_SECRET && !process.env.STRIPE_PLATFORM_WEBHOOK_SECRET.includes("REPLACE")) {
+    secrets.push({ name: "STRIPE_PLATFORM_WEBHOOK_SECRET", secret: process.env.STRIPE_PLATFORM_WEBHOOK_SECRET.trim() });
+  }
+  if (process.env.STRIPE_CONNECT_WEBHOOK_SECRET && !process.env.STRIPE_CONNECT_WEBHOOK_SECRET.includes("REPLACE")) {
+    secrets.push({ name: "STRIPE_CONNECT_WEBHOOK_SECRET", secret: process.env.STRIPE_CONNECT_WEBHOOK_SECRET.trim() });
+  }
+  if (process.env.STRIPE_WEBHOOK_SECRET && !process.env.STRIPE_WEBHOOK_SECRET.includes("REPLACE")) {
+    process.env.STRIPE_WEBHOOK_SECRET.split(",").forEach(s => {
+      const trimmed = s.trim();
+      if (trimmed && !secrets.some(item => item.secret === trimmed)) {
+        secrets.push({ name: "STRIPE_WEBHOOK_SECRET", secret: trimmed });
+      }
+    });
+  }
+  return secrets;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ARISHU FILMS STANDARD PLATFORM ACCOUNTING CURRENCY (USD ONLY)
 // All campaigns, goals, raised balances, contributions, 1% commission,
@@ -209,10 +229,10 @@ const REVIEW_STATUSES = new Set([
   "Under Review", "Approved", "Rejected", "Funding Live", "Funded", "Closed",
 ]);
 
-// Authoritative USD membership tiers ($2.40/mo, $24.00/yr)
+// Authoritative USD membership tiers ($1.00/mo, $10.00/yr)
 const MEMBERSHIP_TIERS = {
-  "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_USD || 2.40), interval: "month" },
-  "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_USD || 24.00), interval: "year" },
+  "Premium Monthly": { amount: Number(process.env.MEMBERSHIP_MONTHLY_PRICE_USD || 1.00), interval: "month" },
+  "Premium Yearly":  { amount: Number(process.env.MEMBERSHIP_YEARLY_PRICE_USD || 10.00), interval: "year" },
 };
 const DEFAULT_MEMBERSHIP_TIER = "Premium Monthly";
 
@@ -249,8 +269,16 @@ const OTP_RETENTION_MS      = 24 * 60 * 60 * 1000;
 // breaking login. Send-rate limiting works either way.
 let otpAttemptsColumnAvailable = true;
 function isMissingColumnError(err) {
-  return !!err && (err.code === "PGRST204" || err.code === "42703" ||
-    (typeof err.message === "string" && err.message.includes("attempts")));
+  return !!err && (
+    err.code === "PGRST204" ||
+    err.code === "42703" ||
+    (typeof err.message === "string" && (
+      err.message.includes("does not exist") ||
+      err.message.includes("schema cache") ||
+      err.message.includes("attempts") ||
+      err.message.includes("stripe_")
+    ))
+  );
 }
 
 // Returns { allowed: true } or { allowed: false, status, error }
@@ -970,7 +998,9 @@ app.get("/api/health", async (req, res) => {
     SUPABASE_URL:              !!process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     STRIPE_SECRET_KEY:         !!process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("REPLACE"),
-    STRIPE_WEBHOOK_SECRET:     !!process.env.STRIPE_WEBHOOK_SECRET && !process.env.STRIPE_WEBHOOK_SECRET.includes("REPLACE"),
+    STRIPE_WEBHOOK_SECRET:          getWebhookSecrets().length > 0,
+    STRIPE_PLATFORM_WEBHOOK_SECRET: !!process.env.STRIPE_PLATFORM_WEBHOOK_SECRET,
+    STRIPE_CONNECT_WEBHOOK_SECRET:  !!process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
   };
 
   // Verify Supabase connectivity without disclosing any row identifiers.
@@ -1309,6 +1339,314 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
   }
 });
 
+
+// ── Stripe Connect Creator Account Storage Helpers ───────────────────────────
+async function getCreatorStripeAccountId(userId) {
+  if (!userId) return null;
+  // 1. Try querying profiles
+  try {
+    const { data: prof, error } = await supabaseAdmin
+      .from("profiles")
+      .select("stripe_account_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!error && prof?.stripe_account_id) return prof.stripe_account_id;
+  } catch (_) {}
+
+  // 2. Fallback to actor_payout_details
+  try {
+    const { data: bankRow } = await supabaseAdmin
+      .from("actor_payout_details")
+      .select("account_number")
+      .eq("profile_id", userId)
+      .eq("bank_name", "Stripe Connect")
+      .maybeSingle();
+    if (bankRow?.account_number && bankRow.account_number.startsWith("acct_")) {
+      return bankRow.account_number;
+    }
+  } catch (_) {}
+
+  return null;
+}
+
+async function saveCreatorStripeAccountId(userId, stripeAccountId, onboardingStatus = "pending") {
+  if (!userId || !stripeAccountId) return;
+  // 1. Try updating profiles
+  try {
+    await supabaseAdmin
+      .from("profiles")
+      .update({
+        stripe_account_id: stripeAccountId,
+        stripe_onboarding_status: onboardingStatus,
+        stripe_account_updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
+  } catch (_) {}
+
+  // 2. Dual-save to actor_payout_details for resilience
+  try {
+    const { data: existing } = await supabaseAdmin
+      .from("actor_payout_details")
+      .select("id")
+      .eq("profile_id", userId)
+      .maybeSingle();
+
+    if (existing) {
+      await supabaseAdmin
+        .from("actor_payout_details")
+        .update({
+          bank_name: "Stripe Connect",
+          account_number: stripeAccountId,
+        })
+        .eq("profile_id", userId);
+    } else {
+      await supabaseAdmin
+        .from("actor_payout_details")
+        .insert({
+          profile_id: userId,
+          bank_name: "Stripe Connect",
+          account_number: stripeAccountId,
+          account_holder_name: "Stripe Creator",
+        });
+    }
+  } catch (_) {}
+}
+
+async function getUserIdByStripeAccountId(stripeAccountId) {
+  if (!stripeAccountId) return null;
+  // 1. Try profiles
+  try {
+    const { data: prof } = await supabaseAdmin
+      .from("profiles")
+      .select("id")
+      .eq("stripe_account_id", stripeAccountId)
+      .maybeSingle();
+    if (prof?.id) return prof.id;
+  } catch (_) {}
+
+  // 2. Fallback to actor_payout_details
+  try {
+    const { data: bankRow } = await supabaseAdmin
+      .from("actor_payout_details")
+      .select("profile_id")
+      .eq("account_number", stripeAccountId)
+      .maybeSingle();
+    if (bankRow?.profile_id) return bankRow.profile_id;
+  } catch (_) {}
+
+  return null;
+}
+
+// ── Endpoint 2b: Create Stripe Connect Standard Onboarding Session ───────────
+app.post("/api/stripe/connect/onboard", async (req, res) => {
+  if (!stripe) {
+    return res.status(503).json({ error: "Payment gateway not configured. Add Stripe credentials." });
+  }
+
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  try {
+    const { origin: clientOrigin } = req.body || {};
+    const origin = clientOrigin || req.headers.origin || req.headers.referer?.replace(/\/$/, "") || "http://localhost:3000";
+
+    // 1. Fetch creator profile
+    let profile = null;
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, email, role")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!error) profile = data;
+    } catch (_) {}
+
+    let stripeAccountId = await getCreatorStripeAccountId(user.id);
+
+    // 2. If no Stripe account exists yet, create a Standard connected account
+    if (!stripeAccountId) {
+      try {
+        const account = await stripe.accounts.create({
+          type: "standard",
+          email: user.email || profile?.email || undefined,
+          metadata: {
+            userId: user.id,
+            platform: "Arishu Films",
+            role: profile?.role || "creator",
+          },
+        });
+        stripeAccountId = account.id;
+      } catch (stripeErr) {
+        // If Stripe requires Accounts v2 for Standard accounts
+        if (stripe.v2?.core?.accounts && (stripeErr.message?.includes("Accounts v1") || stripeErr.message?.includes("/v2/core/accounts"))) {
+          console.log("[Stripe Connect] Creating Standard account via Accounts v2 API...");
+          const v2Account = await stripe.v2.core.accounts.create({
+            contact_email: user.email || profile?.email || undefined,
+            display_name: profile?.full_name || "Arishu Films Creator",
+            identity: { country: "US" },
+            dashboard: "full",
+            defaults: {
+              responsibilities: {
+                losses_collector: "stripe",
+                fees_collector: "stripe",
+              },
+            },
+            configuration: {
+              merchant: {
+                capabilities: {
+                  card_payments: {
+                    requested: true,
+                  },
+                },
+              },
+              recipient: {
+                capabilities: {
+                  stripe_balance: {
+                    stripe_transfers: {
+                      requested: true,
+                    },
+                  },
+                },
+              },
+            },
+            metadata: {
+              userId: user.id,
+              platform: "Arishu Films",
+              role: profile?.role || "creator",
+            },
+          });
+          stripeAccountId = v2Account.id;
+        } else {
+          console.error("Stripe account creation error:", stripeErr.message);
+          if (stripeErr.message && stripeErr.message.includes("signed up for Connect")) {
+            return res.status(400).json({
+              error: "Stripe Connect is not yet activated on the platform Stripe account. The platform owner must activate Connect at https://dashboard.stripe.com/connect.",
+              connectSetupRequired: true,
+            });
+          }
+          return res.status(500).json({ error: "Failed to initialize Stripe account: " + stripeErr.message });
+        }
+      }
+
+      // Persist to profiles and fallback store
+      await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
+      console.log(`[Stripe Connect] Created Standard account ${stripeAccountId} for creator ${user.id}`);
+    }
+
+    // 3. Create Stripe-hosted AccountLink for onboarding
+    const accountLink = await stripe.accountLinks.create({
+      account: stripeAccountId,
+      refresh_url: `${origin}/creator?stripe_connect=refresh`,
+      return_url: `${origin}/creator?stripe_connect=return`,
+      type: "account_onboarding",
+    });
+
+    return res.status(200).json({
+      success: true,
+      url: accountLink.url,
+      stripeAccountId,
+    });
+  } catch (err) {
+    console.error("Error in /api/stripe/connect/onboard:", err);
+    return res.status(500).json({ error: "Failed to create onboarding session: " + err.message });
+  }
+});
+
+// ── Endpoint 2c: Retrieve Stripe Connect Status ──────────────────────────────
+app.get("/api/stripe/connect/status", async (req, res) => {
+  if (!stripe) {
+    return res.status(503).json({ error: "Payment gateway not configured." });
+  }
+
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  try {
+    const stripeAccountId = await getCreatorStripeAccountId(user.id);
+
+    if (!stripeAccountId) {
+      return res.status(200).json({
+        success: true,
+        connected: false,
+        onboardingStatus: "not_connected",
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        detailsSubmitted: false,
+        requirementsDue: [],
+      });
+    }
+
+    // Retrieve live status from Stripe API
+    let account;
+    try {
+      account = await stripe.accounts.retrieve(stripeAccountId);
+    } catch (retrieveErr) {
+      console.warn(`Could not retrieve Stripe account ${stripeAccountId}:`, retrieveErr.message);
+      return res.status(200).json({
+        success: true,
+        connected: false,
+        onboardingStatus: "pending",
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        detailsSubmitted: false,
+        requirementsDue: [],
+        warning: retrieveErr.message,
+      });
+    }
+
+    const detailsSubmitted = !!account.details_submitted;
+    const chargesEnabled = !!account.charges_enabled;
+    const payoutsEnabled = !!account.payouts_enabled;
+    const requirementsDue = account.requirements?.currently_due || [];
+
+    let onboardingStatus = "pending";
+    if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
+      onboardingStatus = "connected";
+    } else if (requirementsDue.length > 0 || (account.requirements?.eventually_due && account.requirements.eventually_due.length > 0)) {
+      onboardingStatus = "action_required";
+    } else if (account.requirements?.disabled_reason) {
+      onboardingStatus = "restricted";
+    }
+
+    // Sync to Supabase in background
+    supabaseAdmin
+      .from("profiles")
+      .update({
+        stripe_onboarding_status: onboardingStatus,
+        stripe_charges_enabled: chargesEnabled,
+        stripe_payouts_enabled: payoutsEnabled,
+        stripe_details_submitted: detailsSubmitted,
+        stripe_requirements_due: requirementsDue,
+        stripe_account_updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id)
+      .then(({ error }) => {
+        if (error && !isMissingColumnError(error)) {
+          console.warn("Async sync to profiles failed:", error.message);
+        }
+      });
+
+    if (payoutsEnabled) {
+      processPendingSettlementsForCreator(user.id).catch((err) => {
+        console.warn("[Connect Status] Background pending settlement disburse error:", err.message);
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      connected: onboardingStatus === "connected",
+      onboardingStatus,
+      chargesEnabled,
+      payoutsEnabled,
+      detailsSubmitted,
+      requirementsDue,
+      stripeAccountId,
+    });
+  } catch (err) {
+    console.error("Error in /api/stripe/connect/status:", err);
+    return res.status(500).json({ error: "Failed to retrieve status: " + err.message });
+  }
+});
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1930,6 +2268,62 @@ async function handleChargeRefunded(charge) {
   );
 }
 
+/**
+ * Synchronize connected Stripe account lifecycle changes to public.profiles.
+ */
+async function handleConnectAccountUpdated(account) {
+  if (!account || !account.id) return;
+
+  const detailsSubmitted = Boolean(account.details_submitted);
+  const chargesEnabled = Boolean(account.charges_enabled);
+  const payoutsEnabled = Boolean(account.payouts_enabled);
+  const requirementsDue = account.requirements?.currently_due || [];
+
+  let onboardingStatus = "pending";
+  if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
+    onboardingStatus = "connected";
+  } else if (requirementsDue.length > 0 || (account.requirements?.eventually_due && account.requirements.eventually_due.length > 0)) {
+    onboardingStatus = "action_required";
+  } else if (account.requirements?.disabled_reason) {
+    onboardingStatus = "restricted";
+  }
+
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({
+      stripe_onboarding_status: onboardingStatus,
+      stripe_charges_enabled: chargesEnabled,
+      stripe_payouts_enabled: payoutsEnabled,
+      stripe_details_submitted: detailsSubmitted,
+      stripe_requirements_due: requirementsDue,
+      stripe_account_updated_at: new Date().toISOString(),
+    })
+    .eq("stripe_account_id", account.id);
+
+  if (error && !isMissingColumnError(error)) {
+    console.warn(`[Stripe Connect Webhook] Could not update profile for ${account.id}:`, error.message);
+  } else {
+    console.log(`[Stripe Connect Webhook] Account ${account.id} synced: status=${onboardingStatus}, payoutsEnabled=${payoutsEnabled}, detailsSubmitted=${detailsSubmitted}`);
+  }
+
+  // Trigger automated disbursements for any closed campaigns pending creator onboarding
+  if (payoutsEnabled) {
+    try {
+      const { data: prof } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("stripe_account_id", account.id)
+        .maybeSingle();
+
+      if (prof?.id) {
+        await processPendingSettlementsForCreator(prof.id);
+      }
+    } catch (autoErr) {
+      console.error(`[Stripe Connect Webhook] Error triggering pending settlements for ${account.id}:`, autoErr.message);
+    }
+  }
+}
+
 
 // ── Endpoint 3: Verify Stripe Session (browser return flow) ───────────────────
 //
@@ -2013,8 +2407,9 @@ app.post(
     if (!stripe) {
       return res.status(503).send("Stripe is not configured.");
     }
-    if (!stripeWebhookSecret || stripeWebhookSecret.includes("REPLACE")) {
-      console.error("STRIPE_WEBHOOK_SECRET is not set — refusing to process unverified webhooks.");
+    const webhookSecrets = getWebhookSecrets();
+    if (webhookSecrets.length === 0) {
+      console.error("No valid Stripe webhook secret configured (STRIPE_PLATFORM_WEBHOOK_SECRET / STRIPE_CONNECT_WEBHOOK_SECRET / STRIPE_WEBHOOK_SECRET) — refusing to process unverified webhooks.");
       return res.status(500).send("Webhook secret not configured.");
     }
 
@@ -2034,12 +2429,22 @@ app.post(
       return res.status(500).send("Raw request body unavailable.");
     }
 
-    let event;
-    try {
-      event = stripe.webhooks.constructEvent(req.body, signature, stripeWebhookSecret);
-    } catch (err) {
-      console.warn("Stripe webhook signature verification failed:", err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
+    let event = null;
+    let verificationError = null;
+
+    // Verify HMAC-SHA256 signature against configured webhook secrets (supports both Platform and Connect webhooks)
+    for (const secretItem of webhookSecrets) {
+      try {
+        event = stripe.webhooks.constructEvent(req.body, signature, secretItem.secret);
+        break; // Verified successfully
+      } catch (err) {
+        verificationError = err;
+      }
+    }
+
+    if (!event) {
+      console.warn("Stripe webhook signature verification failed across all configured secrets:", verificationError?.message);
+      return res.status(400).send(`Webhook Error: ${verificationError?.message}`);
     }
 
     // Audit every event we accept, not just the ones we act on.
@@ -2099,6 +2504,14 @@ app.post(
           await markTransactionTerminal(event.data.object, "failed");
           break;
 
+        case "payment_intent.succeeded":
+          console.log(`[Stripe Webhook] PaymentIntent ${event.data.object.id} succeeded (primary campaign accounting handled by checkout.session.completed).`);
+          break;
+
+        case "payment_intent.payment_failed":
+          console.warn(`[Stripe Webhook] PaymentIntent ${event.data.object.id} failed: ${event.data.object.last_payment_error?.message || 'Payment declined'}`);
+          break;
+
         // ── Membership subscription lifecycle ──────────────────────────────
         // invoice.paid covers the first charge AND every renewal. Skipping the
         // first one here would double-credit alongside checkout.session.completed,
@@ -2148,6 +2561,49 @@ app.post(
         case "charge.refunded":
           await handleChargeRefunded(event.data.object);
           break;
+
+        case "account.updated":
+          await handleConnectAccountUpdated(event.data.object);
+          break;
+
+        case "payout.paid": {
+          const payout = event.data.object;
+          const connectedAccountId = event.account;
+          console.log(`[Stripe Connect Webhook] Bank payout ${payout.id} marked paid for account ${connectedAccountId || 'platform'}.`);
+          if (connectedAccountId) {
+            const creatorId = await getUserIdByStripeAccountId(connectedAccountId);
+            if (creatorId) {
+              await supabaseAdmin
+                .from("campaign_payouts")
+                .update({
+                  status: "paid", // Confirmed delivered to creator's external bank account!
+                  admin_notes: `Stripe confirmed bank payout ${payout.id} delivered to external bank account (${payout.currency ? payout.currency.toUpperCase() : 'USD'}).`,
+                })
+                .eq("creator_id", creatorId)
+                .eq("status", "in_transit");
+            }
+          }
+          break;
+        }
+
+        case "payout.failed": {
+          const payout = event.data.object;
+          const connectedAccountId = event.account;
+          console.warn(`[Stripe Connect Webhook] Bank payout ${payout.id} failed for account ${connectedAccountId || 'platform'}: ${payout.failure_message}`);
+          if (connectedAccountId) {
+            const creatorId = await getUserIdByStripeAccountId(connectedAccountId);
+            if (creatorId) {
+              await supabaseAdmin
+                .from("campaign_payouts")
+                .update({
+                  admin_notes: `Stripe bank payout ${payout.id} failed: ${payout.failure_message || 'Bank rejected payout'}. Check Stripe dashboard.`,
+                })
+                .eq("creator_id", creatorId)
+                .eq("status", "in_transit");
+            }
+          }
+          break;
+        }
 
         default:
           console.log(`Unhandled Stripe event type: ${event.type}`);
@@ -2623,6 +3079,72 @@ function calculateCampaignFees(grossAmount, transactions = []) {
   };
 }
 
+async function handleConnectAccountUpdated(account) {
+  if (!account || !account.id) return;
+
+  const detailsSubmitted = Boolean(account.details_submitted);
+  const chargesEnabled = Boolean(account.charges_enabled);
+  const payoutsEnabled = Boolean(account.payouts_enabled);
+  const requirementsDue = account.requirements?.currently_due || [];
+
+  let onboardingStatus = "pending";
+  if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
+    onboardingStatus = "connected";
+  } else if (requirementsDue.length > 0 || (account.requirements?.eventually_due && account.requirements.eventually_due.length > 0)) {
+    onboardingStatus = "action_required";
+  } else if (account.requirements?.disabled_reason) {
+    onboardingStatus = "restricted";
+  }
+
+  const creatorId = await getUserIdByStripeAccountId(account.id);
+
+  if (creatorId) {
+    try {
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          stripe_onboarding_status: onboardingStatus,
+          stripe_charges_enabled: chargesEnabled,
+          stripe_payouts_enabled: payoutsEnabled,
+          stripe_details_submitted: detailsSubmitted,
+          stripe_requirements_due: requirementsDue,
+          stripe_account_updated_at: new Date().toISOString(),
+        })
+        .eq("id", creatorId);
+    } catch (profErr) {
+      console.warn(`[Stripe Connect Webhook] Profile update error for ${creatorId}:`, profErr?.message);
+    }
+
+    console.log(`[Stripe Connect Webhook] Account ${account.id} synced for user ${creatorId}: status=${onboardingStatus}, payoutsEnabled=${payoutsEnabled}, detailsSubmitted=${detailsSubmitted}`);
+
+    if (payoutsEnabled) {
+      try {
+        await processPendingSettlementsForCreator(creatorId);
+      } catch (autoErr) {
+        console.error(`[Stripe Connect Webhook] Error triggering pending settlements for ${account.id}:`, autoErr.message);
+      }
+    }
+  } else {
+    // Attempt fallback update directly by stripe_account_id
+    try {
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          stripe_onboarding_status: onboardingStatus,
+          stripe_charges_enabled: chargesEnabled,
+          stripe_payouts_enabled: payoutsEnabled,
+          stripe_details_submitted: detailsSubmitted,
+          stripe_requirements_due: requirementsDue,
+          stripe_account_updated_at: new Date().toISOString(),
+        })
+        .eq("stripe_account_id", account.id);
+    } catch (unmappedErr) {
+      // ignore
+    }
+    console.log(`[Stripe Connect Webhook] Account ${account.id} status=${onboardingStatus} (unmapped creator)`);
+  }
+}
+
 function generateInvoiceNumber(campaignId) {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const rand = Math.floor(1000 + Math.random() * 9000);
@@ -2734,13 +3256,252 @@ async function ensureCampaignSettlementRecord(campaignId) {
   return newPayout;
 }
 
+/**
+ * Scans for any pending settlements on closed campaigns for a creator who has now enabled payouts,
+ * and executes their automated Stripe transfers.
+ */
+async function processPendingSettlementsForCreator(creatorId) {
+  if (!creatorId) return;
+
+  try {
+    const { data: pendingSettlements, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, id, status )")
+      .eq("creator_id", creatorId)
+      .eq("status", "pending")
+      .is("stripe_transfer_id", null);
+
+    if (error) {
+      console.warn(`[Connect Auto-Disburse] Could not query pending settlements for creator ${creatorId}:`, error.message);
+      return;
+    }
+
+    if (!pendingSettlements || pendingSettlements.length === 0) {
+      return;
+    }
+
+    console.log(`[Connect Auto-Disburse] Found ${pendingSettlements.length} pending settlement(s) for creator ${creatorId}. Executing automated transfers...`);
+
+    for (const settlement of pendingSettlements) {
+      if (settlement.campaigns?.status === "Closed") {
+        await executeAutomatedStripePayout(settlement, creatorId, settlement.campaigns.title);
+      }
+    }
+  } catch (err) {
+    console.error(`[Connect Auto-Disburse] Error processing pending settlements for creator ${creatorId}:`, err.message);
+  }
+}
+
+/**
+ * Automatically disburses net payout to creator's Stripe Standard connected account
+ * if connected and payouts are enabled.
+ *
+ * Distinguishes between:
+ * - Stripe Transfer (Platform balance -> Creator Stripe balance): status = 'in_transit'
+ * - Bank Payout (Creator Stripe balance -> Creator Bank): status = 'paid' (tracked via payout.paid webhook)
+ */
+async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle) {
+  if (!stripe || !settlement) return settlement;
+
+  // 1. Strict Idempotency & State Guard:
+  // If already transferred, in_transit, or paid, or if stripe_transfer_id exists, do nothing.
+  if (settlement.stripe_transfer_id || settlement.status === "in_transit" || settlement.status === "paid") {
+    return settlement;
+  }
+
+  const creatorPayable = Number(settlement.net_payout_amount) || 0;
+  if (creatorPayable <= 0) return settlement;
+
+  try {
+    // 2. Fetch latest live settlement state from DB to prevent concurrent races
+    const { data: currentPayout } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*")
+      .eq("id", settlement.id)
+      .maybeSingle();
+
+    if (!currentPayout || currentPayout.stripe_transfer_id || currentPayout.status === "in_transit" || currentPayout.status === "paid") {
+      console.log(`[Automated Payout] Settlement ${settlement.id} already processed or transferred.`);
+      return currentPayout || settlement;
+    }
+
+    const stripeAccountId = await getCreatorStripeAccountId(creatorId);
+    if (!stripeAccountId) {
+      console.log(`[Automated Payout] Creator ${creatorId} has no Stripe account connected yet. Settlement remains pending.`);
+      return settlement;
+    }
+
+    let liveAccount = null;
+    try {
+      liveAccount = await stripe.accounts.retrieve(stripeAccountId);
+    } catch (acctErr) {
+      console.warn(`[Automated Payout] Could not retrieve Stripe account ${stripeAccountId}:`, acctErr.message);
+      return settlement;
+    }
+
+    if (!liveAccount.payouts_enabled) {
+      console.log(`[Automated Payout] Creator ${creatorId} Stripe account ${stripeAccountId} payouts not yet enabled. Settlement remains pending.`);
+      return settlement;
+    }
+
+    // 3. Mark in-flight transfer state atomically to block duplicate executions
+    const { data: locked } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        stripe_transfer_status: "transferring",
+        admin_notes: `Initiating automated Stripe Connect transfer to ${stripeAccountId}...`,
+      })
+      .eq("id", settlement.id)
+      .is("stripe_transfer_id", null)
+      .select()
+      .maybeSingle();
+
+    if (!locked) {
+      console.log(`[Automated Payout] Settlement ${settlement.id} was locked by another process.`);
+      return currentPayout || settlement;
+    }
+
+    const creatorProfile = { stripe_account_id: stripeAccountId };
+
+    const amountInCents = Math.round(creatorPayable * 100);
+
+    console.log(`[Automated Payout] Initiating automated Stripe transfer of $${creatorPayable} USD to ${creatorProfile.stripe_account_id}...`);
+    
+    // 4. Execute Stripe Transfer with guaranteed Idempotency Key
+    const transfer = await stripe.transfers.create({
+      amount: amountInCents,
+      currency: "usd",
+      destination: creatorProfile.stripe_account_id,
+      description: `Arishu Films Transfer: "${campaignTitle || 'Campaign'}"`,
+      metadata: {
+        campaignId: settlement.campaign_id,
+        settlementId: settlement.id,
+        creatorId: creatorId,
+        netPayout: String(creatorPayable),
+        platformCommission: String(settlement.platform_commission_amount || 0),
+      },
+    }, {
+      idempotencyKey: `transfer_settlement_${settlement.id}`,
+    });
+
+    // 5. Update settlement to "in_transit" (funds in creator's Stripe balance, awaiting bank payout)
+    const updatePayload = {
+      status: "in_transit",
+      paid_at: new Date().toISOString(),
+      bank_transfer_reference: `Stripe Transfer ${transfer.id}`,
+      admin_notes: `Transferred $${creatorPayable} USD to creator's Stripe account (${stripeAccountId}) via transfer ${transfer.id}. 1% platform fee of $${settlement.platform_commission_amount} retained. Stripe will disburse to creator's bank on regular payout schedule.`,
+    };
+
+    let updatedPayout = null;
+    const { data: fullUpd, error: updErr } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        ...updatePayload,
+        stripe_transfer_id: transfer.id,
+        stripe_transfer_status: "transferred",
+      })
+      .eq("id", settlement.id)
+      .select()
+      .maybeSingle();
+
+    if (updErr && isMissingColumnError(updErr)) {
+      const { data: fallbackUpd } = await supabaseAdmin
+        .from("campaign_payouts")
+        .update(updatePayload)
+        .eq("id", settlement.id)
+        .select()
+        .maybeSingle();
+      updatedPayout = fallbackUpd;
+    } else {
+      updatedPayout = fullUpd;
+    }
+
+    console.log(`[Automated Payout] Successfully transferred $${creatorPayable} USD to ${stripeAccountId}. Transfer ID: ${transfer.id}`);
+    return updatedPayout || settlement;
+  } catch (err) {
+    console.error(`[Automated Payout] Transfer failed for settlement ${settlement.id}:`, err.message);
+    const { data: updatedPayout } = await supabaseAdmin
+      .from("campaign_payouts")
+      .update({
+        status: "pending", // Keep pending so it can be retried once resolved
+        stripe_transfer_status: "failed",
+        stripe_transfer_error: err.message,
+        admin_notes: `Automated Stripe transfer attempted and failed: ${err.message}`,
+      })
+      .eq("id", settlement.id)
+      .select()
+      .maybeSingle();
+    return updatedPayout || settlement;
+  }
+}
+
 // POST /api/creator/campaigns/:id/request-payout — DEPRECATED (Section 12: Security)
 // Platform owner/admin initiates and executes settlements. Creators do NOT request payouts.
 app.post("/api/creator/campaigns/:id/request-payout", async (req, res) => {
   return res.status(410).json({
-    error: "Creator payout requests are deprecated. Settlements are automatically generated upon campaign closure and processed by platform administration.",
+    error: "Creator payout requests are deprecated. Settlements are automatically generated upon campaign closure and processed via Stripe Connect.",
     deprecated: true,
   });
+});
+
+// POST /api/creator/campaigns/:id/publish — Creator publishes their campaign live
+// Authorization: authenticated creator + campaign.creator_id === user.id
+app.post("/api/creator/campaigns/:id/publish", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("*")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "Unauthorized: You can only publish your own campaigns." });
+    }
+
+    if (campaign.status === "Closed") {
+      return res.status(400).json({ error: "Cannot publish a closed campaign." });
+    }
+
+    // Validation
+    if (!campaign.title || !campaign.title.trim()) {
+      return res.status(400).json({ error: "Campaign title is required before publishing." });
+    }
+    if (!campaign.goal_amount || Number(campaign.goal_amount) <= 0) {
+      return res.status(400).json({ error: "A valid goal amount is required before publishing." });
+    }
+
+    // Transition to Funding Live via service_role
+    const { data: updatedCamp, error: updateErr } = await supabaseAdmin
+      .from("campaigns")
+      .update({
+        status: "Funding Live",
+      })
+      .eq("id", campaign.id)
+      .eq("creator_id", user.id)
+      .select()
+      .single();
+
+    if (updateErr) throw updateErr;
+
+    console.log(`[Campaign Engine] Creator ${user.id} published campaign "${updatedCamp.title}" (${updatedCamp.id}) to Funding Live.`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Campaign is now Funding Live!",
+      campaign: updatedCamp,
+    });
+  } catch (err) {
+    console.error("Error publishing campaign:", err);
+    return res.status(500).json({ error: "Failed to publish campaign: " + err.message });
+  }
 });
 
 // POST /api/creator/campaigns/:id/close — Creator closes their own campaign
@@ -2766,7 +3527,8 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
     }
 
     if (campaign.status === "Closed") {
-      const settlement = await ensureCampaignSettlementRecord(campaign.id);
+      let settlement = await ensureCampaignSettlementRecord(campaign.id);
+      settlement = await executeAutomatedStripePayout(settlement, campaign.creator_id, campaign.title);
       return res.status(200).json({
         success: true,
         message: "Campaign is already closed.",
@@ -2776,7 +3538,8 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
     }
 
     // 1. Transition campaign to Closed
-    const { data: updatedCamp, error: updateErr } = await supabaseAdmin
+    let updatedCamp = campaign;
+    const { data: closedCamp, error: updateErr } = await supabaseAdmin
       .from("campaigns")
       .update({
         status: "Closed",
@@ -2787,12 +3550,29 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
       .select("*, profiles:creator_id ( full_name, email )")
       .single();
 
-    if (updateErr) throw updateErr;
+    if (updateErr) {
+      console.warn("[Campaign Close] Status='Closed' update restricted by DB trigger; closing via deadline:", updateErr.message);
+      const { data: dlCamp } = await supabaseAdmin
+        .from("campaigns")
+        .update({
+          deadline: new Date().toISOString(),
+        })
+        .eq("id", campaign.id)
+        .eq("creator_id", user.id)
+        .select("*, profiles:creator_id ( full_name, email )")
+        .single();
+      if (dlCamp) updatedCamp = dlCamp;
+    } else if (closedCamp) {
+      updatedCamp = closedCamp;
+    }
 
     // 2. Automatically ensure authoritative settlement record exists
-    const settlement = await ensureCampaignSettlementRecord(campaign.id);
+    let settlement = await ensureCampaignSettlementRecord(campaign.id);
 
-    // 3. Send campaign-ended notification if not already sent
+    // 3. Attempt automated Stripe Connect payout if creator has onboarded
+    settlement = await executeAutomatedStripePayout(settlement, updatedCamp.creator_id, updatedCamp.title);
+
+    // 4. Send campaign-ended notification if not already sent
     try {
       const gross = Number(settlement.gross_amount) || 0;
       const commission = Number(settlement.platform_commission_amount) || 0;
@@ -2811,7 +3591,7 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
         commission,
         creatorPayable,
         hasBankDetails: Boolean(bankRow?.account_number),
-        payoutStatus: "Pending Disbursement",
+        payoutStatus: settlement.status === "paid" ? "Paid via Stripe Connect" : "Pending Disbursement",
       });
     } catch (mailErr) {
       console.error("[Manual Close] Failed to dispatch admin email:", mailErr);

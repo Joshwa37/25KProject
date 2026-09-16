@@ -86,6 +86,24 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
   useEffect(() => {
+    // If already authenticated, redirect immediately rather than prompting for credentials
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      if (session?.user) {
+        try {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", session.user.id)
+            .maybeSingle();
+          handleRedirect(profile?.role || "user", session.user.email);
+        } catch {
+          handleRedirect("user", session.user.email);
+        }
+      }
+    });
+
     // Check URL hash for default tab selection
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
@@ -95,6 +113,10 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         setActiveTab("signin");
       }
     }
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const clearMessages = () => {

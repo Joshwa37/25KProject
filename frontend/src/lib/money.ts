@@ -54,12 +54,12 @@ export const CURRENCIES: Record<string, CurrencyConfig> = {
 
 /**
  * Membership tier pricing matrix in USD.
- * Calibrated at $2.40/month or $24.00/year (2 months free).
+ * Calibrated at $1.00/month or $10.00/year (2 months free).
  */
 export const MEMBERSHIP_TIERS = {
   USD: {
-    monthly: { name: "Premium Monthly", price: 2.40 },
-    yearly: { name: "Premium Yearly", price: 24.00 },
+    monthly: { name: "Premium Monthly", price: 1.00 },
+    yearly: { name: "Premium Yearly", price: 10.00 },
   },
 };
 

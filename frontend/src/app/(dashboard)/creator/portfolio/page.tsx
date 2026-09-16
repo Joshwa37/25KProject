@@ -645,7 +645,7 @@ export default function PortfolioPage() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center w-full relative z-10 py-40">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
-        <p className="font-body-md text-on-surface-variant">Loading LinkedIn builder...</p>
+        <p className="font-body-md text-on-surface-variant">Creative Workspace Loading...</p>
       </div>
     );
   }
@@ -695,7 +695,7 @@ export default function PortfolioPage() {
         </div>
       </header>
 
-      {/* --- LINKEDIN PROFILE BUILDING BLOCKS --- */}
+      {/* --- PORTFOLIO PROFILE BUILDING BLOCKS --- */}
       <div className="grid grid-cols-12 gap-gutter items-start">
         {/* Left Side: Modular Blocks */}
         <div className="col-span-12 lg:col-span-8 space-y-6">
@@ -953,7 +953,7 @@ export default function PortfolioPage() {
             )}
           </section>
 
-          {/* BLOCK 7: Project Website Link (LinkedIn Style Attachment Card) */}
+          {/* BLOCK 7: Project Website Link (Attachment Card) */}
           <section className="bg-surface-container/40 border border-white/10 rounded-xl p-6 relative">
             <button
               onClick={() => handleOpenGatedModal("deployment")}
