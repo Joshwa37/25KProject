@@ -109,17 +109,18 @@ async function runLiveSandboxTest() {
       },
     });
 
+    const webhookSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET || process.env.STRIPE_PLATFORM_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || "whsec_test";
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = stripe.webhooks.generateTestHeaderString({
       payload,
-      secret: process.env.STRIPE_WEBHOOK_SECRET || "whsec_test",
+      secret: webhookSecret,
       timestamp,
     });
 
     const parsedEvent = stripe.webhooks.constructEvent(
       payload,
       signature,
-      process.env.STRIPE_WEBHOOK_SECRET || "whsec_test"
+      webhookSecret
     );
 
     assert.strictEqual(parsedEvent.type, "account.updated");
