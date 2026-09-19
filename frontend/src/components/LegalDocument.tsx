@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TERMS_SECTIONS } from "@/lib/legal-terms";
 import type { LegalBlock, LegalSection } from "@/lib/legal-terms";
 import { SITE } from "@/lib/site";
+import ComposeEmailLink from "./ComposeEmailLink";
 
 /** Stable anchor id for a heading, so sections can be linked to directly. */
 export function sectionSlug(heading: string): string {
@@ -164,12 +165,12 @@ export default function LegalDocument({
           <div className="glass-panel rounded-xl p-6 md:p-8 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4">
             <div>
               <p className="font-body-md text-on-surface mb-1">Questions about this document?</p>
-              <a
-                href={`mailto:${SITE.email}`}
+              <ComposeEmailLink
+                subject={`Question about the ${title}`}
                 className="font-body-md text-primary hover:underline break-all"
               >
                 {SITE.email}
-              </a>
+              </ComposeEmailLink>
             </div>
             <Link
               href={related.href}
