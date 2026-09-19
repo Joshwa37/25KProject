@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE, mailto } from "@/lib/site";
+import { SITE } from "@/lib/site";
+import ComposeEmailLink from "@/components/ComposeEmailLink";
 
 export const metadata: Metadata = {
   title: `Help Centre — ${SITE.name}`,
@@ -266,9 +267,12 @@ export default function HelpCentrePage() {
         </h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
           Answers to the questions we get most often. If yours is not here, email us at{" "}
-          <a href={`mailto:${SITE.email}`} className="text-primary hover:underline break-all">
+          <ComposeEmailLink
+            subject="Help request"
+            className="text-primary hover:underline break-all"
+          >
             {SITE.email}
-          </a>{" "}
+          </ComposeEmailLink>{" "}
           and a person will reply.
         </p>
       </div>
@@ -276,10 +280,11 @@ export default function HelpCentrePage() {
       {/* Contact routes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
         {CONTACT_ROUTES.map((route) => (
-          <a
+          <ComposeEmailLink
             key={route.title}
-            href={mailto(route.subject, route.prefill)}
-            className="glass-panel rounded-xl p-6 border border-white/5 hover:border-primary/30 transition-all duration-300 flex flex-col gap-3 group"
+            subject={route.subject}
+            body={route.prefill}
+            className="glass-panel rounded-xl p-6 border border-white/5 hover:border-primary/30 transition-all duration-300 flex flex-col gap-3 group w-full h-full text-left"
           >
             <span
               className="material-symbols-outlined text-primary text-[26px]"
@@ -299,7 +304,7 @@ export default function HelpCentrePage() {
                 arrow_forward
               </span>
             </span>
-          </a>
+          </ComposeEmailLink>
         ))}
       </div>
 
@@ -367,12 +372,12 @@ export default function HelpCentrePage() {
           your receipt reference if it is about a payment. That lets us resolve it on the first
           reply.
         </p>
-        <a
-          href={mailto("Help request")}
+        <ComposeEmailLink
+          subject="Help request"
           className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-[#0F1115] font-button-text text-button-text font-bold rounded-lg hover:brightness-110 transition-all"
         >
           {SITE.email}
-        </a>
+        </ComposeEmailLink>
       </div>
     </div>
   );

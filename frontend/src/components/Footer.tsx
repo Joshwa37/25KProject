@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
+import ComposeEmailLink from "./ComposeEmailLink";
+import { termsAnchor } from "./LegalDocument";
 
 export default function Footer() {
   // Every entry below must resolve to a real destination. Links that had no
@@ -19,29 +21,72 @@ export default function Footer() {
     { name: "Help Centre", href: "/help" },
   ];
 
+  // "Contact Us" was a bare mailto:, which does nothing on a machine with no
+  // desktop mail client. "Report a Problem" pointed at /help, which is the Help
+  // Centre link directly above it — so the row did not do what it said. Both now
+  // open a composer, each pre-filled with the subject support routes on.
   const supportLinks = [
     { name: "Help Centre", href: "/help" },
-    { name: "Contact Us", href: `mailto:${SITE.email}`, external: true },
-    { name: "Report a Problem", href: "/help" },
+    { name: "Contact Us", compose: { subject: "Contact Arishu Films" } },
+    {
+      name: "Report a Problem",
+      compose: {
+        subject: "Report a Problem",
+        body: [
+          "What went wrong:",
+          "",
+          "Where it happened (page or campaign link):",
+          "",
+          "What you expected instead:",
+          "",
+        ].join("\n"),
+      },
+    },
   ];
 
+  // These two pointed at "#refunds-and-cancellations" and
+  // "#complaints-and-disputes". Neither id has ever existed, so both links
+  // dropped the reader at the top of a 56-section document — a bad fragment is
+  // ignored silently by the browser, so nothing ever surfaced it. Resolving the
+  // slug from the section headings keeps them honest if the Terms are reissued.
   const legalLinks = [
     { name: "Terms & Conditions", href: "/terms" },
     { name: "Privacy Policy", href: "/privacy" },
-    { name: "Refund Policy", href: "/terms#refunds-and-cancellations" },
-    { name: "Complaints", href: "/terms#complaints-and-disputes" },
+    { name: "Refund Policy", href: termsAnchor("Refunds") },
+    { name: "Complaints", href: termsAnchor("Reporting") },
   ];
 
-  // mailto: and other non-route destinations need a plain anchor.
-  const FooterLink = ({ link }: { link: { name: string; href: string; external?: boolean } }) => {
+  // Three kinds of destination: an in-app route, an external URL, and an email
+  // composer that has to ask which provider to open.
+  type FooterLinkItem = {
+    name: string;
+    href?: string;
+    external?: boolean;
+    compose?: { subject?: string; body?: string };
+  };
+
+  const FooterLink = ({ link }: { link: FooterLinkItem }) => {
     const className =
       "text-sm text-on-surface-variant hover:text-primary transition-colors duration-200";
+
+    if (link.compose) {
+      return (
+        <ComposeEmailLink
+          subject={link.compose.subject}
+          body={link.compose.body}
+          className={`${className} text-left`}
+        >
+          {link.name}
+        </ComposeEmailLink>
+      );
+    }
+
     return link.external ? (
       <a href={link.href} className={className}>
         {link.name}
       </a>
     ) : (
-      <Link href={link.href} className={className}>
+      <Link href={link.href ?? "#"} className={className}>
         {link.name}
       </Link>
     );
@@ -95,15 +140,15 @@ export default function Footer() {
             </p>
             {/* Contact — replaces social icons that pointed nowhere. Add them back
                 here once the real account URLs are known. */}
-            <a
-              href={`mailto:${SITE.email}`}
+            <ComposeEmailLink
+              subject="Contact Arishu Films"
               className="inline-flex items-center gap-2 mt-4 text-sm text-on-surface-variant hover:text-primary transition-colors duration-200 w-fit"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 mail
               </span>
               {SITE.email}
-            </a>
+            </ComposeEmailLink>
           </div>
 
           {/* Links Columns */}

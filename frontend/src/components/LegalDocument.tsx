@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TERMS_SECTIONS } from "@/lib/legal-terms";
 import type { LegalBlock, LegalSection } from "@/lib/legal-terms";
 import { SITE } from "@/lib/site";
 
@@ -8,6 +9,28 @@ export function sectionSlug(heading: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Link to a Terms section, resolved from the section list rather than typed out.
+ *
+ * The footer used to hardcode fragments like "/terms#refunds-and-cancellations".
+ * No such id exists — the section is actually headed "Refunds, Disputes and
+ * Chargebacks" — so both of those links silently dumped the reader at the top of
+ * a 56-section document instead of the clause they asked for. A wrong fragment
+ * fails quietly in the browser, which is why it went unnoticed.
+ *
+ * Resolving the slug from TERMS_SECTIONS means the link cannot drift from the
+ * heading, and an unmatched lookup degrades to /terms rather than a dead anchor.
+ *
+ * `match` is matched case-insensitively against the start of a heading.
+ */
+export function termsAnchor(match: string): string {
+  const needle = match.toLowerCase();
+  const section = TERMS_SECTIONS.find((s) =>
+    s.heading.toLowerCase().startsWith(needle)
+  );
+  return section ? `/terms#${sectionSlug(section.heading)}` : "/terms";
 }
 
 /** Turn a bare email address in legal copy into a usable mailto link. */
