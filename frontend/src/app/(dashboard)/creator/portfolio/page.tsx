@@ -7,6 +7,21 @@ import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { apiFetch, authHeaders } from "@/lib/api";
+import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import {
+  validateFields,
+  summariseErrors,
+  required,
+  requiredList,
+  maxLength,
+  email as emailRule,
+  url as urlRule,
+  integerBetween,
+  numberBetween,
+  dateOfBirth,
+  type FieldErrors,
+  type Validator,
+} from "@/lib/validation";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { Profile, ActorProfile } from "@/lib/types";
@@ -29,6 +44,7 @@ export default function PortfolioPage() {
   // Active modal track
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -468,6 +484,59 @@ export default function PortfolioPage() {
   };
 
   // Modular Save Handler
+  // Rules per modal. The save handler used to check a handful of these inline
+  // and ignore the rest: experience was `parseInt(x) || 0`, so "ten years"
+  // silently saved as 0; height only had to be a number, so 5 was accepted as a
+  // height in centimetres; and not one of the seven URL fields — showreel,
+  // previous work, Instagram, Twitter, IMDb, deployment — was checked at all, so
+  // a public profile could advertise a link that went nowhere.
+  const sectionRules = (): Record<string, Validator[]> => {
+    switch (activeModal) {
+      case "header":
+        return {
+          fullName: [required("Full name"), maxLength("Full name", 120)],
+          actorDob: [required("Date of birth"), dateOfBirth("Date of birth", 18)],
+          actorLocation: [required("Location"), maxLength("Location", 120)],
+          actorEmail: [required("Contact email"), emailRule("Contact email")],
+          bio: [maxLength("Short bio", 1000)],
+          ...(genderSelected === "specify" ? { customGender: [required("Gender")] } : {}),
+        };
+      case "skills":
+        return {
+          selectedSkills: [requiredList("skill")],
+          selectedLanguages: [requiredList("language")],
+          actorExperience: [required("Years of experience"), integerBetween("Years of experience", 0, 80)],
+          actorType: [required("Actor type")],
+          availabilityStatus: [required("Availability status")],
+        };
+      case "physical":
+        return {
+          actorHeight: [required("Height"), numberBetween("Height", 50, 260, (n) => `${n}cm`)],
+          actorWeight: [required("Weight"), maxLength("Weight", 20)],
+          ...(skinToneSelected === "specify" ? { customSkinTone: [required("Skin tone")] } : {}),
+        };
+      case "media":
+        return { showreelUrl: [urlRule("Showreel link")] };
+      case "socials":
+        return {
+          instagramLink: [urlRule("Instagram URL")],
+          twitterLink: [urlRule("Twitter URL")],
+          imdbLink: [urlRule("IMDb URL")],
+        };
+      case "deployment":
+        return {
+          ...(deploymentUrl.trim() || deploymentName.trim()
+            ? {
+                deploymentName: [required("Deployment name"), maxLength("Deployment name", 80)],
+                deploymentUrl: [required("Deployment URL"), urlRule("Deployment URL")],
+              }
+            : {}),
+        };
+      default:
+        return {};
+    }
+  };
+
   const handleSaveSection = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -477,6 +546,29 @@ export default function PortfolioPage() {
       setError("Your session has expired. Please sign in again.");
       return;
     }
+
+    const errors = validateFields(sectionRules(), {
+      fullName, actorDob, actorLocation, actorEmail, bio, customGender,
+      selectedSkills, selectedLanguages, actorExperience, actorType, availabilityStatus,
+      actorHeight, actorWeight, customSkinTone,
+      showreelUrl, instagramLink, twitterLink, imdbLink,
+      deploymentName, deploymentUrl,
+    });
+
+    // Every entry in a link list must also resolve, not just the first.
+    if (activeModal === "work") {
+      const bad = previousWorkLinks.findIndex((l) => urlRule("Each previous work link")(l));
+      if (bad !== -1) {
+        errors.previousWorkLinks = `Link ${bad + 1} must be a full URL, including https://`;
+      }
+    }
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(summariseErrors(errors));
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -487,13 +579,6 @@ export default function PortfolioPage() {
 
       // 1. Validation and Payload construction per modal
       if (activeModal === "header") {
-        if (!fullName.trim()) throw new Error("Full Name is required.");
-        if (!actorDob) throw new Error("Date of Birth is required.");
-        if (!actorLocation.trim()) throw new Error("Location is required.");
-        if (!actorEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(actorEmail)) {
-          throw new Error("A valid contact email is required.");
-        }
-
         const gender = genderSelected === "specify" ? customGender.trim() : genderSelected;
 
         // Profiles update
@@ -519,25 +604,18 @@ export default function PortfolioPage() {
       }
 
       else if (activeModal === "skills") {
-        if (selectedSkills.length === 0) throw new Error("Please select or add at least one specialized skill.");
-        if (selectedLanguages.length === 0) throw new Error("Please select or add at least one language.");
-
         actorPayload = {
           ...actorPayload,
           skills: selectedSkills,
           languages: selectedLanguages,
-          experience_years: parseInt(actorExperience) || 0,
+          // Validated as a whole number above, so no silent fallback to 0.
+          experience_years: parseInt(actorExperience, 10),
           actor_type: actorType,
           availability_status: availabilityStatus
         };
       }
 
       else if (activeModal === "physical") {
-        if (!actorHeight.trim() || isNaN(Number(actorHeight))) {
-          throw new Error("Height must be a valid number in cm.");
-        }
-        if (!actorWeight.trim()) throw new Error("Weight is required.");
-
         const skinTone = skinToneSelected === "specify" ? customSkinTone.trim() : skinToneSelected;
 
         actorPayload = {
@@ -1112,10 +1190,12 @@ export default function PortfolioPage() {
           <section className="bg-error/5 border border-error/20 rounded-xl p-6 relative">
             <h4 className="font-headline-sm text-headline-sm text-error mb-2 font-bold flex items-center gap-2">
               <span className="material-symbols-outlined text-[20px]">warning</span>
-              Danger Zone
+              Delete Portfolio
             </h4>
             <p className="text-xs text-on-surface-variant mb-4">
-              Permanently delete your casting portfolio card, headshots, timelines, and deployment configurations from Supabase.
+              Permanently removes your public talent profile — headshots, gallery, showreel,
+              casting details and portfolio links. Your account, campaigns and contribution
+              history are not affected. This cannot be undone.
             </p>
             <button
               onClick={() => setShowDeleteConfirm(true)}
@@ -1123,7 +1203,7 @@ export default function PortfolioPage() {
               className="w-full bg-error hover:bg-error-container text-white font-button-text text-button-text py-2.5 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer font-bold disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">delete</span>
-              {deletingProfile ? "Deleting..." : "Delete Creator Profile"}
+              {deletingProfile ? "Deleting…" : "Delete Portfolio"}
             </button>
           </section>
 
@@ -1170,7 +1250,7 @@ export default function PortfolioPage() {
               {activeModal === "header" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Full Name</FieldLabel>
                     <input
                       type="text"
                       value={fullName}
@@ -1178,11 +1258,12 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="fullName" message={fieldErrors.fullName} />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Age / DOB</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Age / DOB</FieldLabel>
                       <input
                         type="date"
                         value={actorDob}
@@ -1191,10 +1272,11 @@ export default function PortfolioPage() {
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer"
                         required
                       />
+                      <FieldError name="actorDob" message={fieldErrors.actorDob} />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Age</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Age</FieldLabel>
                       <div className="flex items-center border border-white/10 rounded-lg overflow-hidden bg-surface">
                         <button
                           type="button"
@@ -1223,7 +1305,7 @@ export default function PortfolioPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Gender</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Gender</FieldLabel>
                       <select
                         value={genderSelected}
                         onChange={(e) => setGenderSelected(e.target.value)}
@@ -1236,24 +1318,29 @@ export default function PortfolioPage() {
                         <option value="specify" className="bg-surface-container">Specify...</option>
                       </select>
                       {genderSelected === "specify" && (
-                        <input
-                          type="text"
-                          value={customGender}
-                          onChange={(e) => setCustomGender(e.target.value)}
-                          placeholder="Enter gender"
-                          className="mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                          required
-                        />
+                        <>
+                          <input
+                            type="text"
+                            value={customGender}
+                            onChange={(e) => setCustomGender(e.target.value)}
+                            placeholder="Enter gender"
+                            className={"mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.customGender)}
+                            required
+                            {...fieldStateProps("customGender", fieldErrors.customGender)}
+                          />
+                          <FieldError name="customGender" message={fieldErrors.customGender} />
+                        </>
                       )}
                     </div>
 
                     {/* LOCATION: Country + State cascade */}
                     <div className="space-y-3">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Location</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Location</FieldLabel>
+                      <FieldError name="actorLocation" message={fieldErrors.actorLocation} />
 
                       {/* Country Dropdown */}
                       <div className="space-y-1">
-                        <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">Country *</p>
+                        <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">Country <span className="text-error" aria-hidden="true">*</span></p>
                         <div className="relative">
                           <input
                             type="text"
@@ -1361,7 +1448,7 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Contact Email</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Contact Email</FieldLabel>
                     <input
                       type="email"
                       value={actorEmail}
@@ -1370,15 +1457,17 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="actorEmail" message={fieldErrors.actorEmail} />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Short Bio</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Short Bio</FieldLabel>
                     <textarea
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px]"
                     />
+                    <FieldError name="bio" message={fieldErrors.bio} />
                   </div>
                 </div>
               )}
@@ -1388,7 +1477,8 @@ export default function PortfolioPage() {
                 <div className="space-y-6">
                   {/* Languages Selector — Searchable Dropdown */}
                   <div className="space-y-2">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Languages Spoken</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Languages Spoken</FieldLabel>
+                    <FieldError name="selectedLanguages" message={fieldErrors.selectedLanguages} />
                     {/* Selected pills */}
                     {selectedLanguages.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mb-2">
@@ -1431,7 +1521,8 @@ export default function PortfolioPage() {
 
                   {/* Skills Selector (Pills Layout) */}
                   <div className="space-y-2 border-t border-white/5 pt-4">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Specialized Skills / Acting Styles</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Specialized Skills / Acting Styles</FieldLabel>
+                    <FieldError name="selectedSkills" message={fieldErrors.selectedSkills} />
                     <div className="flex flex-wrap gap-2 mb-3">
                       {skillPresets.map((skill) => (
                         <button
@@ -1496,7 +1587,7 @@ export default function PortfolioPage() {
                   {/* Other professional parameters */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-white/5 pt-4">
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Experience (Years)</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Experience (Years)</FieldLabel>
                       <input
                         type="number"
                         value={actorExperience}
@@ -1504,10 +1595,11 @@ export default function PortfolioPage() {
                         min="0"
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       />
+                      <FieldError name="actorExperience" message={fieldErrors.actorExperience} />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Actor Type</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Actor Type</FieldLabel>
                       <select
                         value={actorType}
                         onChange={(e) => setActorType(e.target.value)}
@@ -1518,11 +1610,12 @@ export default function PortfolioPage() {
                         <option value="Web" className="bg-surface-container">Web</option>
                         <option value="Theatre / Stage" className="bg-surface-container">Theatre / Stage</option>
                       </select>
+                      <FieldError name="actorType" message={fieldErrors.actorType} />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Availability Status</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Availability Status</FieldLabel>
                     <select
                       value={availabilityStatus}
                       onChange={(e) => setAvailabilityStatus(e.target.value)}
@@ -1532,6 +1625,7 @@ export default function PortfolioPage() {
                       <option value="busy" className="bg-surface-container">On Project</option>
                       <option value="unavailable" className="bg-surface-container">Unavailable</option>
                     </select>
+                    <FieldError name="availabilityStatus" message={fieldErrors.availabilityStatus} />
                   </div>
                 </div>
               )}
@@ -1540,7 +1634,7 @@ export default function PortfolioPage() {
               {activeModal === "physical" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Height (cm)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Height (cm)</FieldLabel>
                     <input
                       type="number"
                       value={actorHeight}
@@ -1549,10 +1643,11 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="actorHeight" message={fieldErrors.actorHeight} />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Weight (e.g. 70kg)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Weight (e.g. 70kg)</FieldLabel>
                     <input
                       type="text"
                       value={actorWeight}
@@ -1561,10 +1656,11 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="actorWeight" message={fieldErrors.actorWeight} />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Skin Tone</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Skin Tone</FieldLabel>
                     <select
                       value={skinToneSelected}
                       onChange={(e) => setSkinToneSelected(e.target.value)}
@@ -1578,14 +1674,18 @@ export default function PortfolioPage() {
                       <option value="specify" className="bg-surface-container">Specify...</option>
                     </select>
                     {skinToneSelected === "specify" && (
-                      <input
-                        type="text"
-                        value={customSkinTone}
-                        onChange={(e) => setCustomSkinTone(e.target.value)}
-                        placeholder="Enter skin tone description"
-                        className="mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                        required
-                      />
+                      <>
+                        <input
+                          type="text"
+                          value={customSkinTone}
+                          onChange={(e) => setCustomSkinTone(e.target.value)}
+                          placeholder="Enter skin tone description"
+                          className={"mt-2 w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.customSkinTone)}
+                          required
+                          {...fieldStateProps("customSkinTone", fieldErrors.customSkinTone)}
+                        />
+                        <FieldError name="customSkinTone" message={fieldErrors.customSkinTone} />
+                      </>
                     )}
                   </div>
                 </div>
@@ -1596,7 +1696,7 @@ export default function PortfolioPage() {
                 <div className="space-y-6">
                   {/* Avatar upload */}
                   <div className="space-y-3">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Profile Photo (Pro)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Profile Photo (Pro)</FieldLabel>
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-full overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
                         {actorPhotoUrl ? (
@@ -1623,7 +1723,7 @@ export default function PortfolioPage() {
 
                   {/* Title Card / Cover Photo upload */}
                   <div className="space-y-3 border-t border-white/5 pt-4">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Title Card / Cover Photo (Pro)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Title Card / Cover Photo (Pro)</FieldLabel>
                     <div className="flex items-center gap-4">
                       <div className="w-24 h-12 rounded bg-surface border border-white/10 flex items-center justify-center overflow-hidden">
                         {titleCardUrl ? (
@@ -1650,7 +1750,7 @@ export default function PortfolioPage() {
 
                   {/* Portfolio photos */}
                   <div className="space-y-3 border-t border-white/5 pt-4">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Portfolio Gallery (Pro)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Portfolio Gallery (Pro)</FieldLabel>
                     <div className="grid grid-cols-5 gap-3">
                       {actorPhotos.map((url, i) => (
                         <div key={i} className="aspect-square rounded-lg overflow-hidden border border-white/10 bg-surface relative group">
@@ -1684,7 +1784,7 @@ export default function PortfolioPage() {
 
                   {/* Showreel */}
                   <div className="space-y-1.5 border-t border-white/5 pt-4">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</FieldLabel>
                     <input
                       type="url"
                       value={showreelUrl}
@@ -1692,6 +1792,7 @@ export default function PortfolioPage() {
                       placeholder="https://youtube.com/watch?v=..."
                       className="w-full bg-surface border border-white/10 rounded-lg py-2 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                     />
+                    <FieldError name="showreelUrl" message={fieldErrors.showreelUrl} />
                   </div>
                 </div>
               )}
@@ -1700,7 +1801,8 @@ export default function PortfolioPage() {
               {activeModal === "work" && (
                 <div className="space-y-6">
                   <div className="space-y-3">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Previous Work / IMDb URLs (Pro)</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Previous Work / IMDb URLs (Pro)</FieldLabel>
+                    <FieldError name="previousWorkLinks" message={fieldErrors.previousWorkLinks} />
                     <div className="flex gap-2">
                       <input
                         type="url"
@@ -1747,7 +1849,7 @@ export default function PortfolioPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</FieldLabel>
                       <input
                         type="url"
                         value={instagramLink}
@@ -1755,10 +1857,11 @@ export default function PortfolioPage() {
                         placeholder="https://instagram.com/..."
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       />
+                      <FieldError name="instagramLink" message={fieldErrors.instagramLink} />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</FieldLabel>
                       <input
                         type="url"
                         value={twitterLink}
@@ -1766,11 +1869,12 @@ export default function PortfolioPage() {
                         placeholder="https://twitter.com/..."
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       />
+                      <FieldError name="twitterLink" message={fieldErrors.twitterLink} />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">IMDb Artist Profile URL</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">IMDb Artist Profile URL</FieldLabel>
                     <input
                       type="url"
                       value={imdbLink}
@@ -1778,11 +1882,12 @@ export default function PortfolioPage() {
                       placeholder="https://imdb.com/name/nm..."
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                     />
+                    <FieldError name="imdbLink" message={fieldErrors.imdbLink} />
                   </div>
 
                   {/* Awards block */}
                   <div className="space-y-3 border-t border-white/5 pt-4">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Awards & Achievements</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Awards & Achievements</FieldLabel>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -1828,7 +1933,7 @@ export default function PortfolioPage() {
               {activeModal === "deployment" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Name</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Name</FieldLabel>
                     <input
                       type="text"
                       value={deploymentName}
@@ -1837,10 +1942,11 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="deploymentName" message={fieldErrors.deploymentName} />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Domain / URL</label>
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Domain / URL</FieldLabel>
                     <input
                       type="url"
                       value={deploymentUrl}
@@ -1849,6 +1955,7 @@ export default function PortfolioPage() {
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                       required
                     />
+                    <FieldError name="deploymentUrl" message={fieldErrors.deploymentUrl} />
                   </div>
 
                   <div className="pt-2 border-t border-white/10">
@@ -1899,10 +2006,10 @@ export default function PortfolioPage() {
 
             {/* Heading */}
             <h2 className="text-center font-headline-sm text-headline-sm text-on-surface font-bold mb-2">
-              Delete Creator Profile?
+              Delete your portfolio?
             </h2>
             <p className="text-center text-sm text-on-surface-variant mb-6 leading-relaxed">
-              This will <span className="text-error font-semibold">permanently delete</span> your casting profile and all associated data. Your <span className="font-semibold text-on-surface">login account will remain active</span>.
+              This permanently removes your public talent profile and everything on it. Your <span className="font-semibold text-on-surface">account, campaigns and contribution history are not affected</span>, and you can create a new portfolio at any time.
             </p>
 
             {/* What gets deleted */}
@@ -1921,7 +2028,7 @@ export default function PortfolioPage() {
               ))}
               <div className="flex items-center gap-2 text-xs text-primary mt-2 border-t border-white/5 pt-2">
                 <span className="material-symbols-outlined text-primary text-[14px]">check_circle</span>
-                Your login account is kept — you can set up a new profile
+                Your account is kept — you can create a new portfolio at any time
               </div>
             </div>
 
@@ -1940,7 +2047,7 @@ export default function PortfolioPage() {
                 className="w-full bg-error hover:bg-error-container text-white font-button-text text-button-text py-3 rounded-lg font-bold transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">delete_forever</span>
-                {deletingProfile ? "Deleting..." : "Yes, Delete My Profile"}
+                {deletingProfile ? "Deleting…" : "Delete Portfolio"}
               </button>
               <button
                 onClick={() => { setShowDeleteConfirm(false); setError(""); }}

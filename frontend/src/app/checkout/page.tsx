@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { BACKEND_URL, apiFetch, readJson, authHeaders } from "@/lib/api";
+import { FieldLabel, FieldError, fieldStateProps, invalidRing } from "@/components/FormField";
+import { validateFields, maxLength, type FieldErrors } from "@/lib/validation";
 import { errorMessage } from "@/lib/types";
 import { useCurrency } from "@/context/CurrencyContext";
 import { CurrencyCode, MEMBERSHIP_TIERS, formatInCurrency } from "@/lib/money";
@@ -21,6 +23,7 @@ export default function CheckoutPage() {
   const [amount, setAmount] = useState(2.40);
   const [returnUrl, setReturnUrl] = useState("/creator/portfolio");
   const [cardName, setCardName] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -111,8 +114,18 @@ export default function CheckoutPage() {
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    setSubmitting(true);
     setError("");
+
+    // The tier and its price are decided server-side from the session, so the
+    // only thing to check here is the one value the reader supplies.
+    const errors = validateFields({ cardName: [maxLength("Name on receipt", 100)] }, { cardName });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(errors.cardName);
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       // The backend identifies the subscriber from this token and prices the tier
@@ -249,12 +262,17 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant">Name on Receipt (optional)</label>
+                <FieldLabel htmlFor="cardName" className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+                  Name on Receipt (optional)
+                </FieldLabel>
                 <input
+                  id="cardName"
                   value={cardName} onChange={(e) => setCardName(e.target.value)}
-                  className="w-full rounded-lg py-3 px-4 text-sm text-on-surface border border-white/10 focus:border-primary outline-none bg-surface transition-all"
+                  className={"w-full rounded-lg py-3 px-4 text-sm text-on-surface border border-white/10 focus:border-primary outline-none bg-surface transition-all" + invalidRing(fieldErrors.cardName)}
                   placeholder="Your full name" type="text"
+                  {...fieldStateProps("cardName", fieldErrors.cardName)}
                 />
+                <FieldError name="cardName" message={fieldErrors.cardName} />
               </div>
             </div>
 

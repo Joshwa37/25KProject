@@ -13,6 +13,20 @@ import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurre
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
 import { BACKEND_URL } from "@/lib/api";
+import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import {
+  validateFields,
+  summariseErrors,
+  required,
+  requiredList,
+  minLength,
+  maxLength,
+  integerBetween,
+  numberBetween,
+  moneyPrecision,
+  url as urlRule,
+  type FieldErrors,
+} from "@/lib/validation";
 
 
 const PROJECT_TYPES = [
@@ -116,6 +130,7 @@ export default function CreatorCampaignsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -278,6 +293,46 @@ export default function CreatorCampaignsPage() {
     e.preventDefault();
     setError("");
     setSuccess("");
+
+    // The goal and duration used to be coerced rather than checked —
+    // `isNaN(goal) ? 0` and `isNaN(days) ? 30` — so a typo in the funding goal
+    // published a campaign asking for $0, and a typo in the duration silently
+    // became 30 days. Both are money-and-deadline decisions; neither should be
+    // guessed on the creator's behalf.
+    const needsCustomCountry = form.country === "Others";
+    const needsCustomState = form.state === "Others";
+
+    const errors = validateFields(
+      {
+        title: [required("Campaign title"), minLength("Campaign title", 3), maxLength("Campaign title", 120)],
+        project_type: [required("Project type")],
+        description: [
+          required("Short description"),
+          minLength("Short description", 20),
+          maxLength("Short description", 300),
+        ],
+        long_description: [maxLength("Full description", 5000)],
+        goal_amount: [
+          required("Funding goal"),
+          moneyPrecision("Funding goal"),
+          numberBetween("Funding goal", 1, 10000000, (n) => `$${n.toLocaleString()}`),
+        ],
+        days_left: [required("Duration"), integerBetween("Duration", 1, 365)],
+        country: [required("Country")],
+        genre: [requiredList("genre")],
+        cover_image_url: [urlRule("Cover image URL")],
+        ...(needsCustomCountry ? { customCountry: [required("Country name")] } : {}),
+        ...(needsCustomState ? { customState: [required("State or region")] } : {}),
+      },
+      form
+    );
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(summariseErrors(errors));
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -294,11 +349,9 @@ export default function CreatorCampaignsPage() {
         }
       }
 
-      const numGoal = parseFloat(form.goal_amount);
-      const safeGoal = isNaN(numGoal) || numGoal < 0 ? 0 : numGoal;
-
-      const numDays = parseInt(form.days_left);
-      const safeDays = isNaN(numDays) || numDays < 1 ? 30 : numDays;
+      // Validated above, so these parse cleanly — no fallback to 0 or 30.
+      const safeGoal = parseFloat(form.goal_amount);
+      const safeDays = parseInt(form.days_left, 10);
 
       const now = new Date();
       const deadlineDate = new Date(now.getTime() + safeDays * 24 * 60 * 60 * 1000);
@@ -628,19 +681,23 @@ export default function CreatorCampaignsPage() {
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Title */}
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Campaign Title *</label>
+                <FieldLabel htmlFor="c-title" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Campaign Title</FieldLabel>
                 <input
+                  id="c-title"
                   type="text" required value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="e.g. Neon Horizon — A Sci-Fi Short"
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" + invalidRing(fieldErrors.title)}
+                  {...fieldStateProps("title", fieldErrors.title)}
                 />
+                <FieldError name="title" message={fieldErrors.title} />
               </div>
 
               {/* Project Type */}
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Project Type *</label>
+                <FieldLabel htmlFor="c-type" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Project Type</FieldLabel>
                 <select
+                  id="c-type"
                   required value={form.project_type}
                   onChange={(e) => setForm((f) => ({ ...f, project_type: e.target.value }))}
                   className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
@@ -653,40 +710,49 @@ export default function CreatorCampaignsPage() {
 
               {/* Short Description */}
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Short Description</label>
+                <FieldLabel htmlFor="c-desc" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Short Description</FieldLabel>
                 <textarea
+                  id="c-desc"
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder="A brief summary shown on the campaign card..."
                   rows={2}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-none"
+                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-none" + invalidRing(fieldErrors.description)}
+                  {...fieldStateProps("description", fieldErrors.description)}
                 />
+                <p className="text-[11px] text-on-surface-variant/50">{form.description.trim().length}/300 — shown on the campaign card.</p>
+                <FieldError name="description" message={fieldErrors.description} />
               </div>
 
               {/* Long Description */}
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Full Description</label>
+                <FieldLabel htmlFor="c-long" className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Full Description</FieldLabel>
                 <textarea
                   value={form.long_description}
                   onChange={(e) => setForm((f) => ({ ...f, long_description: e.target.value }))}
                   placeholder="Tell the full story of your project — vision, cast, production plan..."
                   rows={5}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-y"
+                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-y" + invalidRing(fieldErrors.long_description)}
+                  {...fieldStateProps("long_description", fieldErrors.long_description)}
                 />
+                <FieldError name="long_description" message={fieldErrors.long_description} />
               </div>
 
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">
-                    Funding Goal (USD $) *
-                  </label>
+                  <FieldLabel htmlFor="c-goal" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>
+                    Funding Goal (USD $)
+                  </FieldLabel>
                   <input
-                    type="number" min="1" required value={form.goal_amount}
+                    id="c-goal"
+                    type="number" min="1" step="0.01" required value={form.goal_amount}
                     onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
                     placeholder="e.g. 40000"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all font-mono"
+                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all font-mono" + invalidRing(fieldErrors.goal_amount)}
+                    {...fieldStateProps("goal_amount", fieldErrors.goal_amount)}
                   />
+                  <FieldError name="goal_amount" message={fieldErrors.goal_amount} />
                   {form.goal_amount && !isNaN(parseFloat(form.goal_amount)) && currency !== "USD" && (
                     <p className="text-[11px] text-primary/80 font-label-caps">
                       ≈ {formatMoney(parseFloat(form.goal_amount), 0, currency)} (approx. display estimate)
@@ -694,7 +760,7 @@ export default function CreatorCampaignsPage() {
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Status</label>
+                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Status</FieldLabel>
                   <select
                     value={form.status}
                     onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
@@ -706,13 +772,16 @@ export default function CreatorCampaignsPage() {
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Duration (Days) *</label>
+                  <FieldLabel htmlFor="c-days" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Duration (Days)</FieldLabel>
                   <input
+                    id="c-days"
                     type="number" min="1" max="365" required value={form.days_left}
                     onChange={(e) => setForm((f) => ({ ...f, days_left: e.target.value }))}
                     placeholder="e.g. 30"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all" + invalidRing(fieldErrors.days_left)}
+                    {...fieldStateProps("days_left", fieldErrors.days_left)}
                   />
+                  <FieldError name="days_left" message={fieldErrors.days_left} />
                 </div>
               </div>
 
@@ -720,7 +789,7 @@ export default function CreatorCampaignsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Country */}
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Country *</label>
+                  <FieldLabel htmlFor="c-country" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Country</FieldLabel>
                   <select
                     value={form.country}
                     onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
@@ -736,14 +805,17 @@ export default function CreatorCampaignsPage() {
                       value={form.customCountry}
                       onChange={(e) => setForm((f) => ({ ...f, customCountry: e.target.value }))}
                       placeholder="Specify country..."
-                      className="w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                      className={"w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none" + invalidRing(fieldErrors.customCountry)}
+                      {...fieldStateProps("customCountry", fieldErrors.customCountry)}
                     />
                   )}
+                  <FieldError name="country" message={fieldErrors.country} />
+                  <FieldError name="customCountry" message={fieldErrors.customCountry} />
                 </div>
 
                 {/* State */}
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">State / Region</label>
+                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">State / Region</FieldLabel>
                   {/* Countries with a known region list get a dropdown; anywhere
                       else falls back to free text. Driven by the shared
                       country -> region map so no country is special-cased. */}
@@ -781,7 +853,7 @@ export default function CreatorCampaignsPage() {
 
                 {/* City / District */}
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">City / Town</label>
+                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">City / Town</FieldLabel>
                   <input
                     type="text"
                     value={form.city}
@@ -794,7 +866,7 @@ export default function CreatorCampaignsPage() {
 
               {/* Genre */}
               <div className="space-y-2">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Genre (select multiple)</label>
+                <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Genre (select one or more)</FieldLabel>
                 <div className="flex flex-wrap gap-2">
                   {GENRE_OPTIONS.map((g) => (
                     <button
@@ -810,11 +882,12 @@ export default function CreatorCampaignsPage() {
                     </button>
                   ))}
                 </div>
+                <FieldError name="genre" message={fieldErrors.genre} />
               </div>
 
               {/* Cover Image */}
               <div className="space-y-2">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Cover Image</label>
+                <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Cover Image</FieldLabel>
                 {form.cover_image_url && (
                   <img src={form.cover_image_url} alt="Cover" className="w-full h-32 object-cover rounded-lg mb-2 border border-white/10" />
                 )}
@@ -823,7 +896,10 @@ export default function CreatorCampaignsPage() {
                   {uploadingCover ? "Uploading..." : "Upload Cover"}
                   <input type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} disabled={uploadingCover} />
                 </label>
+                <FieldError name="cover_image_url" message={fieldErrors.cover_image_url} />
               </div>
+
+              <RequiredLegend className="pt-1" />
 
               {/* Actions */}
               <div className="flex gap-3 pt-2">

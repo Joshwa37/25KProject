@@ -8,6 +8,14 @@ import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile } from "@/lib/types";
 import { apiFetch, authHeaders, type StripeConnectStatus } from "@/lib/api";
+import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import {
+  validateFields,
+  summariseErrors,
+  required,
+  maxLength,
+  type FieldErrors,
+} from "@/lib/validation";
 
 export default function CreatorDashboardPage() {
   const router = useRouter();
@@ -23,6 +31,7 @@ export default function CreatorDashboardPage() {
   const [customRole, setCustomRole] = useState("");
   const [isActorProfile, setIsActorProfile] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -166,15 +175,39 @@ export default function CreatorDashboardPage() {
 
     setError("");
     setSuccess("");
+
+    const isActor = selectedRole === "actor" || (selectedRole === "specify" && isActorProfile);
+
+    // A custom role is only asked for when "specify" is chosen, and the venture
+    // name only when the profile is not an actor's — so the rule set is built
+    // from the current shape of the form rather than applied blindly.
+    const errors = validateFields(
+      {
+        fullName: [required("Full name"), maxLength("Full name", 120)],
+        selectedRole: [required("Creative role")],
+        ...(selectedRole === "specify"
+          ? { customRole: [required("Custom role"), maxLength("Custom role", 60)] }
+          : {}),
+        ...(!isActor
+          ? {
+              projectName: [required("Project or venture name"), maxLength("Project or venture name", 120)],
+              bio: [maxLength("Creator bio", 1000)],
+            }
+          : {}),
+      },
+      { fullName, selectedRole, customRole, projectName, bio }
+    );
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(summariseErrors(errors));
+      return;
+    }
+
     setSaving(true);
 
     try {
-      if (!fullName.trim()) throw new Error("Full Name is required.");
-
       const roleToSave = selectedRole === "specify" ? customRole.trim() : selectedRole;
-      if (!roleToSave) throw new Error("Please specify your creative role.");
-
-      const isActor = selectedRole === "actor" || (selectedRole === "specify" && isActorProfile);
 
       // 1. Update the base profiles record
       const { error: updateError } = await supabase
@@ -277,21 +310,25 @@ export default function CreatorDashboardPage() {
           <form className="space-y-6" onSubmit={handleSaveProfile}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
+                <FieldLabel htmlFor="fullName" required>Full Name</FieldLabel>
                 <input
+                  id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
                   placeholder="Stanley Kubrick"
                   type="text"
                   required
                   disabled={saving}
+                  {...fieldStateProps("fullName", fieldErrors.fullName)}
                 />
+                <FieldError name="fullName" message={fieldErrors.fullName} />
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-label-caps text-label-caps text-on-surface-variant block">Creative Role</label>
+                <FieldLabel htmlFor="creativeRole" required>Creative Role</FieldLabel>
                 <select
+                  id="creativeRole"
                   value={selectedRole}
                   onChange={(e) => {
                     setSelectedRole(e.target.value);
@@ -315,16 +352,19 @@ export default function CreatorDashboardPage() {
             {selectedRole === "specify" && (
               <div className="space-y-4 animate-fade-in p-4 bg-white/[0.02] border border-white/5 rounded-lg">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block">Specify Custom Role</label>
+                  <FieldLabel htmlFor="customRole" required>Specify Custom Role</FieldLabel>
                   <input
+                    id="customRole"
                     type="text"
                     value={customRole}
                     onChange={(e) => setCustomRole(e.target.value)}
                     placeholder="e.g. Voice Actor, Colorist, Foley Artist"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.customRole)}
                     required
                     disabled={saving}
+                    {...fieldStateProps("customRole", fieldErrors.customRole)}
                   />
+                  <FieldError name="customRole" message={fieldErrors.customRole} />
                 </div>
                 <label className="flex items-center gap-3 cursor-pointer select-none">
                   <input
@@ -343,30 +383,38 @@ export default function CreatorDashboardPage() {
             {!isActor && (
               <div className="space-y-6 animate-fade-in">
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block">Project/Venture Name</label>
+                  <FieldLabel htmlFor="projectName" required>Project/Venture Name</FieldLabel>
                   <input
+                    id="projectName"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.projectName)}
                     placeholder="e.g. Neon Horizon"
                     type="text"
                     required
                     disabled={saving}
+                    {...fieldStateProps("projectName", fieldErrors.projectName)}
                   />
+                  <FieldError name="projectName" message={fieldErrors.projectName} />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block">Creator Bio</label>
+                  <FieldLabel htmlFor="bio">Creator Bio</FieldLabel>
                   <textarea
+                    id="bio"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px] resize-y"
                     placeholder="Describe your creative journey or venture goals..."
                     disabled={saving}
+                    {...fieldStateProps("bio", fieldErrors.bio)}
                   />
+                  <FieldError name="bio" message={fieldErrors.bio} />
                 </div>
               </div>
             )}
+
+            <RequiredLegend />
 
             <button
               className="w-full bg-primary text-[#0F1115] font-button-text text-button-text py-3.5 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-[0.98] disabled:opacity-50 font-bold cursor-pointer"

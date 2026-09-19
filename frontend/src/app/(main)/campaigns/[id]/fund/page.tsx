@@ -6,6 +6,17 @@ import { useState, useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { BACKEND_URL, apiFetch, readJson } from "@/lib/api";
+import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import {
+  validateFields,
+  summariseErrors,
+  required,
+  email as emailRule,
+  maxLength,
+  numberBetween,
+  moneyPrecision,
+  type FieldErrors,
+} from "@/lib/validation";
 import { ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
@@ -17,6 +28,7 @@ import {
   formatInCurrency,
   formatMoney,
   MIN_CONTRIBUTION,
+  MAX_CONTRIBUTION,
   convertCurrency,
   formatCampaignGoal,
   BASE_ACCOUNTING_CURRENCY,
@@ -61,6 +73,7 @@ export default function CampaignFundPage() {
   const [donorCity, setDonorCity] = useState("");
   const [supporterMessage, setSupporterMessage] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Country/State dropdown UI state
   const [countrySearch, setCountrySearch] = useState("");
@@ -165,20 +178,42 @@ export default function CampaignFundPage() {
 
   // ── Open Stripe Checkout ──────────────────────────────────────────────────
   const openStripeCheckout = async () => {
-    setSubmitting(true);
     setStripeError("");
 
-    if (!donationAmount || isNaN(donationAmount) || donationAmount < MIN_CONTRIBUTION) {
-      setStripeError(`Minimum contribution is $${MIN_CONTRIBUTION} USD. Please enter a valid amount.`);
-      setSubmitting(false);
+    // Email was optional here, but it is what Stripe puts the receipt on
+    // (customer_email) and what support uses to find a contribution later, so a
+    // backer who leaves it blank has no record of their own payment.
+    //
+    // The name is only skipped when the contribution is anonymous — see the
+    // payload below, which substitutes a placeholder rather than sending the
+    // empty string the backend rejects.
+    const errors = validateFields(
+      {
+        donationInput: [
+          required("Contribution amount"),
+          moneyPrecision("Contribution amount"),
+          numberBetween(
+            "Contribution amount",
+            MIN_CONTRIBUTION,
+            MAX_CONTRIBUTION,
+            (n) => `$${n.toLocaleString()}`
+          ),
+        ],
+        donorEmail: [required("Email address"), emailRule("Email address")],
+        donorCountry: [required("Country")],
+        supporterMessage: [maxLength("Supporter message", 200)],
+        ...(anonymous ? {} : { donorName: [required("Name"), maxLength("Name", 100)] }),
+      },
+      { donationInput, donorName, donorEmail, donorCountry, supporterMessage }
+    );
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setStripeError(summariseErrors(errors));
       return;
     }
 
-    if (donorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donorEmail.trim())) {
-      setStripeError("Please enter a valid email address for your contribution confirmation.");
-      setSubmitting(false);
-      return;
-    }
+    setSubmitting(true);
 
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -192,8 +227,12 @@ export default function CampaignFundPage() {
           campaignId: id,
           amount: donationAmount,
           currency: "usd",
-          donorName,
-          donorEmail,
+          // The backend requires a non-empty donorName. An anonymous
+          // contribution used to send "", which it rejected with a 400 after the
+          // button had already been enabled — this is the label the summary and
+          // the public backer list already show.
+          donorName: anonymous ? "Anonymous" : donorName.trim(),
+          donorEmail: donorEmail.trim(),
           donorCountry,
           donorState,
           donorCity,
@@ -450,18 +489,22 @@ export default function CampaignFundPage() {
             <div className="relative mb-4">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-primary">$</span>
               <input
+                id="donationInput"
                 type="number"
                 min={1}
                 max={25000}
+                required
                 value={donationInput}
                 onChange={(e) => setDonationInput(e.target.value)}
-                className="w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-16 text-2xl font-bold text-on-surface outline-none transition-all font-mono"
+                className={"w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-16 text-2xl font-bold text-on-surface outline-none transition-all font-mono" + invalidRing(fieldErrors.donationInput)}
                 placeholder="50"
+                {...fieldStateProps("donationInput", fieldErrors.donationInput)}
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-on-surface-variant font-mono">
                 USD
               </span>
             </div>
+            <FieldError name="donationInput" message={fieldErrors.donationInput} />
 
             {/* Concise Currency & Payment Explanation */}
             <div className="bg-surface-container/60 border border-white/10 rounded-xl p-3.5 mb-5 text-xs text-on-surface-variant/80 space-y-1.5">
@@ -482,40 +525,73 @@ export default function CampaignFundPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1">Name *</label>
+                  <FieldLabel htmlFor="donorName" className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1" required={!anonymous}>Name</FieldLabel>
                   <input
+                    id="donorName"
                     type="text"
                     value={donorName}
                     onChange={(e) => setDonorName(e.target.value)}
-                    placeholder="Your name"
+                    placeholder={anonymous ? "Not shown" : "Your name"}
                     disabled={anonymous}
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all disabled:opacity-40"
+                    className={"w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all disabled:opacity-40" + invalidRing(fieldErrors.donorName)}
+                    {...fieldStateProps("donorName", fieldErrors.donorName)}
                   />
+                  <FieldError name="donorName" message={fieldErrors.donorName} />
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1">Email</label>
+                  <FieldLabel htmlFor="donorEmail" className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1" required>Email</FieldLabel>
                   <input
+                    id="donorEmail"
                     type="email"
+                    required
                     value={donorEmail}
                     onChange={(e) => setDonorEmail(e.target.value)}
                     placeholder="email@example.com"
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
+                    className={"w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all" + invalidRing(fieldErrors.donorEmail)}
+                    {...fieldStateProps("donorEmail", fieldErrors.donorEmail)}
                   />
+                  <FieldError name="donorEmail" message={fieldErrors.donorEmail} />
                 </div>
               </div>
 
               {/* Country */}
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1">Country</label>
+                <FieldLabel htmlFor="donorCountry" className="block text-[10px] uppercase tracking-widest text-on-surface-variant mb-1" required>Country</FieldLabel>
+                <FieldError name="donorCountry" message={fieldErrors.donorCountry} />
                 <div className="relative">
                   <input
+                    id="donorCountry"
                     type="text"
                     value={countrySearch !== "" ? countrySearch : donorCountry}
                     onChange={(e) => { setCountrySearch(e.target.value); setShowCountryDrop(true); }}
                     onFocus={() => { setCountrySearch(donorCountry); setShowCountryDrop(true); }}
-                    onBlur={() => setTimeout(() => setShowCountryDrop(false), 150)}
+                    onBlur={(e) => {
+                      // Read the displayed text from the element, not from the
+                      // countrySearch binding: blur can arrive in the same tick as
+                      // the last keystroke, before React has re-rendered, and the
+                      // closure would then hold the previous value.
+                      const typed = e.target.value.trim();
+                      setTimeout(() => {
+                        setShowCountryDrop(false);
+                        // The box renders countrySearch while it is non-empty, so
+                        // typing "United Kingdom" without picking it from the list
+                        // left the field looking filled while donorCountry was
+                        // still "" — and the reader got "Country is required"
+                        // pointing at text they could plainly see. Commit an exact
+                        // match; otherwise drop the draft so the box goes back to
+                        // showing the value that will actually be submitted.
+                        if (typed) {
+                          const match = ALL_COUNTRIES.find(
+                            (c) => c.toLowerCase() === typed.toLowerCase()
+                          );
+                          if (match) setDonorCountry(match);
+                        }
+                        setCountrySearch("");
+                      }, 150);
+                    }}
                     placeholder="Search country..."
-                    className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all"
+                    className={"w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all" + invalidRing(fieldErrors.donorCountry)}
+                    {...fieldStateProps("donorCountry", fieldErrors.donorCountry)}
                   />
                   {showCountryDrop && filteredCountries.length > 0 && (
                     <div className="absolute z-30 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-40 overflow-y-auto">
@@ -601,28 +677,36 @@ export default function CampaignFundPage() {
                   onChange={(e) => setSupporterMessage(e.target.value.slice(0, 200))}
                   placeholder="Share your support message..."
                   rows={2}
+                  maxLength={200}
                   className="w-full bg-surface border border-white/10 focus:border-primary rounded-lg py-2.5 px-3 text-sm text-on-surface outline-none transition-all resize-none"
                 />
                 <p className="text-[10px] text-on-surface-variant/40 text-right">{supporterMessage.length}/200</p>
               </div>
 
               {/* Anonymous toggle */}
-              <label className="flex items-center gap-3 cursor-pointer select-none group">
-                <div
+              <div className="flex items-center gap-3 select-none group">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={anonymous}
+                  aria-label="Donate anonymously"
                   onClick={() => setAnonymous(!anonymous)}
-                  className={`w-10 h-6 rounded-full relative transition-all duration-200 cursor-pointer ${anonymous ? "bg-primary" : "bg-surface-variant"}`}
+                  className={`w-10 h-6 rounded-full relative transition-all duration-200 cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background ${anonymous ? "bg-primary" : "bg-surface-variant"}`}
                 >
-                  <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-200 ${anonymous ? "left-5" : "left-1"}`} />
-                </div>
-                <span className="text-sm text-on-surface-variant group-hover:text-on-surface transition-colors">
+                  <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-200 ${anonymous ? "left-5" : "left-1"}`} />
+                </button>
+                <span
+                  className="text-sm text-on-surface-variant group-hover:text-on-surface transition-colors cursor-pointer"
+                  onClick={() => setAnonymous(!anonymous)}
+                >
                   Donate anonymously <span className="text-on-surface-variant/50 text-xs">(your name won&rsquo;t appear publicly)</span>
                 </span>
-              </label>
+              </div>
             </div>
 
             <button
               onClick={openStripeCheckout}
-              disabled={donationAmount < MIN_CONTRIBUTION || (!anonymous && !donorName.trim()) || submitting}
+              disabled={submitting}
               className="w-full mt-6 bg-primary text-[#0F1115] font-bold py-3.5 rounded-xl hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? (

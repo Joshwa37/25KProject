@@ -6,6 +6,16 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage as toErrorMessage } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
+import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import {
+  validateFields,
+  summariseErrors,
+  required,
+  email as emailRule,
+  phone as phoneRule,
+  maxLength,
+  type FieldErrors,
+} from "@/lib/validation";
 
 type TabId = "signin" | "register";
 
@@ -89,6 +99,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     // If already authenticated, redirect immediately rather than prompting for credentials
@@ -187,13 +198,20 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
+
+    // "length < 7" counted the country code too, so a 4-digit number with a
+    // +44 prefix passed as valid and only failed at Twilio.
+    const errors = validateFields({ phone: [required("Phone number"), phoneRule()] }, { phone });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorMessage(summariseErrors(errors));
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const cleanPhone = getFormattedPhone();
-      if (!cleanPhone || cleanPhone.length < 7) {
-        throw new Error("Please enter a valid phone number.");
-      }
 
       const resData = await apiFetch<{ message?: string }>("/api/auth/send-otp", {
         method: "POST",
@@ -215,17 +233,25 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
+
+    const errors = validateFields(
+      {
+        fullName: [required("Full name"), maxLength("Full name", 120)],
+        registerEmail: [required("Email address"), emailRule("Email address")],
+        phone: [required("Phone number"), phoneRule()],
+      },
+      { fullName, registerEmail, phone }
+    );
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorMessage(summariseErrors(errors));
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const cleanPhone = getFormattedPhone();
-      if (!cleanPhone || cleanPhone.length < 7) {
-        throw new Error("Please enter a valid phone number.");
-      }
-
-      // Check if registration fields are valid locally
-      if (!fullName.trim()) throw new Error("Full name is required.");
-      if (!registerEmail.trim()) throw new Error("Email is required.");
 
       const resData = await apiFetch<{ message?: string }>("/api/auth/send-otp", {
         method: "POST",
@@ -251,12 +277,16 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
+
+    if (otpCode.trim().length !== 6) {
+      setFieldErrors({ otpCode: "Enter the 6-digit code sent to your WhatsApp." });
+      setErrorMessage("Enter the 6-digit code sent to your WhatsApp.");
+      return;
+    }
+    setFieldErrors({});
     setIsLoading(true);
 
     try {
-      if (otpCode.length !== 6) {
-        throw new Error("Please enter a valid 6-digit verification code.");
-      }
 
       const isRegistering = activeTab === "register";
 
@@ -394,15 +424,19 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
 
               <form className="space-y-5" onSubmit={handleVerifyOtp}>
                 <div className="space-y-1.5">
-                  <label className="font-label-caps text-label-caps text-on-surface-variant block">Verification Code</label>
+                  <FieldLabel htmlFor="otpCode" className="font-label-caps text-label-caps text-on-surface-variant block" required>Verification Code</FieldLabel>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
                       sms
                     </span>
                     <input
+                      id="otpCode"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-center font-bold tracking-widest text-lg text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                      className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-center font-bold tracking-widest text-lg text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.otpCode)}
+                      {...fieldStateProps("otpCode", fieldErrors.otpCode)}
                       placeholder="••••••"
                       type="text"
                       pattern="\d{6}"
@@ -410,6 +444,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       disabled={isLoading}
                     />
                   </div>
+                  <FieldError name="otpCode" message={fieldErrors.otpCode} />
                 </div>
 
                 <button
@@ -433,7 +468,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
 
                   <form className="space-y-5" onSubmit={handleSignIn}>
                     <div className="space-y-1.5">
-                      <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
+                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
                       <div className="flex gap-2">
                         <div className="relative shrink-0 w-28">
                           <select
@@ -460,7 +495,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           <input
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                            inputMode="tel"
+                            className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
+                            {...fieldStateProps("phone", fieldErrors.phone)}
                             placeholder="9876543210"
                             type="tel"
                             required
@@ -468,8 +505,10 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           />
                         </div>
                       </div>
+                      <FieldError name="phone" message={fieldErrors.phone} />
                     </div>
 
+                    <RequiredLegend />
 
                     <button
                       className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-2 disabled:opacity-50"
@@ -498,31 +537,37 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Full Name</label>
+                        <FieldLabel htmlFor="reg-name" className="font-label-caps text-label-caps text-on-surface-variant block" required>Full Name</FieldLabel>
                         <input
+                          id="reg-name"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                          className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
                           placeholder="Stanley Kubrick"
                           type="text"
                           required
                           disabled={isLoading}
+                          {...fieldStateProps("fullName", fieldErrors.fullName)}
                         />
+                        <FieldError name="fullName" message={fieldErrors.fullName} />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">Email Address</label>
+                        <FieldLabel htmlFor="reg-email" className="font-label-caps text-label-caps text-on-surface-variant block" required>Email Address</FieldLabel>
                         <input
+                          id="reg-email"
                           value={registerEmail}
                           onChange={(e) => setRegisterEmail(e.target.value)}
-                          className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                          className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.registerEmail)}
                           placeholder="stanley@auteur.film"
                           type="email"
                           required
                           disabled={isLoading}
+                          {...fieldStateProps("registerEmail", fieldErrors.registerEmail)}
                         />
+                        <FieldError name="registerEmail" message={fieldErrors.registerEmail} />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="font-label-caps text-label-caps text-on-surface-variant block">WhatsApp Phone Number</label>
+                        <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
                         <div className="flex gap-2">
                           <div className="relative shrink-0 w-28">
                             <select
@@ -549,7 +594,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                             <input
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
-                              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                              inputMode="tel"
+                              className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
+                              {...fieldStateProps("phone", fieldErrors.phone)}
                               placeholder="9876543210"
                               type="tel"
                               required
@@ -557,9 +604,12 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                             />
                           </div>
                         </div>
+                        <FieldError name="phone" message={fieldErrors.phone} />
                       </div>
 
                     </div>
+
+                    <RequiredLegend />
 
                     <button
                       className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 disabled:opacity-50"
