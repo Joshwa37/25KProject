@@ -12,7 +12,7 @@ import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
-import { BACKEND_URL } from "@/lib/api";
+import { BACKEND_URL, apiFetch, authHeaders, getFreshAccessToken, ApiError } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import {
   validateFields,
@@ -289,6 +289,38 @@ export default function CreatorCampaignsPage() {
     setShowForm(true);
   };
 
+  /**
+   * Ask the backend to move a campaign to Funding Live.
+   *
+   * This used to be `fetch(...).catch(() => {})` with no res.ok check, in two
+   * places. A rejected request is a *resolved* promise, so a 401 from an expired
+   * token sailed through untouched, the empty catch swallowed anything that did
+   * throw, and the form then reported "It's now live on the Campaigns page"
+   * regardless. The row existed as a draft and nothing said why — which is the
+   * "sometimes the campaign is not published" people were hitting.
+   *
+   * Returns null on success, or a message describing what actually happened.
+   */
+  const publishCampaign = async (campaignId: string): Promise<string | null> => {
+    const token = await getFreshAccessToken(supabase);
+    if (!token) {
+      // getFreshAccessToken has already raised the session-expired dialog.
+      return "Your session has expired, so the campaign was saved as a draft. Sign in again and publish it from the campaign list.";
+    }
+    try {
+      await apiFetch(`/api/creator/campaigns/${campaignId}/publish`, {
+        method: "POST",
+        headers: authHeaders(token, true),
+      });
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        return "Your session has expired, so the campaign was saved as a draft. Sign in again and publish it from the campaign list.";
+      }
+      return `The campaign was saved as a draft, but publishing it failed: ${errorMessage(err)}. You can publish it from the campaign list.`;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -391,13 +423,16 @@ export default function CreatorCampaignsPage() {
           .eq("id", editingId)
           .eq("creator_id", currentUser.id);
         if (err) throw err;
-        if (form.status === "Funding Live" && session.access_token) {
-          await fetch(`${BACKEND_URL}/api/creator/campaigns/${editingId}/publish`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${session.access_token}` },
-          }).catch(() => {});
+
+        let publishProblem: string | null = null;
+        if (form.status === "Funding Live") {
+          publishProblem = await publishCampaign(editingId);
         }
-        setSuccess("Campaign updated successfully!");
+        if (publishProblem) {
+          setError(publishProblem);
+        } else {
+          setSuccess("Campaign updated successfully!");
+        }
       } else {
         // Ownership is set once, at creation.
         const { data: newCamp, error: err } = await supabase
@@ -406,13 +441,20 @@ export default function CreatorCampaignsPage() {
           .select()
           .single();
         if (err) throw err;
-        if (form.status === "Funding Live" && newCamp?.id && session.access_token) {
-          await fetch(`${BACKEND_URL}/api/creator/campaigns/${newCamp.id}/publish`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${session.access_token}` },
-          }).catch(() => {});
+
+        let publishProblem: string | null = null;
+        if (form.status === "Funding Live" && newCamp?.id) {
+          publishProblem = await publishCampaign(newCamp.id);
         }
-        setSuccess("Campaign created! It's now live on the Campaigns page.");
+        if (publishProblem) {
+          setError(publishProblem);
+        } else {
+          setSuccess(
+            form.status === "Funding Live"
+              ? "Campaign created! It's now live on the Campaigns page."
+              : "Campaign saved as a draft."
+          );
+        }
       }
 
       setShowForm(false);
@@ -552,25 +594,17 @@ export default function CreatorCampaignsPage() {
     if (!confirm("Are you sure you want to close this campaign?\nAfter closing, the campaign will no longer accept contributions.")) return;
     setClosingId(c.id);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (token) {
-        const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${c.id}/close`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          throw new Error(errJson.error || "Failed to close campaign via server.");
-        }
-      } else {
-        const { error: err } = await supabase
-          .from("campaigns")
-          .update({ status: "Closed", deadline: new Date().toISOString() })
-          .eq("id", c.id)
-          .eq("creator_id", user.id);
-        if (err) throw err;
+      const token = await getFreshAccessToken(supabase);
+      if (!token) {
+        // The session-expired dialog is already up; closing a campaign settles
+        // money, so it must not fall back to a direct write.
+        setClosingId(null);
+        return;
       }
+      await apiFetch(`/api/creator/campaigns/${c.id}/close`, {
+        method: "POST",
+        headers: authHeaders(token, true),
+      });
       setSuccess("Campaign closed successfully. Settlement invoice is now available.");
       fetchCampaigns(user.id);
     } catch (err) {
@@ -585,30 +619,15 @@ export default function CreatorCampaignsPage() {
     setActivatingId(c.id);
     setError("");
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (token) {
-        const res = await fetch(`${BACKEND_URL}/api/creator/campaigns/${c.id}/publish`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        if (res.ok) {
-          setSuccess(`"${c.title}" is now Funding Live!`);
-          fetchCampaigns(user.id);
-          return;
-        }
+      // A rejected backend call used to fall through to a direct status write,
+      // which skipped the server-side publish checks and reported success either
+      // way — so an expired token quietly produced a campaign marked live that
+      // the backend had never validated.
+      const problem = await publishCampaign(c.id);
+      if (problem) {
+        setError(problem);
+        return;
       }
-
-      // Fallback direct update
-      const { error: err } = await supabase
-        .from("campaigns")
-        .update({ status: "Funding Live" })
-        .eq("id", c.id)
-        .eq("creator_id", user.id);
-      if (err) throw err;
       setSuccess(`"${c.title}" is now Funding Live!`);
       fetchCampaigns(user.id);
     } catch (err) {

@@ -62,6 +62,7 @@ export async function readJson<T = unknown>(res: Response): Promise<T> {
   if (res.status === 204 || res.status === 205) return undefined as T;
 
   if (!isJsonResponse(res)) {
+    if (res.status === 401) announceSessionExpired();
     // Drain the body so the connection can be reused, but never parse it.
     await res.text().catch(() => "");
     throw new ApiError(
@@ -81,6 +82,8 @@ export async function readJson<T = unknown>(res: Response): Promise<T> {
       res.status
     );
   }
+
+  if (res.status === 401) announceSessionExpired();
 
   if (!res.ok) {
     // The backend's convention is `{ error: "..." }`; surface that verbatim.
@@ -159,4 +162,69 @@ export interface StripeConnectStatus {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SESSION EXPIRY
+//
+// A Supabase access token is a JWT that lasts about an hour. When it lapses, the
+// backend's supabaseAdmin.auth.getUser(token) rejects it and every protected
+// endpoint answers 401 — correctly, but until now invisibly: the campaign form
+// fired its publish request with `.catch(() => {})` and no res.ok check, so an
+// expired session meant the campaign was created as a draft while the UI still
+// announced "It's now live on the Campaigns page."
+//
+// Rather than have each caller rediscover this, any 401 raises a single event.
+// SessionExpiredDialog listens for it and tells the reader what happened, with a
+// way back to sign-in that returns them to the page they were on.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const SESSION_EXPIRED_EVENT = "arishu:session-expired";
+
+function announceSessionExpired() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+}
+
+/**
+ * Read the current session, refreshing it when it is about to lapse.
+ *
+ * Call this before any action that needs a valid token. Returns null — and
+ * raises the expiry event — when there is no usable session, so the caller can
+ * stop instead of sending a request that is certain to 401.
+ */
+export async function getFreshAccessToken(
+  supabaseClient: {
+    auth: {
+      getSession: () => Promise<{ data: { session: SupabaseSessionLike | null } }>;
+      refreshSession: () => Promise<{ data: { session: SupabaseSessionLike | null } }>;
+    };
+  }
+): Promise<string | null> {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (!session?.access_token) {
+    announceSessionExpired();
+    return null;
+  }
+
+  // expires_at is in seconds. Refresh inside a minute of the deadline so a slow
+  // request cannot land after the token has died.
+  const secondsLeft = session.expires_at ? session.expires_at - Math.floor(Date.now() / 1000) : null;
+  if (secondsLeft !== null && secondsLeft < 60) {
+    const { data: { session: refreshed } } = await supabaseClient.auth.refreshSession();
+    if (!refreshed?.access_token) {
+      announceSessionExpired();
+      return null;
+    }
+    return refreshed.access_token;
+  }
+
+  return session.access_token;
+}
+
+/** The part of a Supabase session this module needs. */
+export interface SupabaseSessionLike {
+  access_token: string;
+  expires_at?: number;
 }

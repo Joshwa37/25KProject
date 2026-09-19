@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat, Inter, JetBrains_Mono } from "next/font/google";
 import { CurrencyProvider } from "@/context/CurrencyContext";
+import SessionExpiredDialog from "@/components/SessionExpiredDialog";
 import "./globals.css";
 
 // The three text faces go through next/font: it self-hosts the files from our
@@ -57,6 +58,9 @@ export default function RootLayout({
       </head>
 
       <body className="min-h-full bg-background text-on-background font-body-md antialiased selection:bg-primary selection:text-on-primary flex flex-col">
+        {/* Mounted app-wide: a lapsed session can be discovered on any page that
+            talks to the backend, not only inside the dashboard. */}
+        <SessionExpiredDialog />
         <CurrencyProvider>
           {children}
         </CurrencyProvider>
