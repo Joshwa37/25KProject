@@ -407,7 +407,13 @@ export default function CreatorCampaignsPage() {
         status: form.status || "Draft",
         location: fullLocation,
         goal_amount: safeGoal,
-        currency: "USD",
+        // `currency` is deliberately NOT sent. Migration 0002 grants the browser
+        // INSERT/UPDATE on a fixed column list, and 0009 added `currency` with
+        // SELECT only — so including it made Postgres reject the whole statement
+        // with 42501 "permission denied for table campaigns", breaking campaign
+        // creation and editing outright. The column is NOT NULL DEFAULT 'USD'
+        // and the platform is USD-only, so the default is the correct value and
+        // the browser has no business setting it.
         days_left: safeDays,
         // deadline is what every countdown actually reads; days_left is the
         // legacy fallback. Both must be written on edit as well as on create,
@@ -696,6 +702,16 @@ export default function CreatorCampaignsPage() {
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
+
+            {/* The page-level banner sits behind this portal's fixed overlay, so
+                a save failure was completely invisible — the modal simply stayed
+                open. Errors have to be repeated inside the modal to be seen. */}
+            {error && (
+              <div className="mb-5 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-start gap-2">
+                <span className="material-symbols-outlined text-base shrink-0">error</span>
+                <span>{error}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-5" onInput={() => setFieldErrors({})}>
               {/* Title */}
