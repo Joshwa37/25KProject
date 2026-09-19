@@ -422,7 +422,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                 </p>
               </div>
 
-              <form className="space-y-5" onSubmit={handleVerifyOtp}>
+              <form className="space-y-5" onSubmit={handleVerifyOtp} onInput={() => setFieldErrors({})}>
                 <div className="space-y-1.5">
                   <FieldLabel htmlFor="otpCode" className="font-label-caps text-label-caps text-on-surface-variant block" required>Verification Code</FieldLabel>
                   <div className="relative">
@@ -466,7 +466,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     <p className="font-body-md text-body-md text-on-surface-variant mb-4">Access your auteur workspace.</p>
                   </div>
 
-                  <form className="space-y-5" onSubmit={handleSignIn}>
+                  <form className="space-y-5" onSubmit={handleSignIn} onInput={() => setFieldErrors({})}>
                     <div className="space-y-1.5">
                       <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
                       <div className="flex gap-2">
@@ -531,7 +531,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       Create your account to get started.
                     </p>
                   </div>
-                  <form className="space-y-6" onSubmit={handleRegisterSubmit}>
+                  <form className="space-y-6" onSubmit={handleRegisterSubmit} onInput={() => setFieldErrors({})}>
                     {/* No role picker here by design — the craft is chosen on the
                         /creator onboarding page immediately after sign-up. */}
 

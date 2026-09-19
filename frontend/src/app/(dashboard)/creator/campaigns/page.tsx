@@ -678,7 +678,7 @@ export default function CreatorCampaignsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5" onInput={() => setFieldErrors({})}>
               {/* Title */}
               <div className="space-y-1.5">
                 <FieldLabel htmlFor="c-title" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Campaign Title</FieldLabel>

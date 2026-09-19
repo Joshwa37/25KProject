@@ -276,7 +276,7 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <form onSubmit={handlePaymentSubmit} className="space-y-4">
+            <form onSubmit={handlePaymentSubmit} className="space-y-4" onInput={() => setFieldErrors({})}>
               <div className="flex justify-between items-center pt-2">
                 <button type="button" onClick={() => setStep(1)} disabled={submitting}
                   className="text-on-surface-variant hover:text-on-surface text-sm flex items-center gap-1 transition-colors disabled:opacity-50">

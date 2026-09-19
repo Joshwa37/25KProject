@@ -1244,14 +1244,15 @@ export default function PortfolioPage() {
               </div>
             )}
 
-            <form onSubmit={handleSaveSection} className="space-y-6">
+            <form onSubmit={handleSaveSection} className="space-y-6" onInput={() => setFieldErrors({})}>
 
               {/* MODAL: HEADER INFO */}
               {activeModal === "header" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Full Name</FieldLabel>
+                    <FieldLabel htmlFor="fullName" className="font-label-caps text-label-caps text-on-surface-variant block" required>Full Name</FieldLabel>
                     <input
+                      id="fullName"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -1263,8 +1264,9 @@ export default function PortfolioPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Age / DOB</FieldLabel>
+                      <FieldLabel htmlFor="actorDob" className="font-label-caps text-label-caps text-on-surface-variant block" required>Age / DOB</FieldLabel>
                       <input
+                      id="actorDob"
                         type="date"
                         value={actorDob}
                         onChange={(e) => handleDobChange(e.target.value)}
@@ -1448,8 +1450,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Contact Email</FieldLabel>
+                    <FieldLabel htmlFor="actorEmail" className="font-label-caps text-label-caps text-on-surface-variant block" required>Contact Email</FieldLabel>
                     <input
+                      id="actorEmail"
                       type="email"
                       value={actorEmail}
                       onChange={(e) => setActorEmail(e.target.value)}
@@ -1461,8 +1464,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Short Bio</FieldLabel>
+                    <FieldLabel htmlFor="bio" className="font-label-caps text-label-caps text-on-surface-variant block">Short Bio</FieldLabel>
                     <textarea
+                      id="bio"
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px]"
@@ -1587,8 +1591,9 @@ export default function PortfolioPage() {
                   {/* Other professional parameters */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-white/5 pt-4">
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Experience (Years)</FieldLabel>
+                      <FieldLabel htmlFor="actorExperience" className="font-label-caps text-label-caps text-on-surface-variant block" required>Experience (Years)</FieldLabel>
                       <input
+                      id="actorExperience"
                         type="number"
                         value={actorExperience}
                         onChange={(e) => setActorExperience(e.target.value)}
@@ -1599,8 +1604,9 @@ export default function PortfolioPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Actor Type</FieldLabel>
+                      <FieldLabel htmlFor="actorType" className="font-label-caps text-label-caps text-on-surface-variant block" required>Actor Type</FieldLabel>
                       <select
+                      id="actorType"
                         value={actorType}
                         onChange={(e) => setActorType(e.target.value)}
                         className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
@@ -1615,8 +1621,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Availability Status</FieldLabel>
+                    <FieldLabel htmlFor="availabilityStatus" className="font-label-caps text-label-caps text-on-surface-variant block" required>Availability Status</FieldLabel>
                     <select
+                      id="availabilityStatus"
                       value={availabilityStatus}
                       onChange={(e) => setAvailabilityStatus(e.target.value)}
                       className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
@@ -1634,8 +1641,9 @@ export default function PortfolioPage() {
               {activeModal === "physical" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Height (cm)</FieldLabel>
+                    <FieldLabel htmlFor="actorHeight" className="font-label-caps text-label-caps text-on-surface-variant block" required>Height (cm)</FieldLabel>
                     <input
+                      id="actorHeight"
                       type="number"
                       value={actorHeight}
                       onChange={(e) => setActorHeight(e.target.value)}
@@ -1647,8 +1655,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>Weight (e.g. 70kg)</FieldLabel>
+                    <FieldLabel htmlFor="actorWeight" className="font-label-caps text-label-caps text-on-surface-variant block" required>Weight (e.g. 70kg)</FieldLabel>
                     <input
+                      id="actorWeight"
                       type="text"
                       value={actorWeight}
                       onChange={(e) => setActorWeight(e.target.value)}
@@ -1784,8 +1793,9 @@ export default function PortfolioPage() {
 
                   {/* Showreel */}
                   <div className="space-y-1.5 border-t border-white/5 pt-4">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</FieldLabel>
+                    <FieldLabel htmlFor="showreelUrl" className="font-label-caps text-label-caps text-on-surface-variant block">Showreel Video Link (Pro)</FieldLabel>
                     <input
+                      id="showreelUrl"
                       type="url"
                       value={showreelUrl}
                       onChange={(e) => setShowreelUrl(e.target.value)}
@@ -1849,8 +1859,9 @@ export default function PortfolioPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</FieldLabel>
+                      <FieldLabel htmlFor="instagramLink" className="font-label-caps text-label-caps text-on-surface-variant block">Instagram URL</FieldLabel>
                       <input
+                      id="instagramLink"
                         type="url"
                         value={instagramLink}
                         onChange={(e) => setInstagramLink(e.target.value)}
@@ -1861,8 +1872,9 @@ export default function PortfolioPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</FieldLabel>
+                      <FieldLabel htmlFor="twitterLink" className="font-label-caps text-label-caps text-on-surface-variant block">Twitter URL</FieldLabel>
                       <input
+                      id="twitterLink"
                         type="url"
                         value={twitterLink}
                         onChange={(e) => setTwitterLink(e.target.value)}
@@ -1874,8 +1886,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">IMDb Artist Profile URL</FieldLabel>
+                    <FieldLabel htmlFor="imdbLink" className="font-label-caps text-label-caps text-on-surface-variant block">IMDb Artist Profile URL</FieldLabel>
                     <input
+                      id="imdbLink"
                       type="url"
                       value={imdbLink}
                       onChange={(e) => setImdbLink(e.target.value)}
@@ -1933,8 +1946,9 @@ export default function PortfolioPage() {
               {activeModal === "deployment" && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Name</FieldLabel>
+                    <FieldLabel htmlFor="deploymentName" className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Name</FieldLabel>
                     <input
+                      id="deploymentName"
                       type="text"
                       value={deploymentName}
                       onChange={(e) => setDeploymentName(e.target.value)}
@@ -1946,8 +1960,9 @@ export default function PortfolioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Domain / URL</FieldLabel>
+                    <FieldLabel htmlFor="deploymentUrl" className="font-label-caps text-label-caps text-on-surface-variant block">Deployment Domain / URL</FieldLabel>
                     <input
+                      id="deploymentUrl"
                       type="url"
                       value={deploymentUrl}
                       onChange={(e) => setDeploymentUrl(e.target.value)}

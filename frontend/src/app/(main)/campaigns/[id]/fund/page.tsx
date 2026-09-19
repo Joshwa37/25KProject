@@ -454,7 +454,9 @@ export default function CampaignFundPage() {
             STEP 2 — DONATE (Amount + Donor Info)
         ══════════════════════════════════════════ */}
         {step === 2 && (
-          <div className="animate-fade-in">
+          // Editing any field clears the previous attempt's messages, so a reader
+          // never sees an error pointing at a box they have already corrected.
+          <div className="animate-fade-in" onInput={() => setFieldErrors({})}>
             <h1 className="font-headline-md text-headline-md text-on-surface font-bold mb-1">
               Your Contribution
             </h1>
