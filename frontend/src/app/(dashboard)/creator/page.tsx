@@ -7,8 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile } from "@/lib/types";
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+import { apiFetch, authHeaders, type StripeConnectStatus } from "@/lib/api";
 
 export default function CreatorDashboardPage() {
   const router = useRouter();
@@ -87,17 +86,17 @@ export default function CreatorDashboardPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
-      const res = await fetch(`${BACKEND_URL}/api/stripe/connect/status`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const data = await apiFetch<StripeConnectStatus>("/api/stripe/connect/status", {
+        headers: authHeaders(session.access_token),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setStripeStatus(data.onboardingStatus || "not_connected");
-        setStripeChargesEnabled(Boolean(data.chargesEnabled));
-        setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
-      }
+      setStripeStatus(data.onboardingStatus || "not_connected");
+      setStripeChargesEnabled(Boolean(data.chargesEnabled));
+      setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
     } catch (err) {
-      console.warn("Could not fetch Stripe Connect status:", err);
+      // A failure here is not actionable by the creator — the Connect card just
+      // stays on its "not connected" default. Surfacing the reason in the
+      // console keeps a routing/deployment fault diagnosable instead of silent.
+      console.warn("Could not fetch Stripe Connect status:", errorMessage(err));
     }
   };
 
@@ -109,21 +108,17 @@ export default function CreatorDashboardPage() {
       if (!session?.access_token) {
         throw new Error("Please log in again.");
       }
-      const res = await fetch(`${BACKEND_URL}/api/stripe/connect/onboard`, {
+      const data = await apiFetch<{ url?: string }>("/api/stripe/connect/onboard", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers: authHeaders(session.access_token, true),
         body: JSON.stringify({ origin: window.location.origin }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to start Stripe onboarding.");
+      if (!data.url) {
+        throw new Error("Stripe did not return an onboarding link. Please try again.");
       }
-      if (data.url) {
-        window.location.href = data.url;
-      }
+      // Stripe-hosted Standard onboarding collects KYC and bank details; this
+      // app must never ask for them itself.
+      window.location.href = data.url;
     } catch (err) {
       setStripeError(errorMessage(err, "Failed to connect with Stripe."));
       setStripeConnecting(false);

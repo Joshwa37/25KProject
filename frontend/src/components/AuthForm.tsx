@@ -5,8 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage as toErrorMessage } from "@/lib/types";
+import { apiFetch } from "@/lib/api";
 
 type TabId = "signin" | "register";
+
+/** Shape of `POST /api/auth/verify-otp` on success. */
+interface VerifyOtpResponse {
+  session?: { access_token: string; refresh_token: string } | null;
+  profile?: { role?: string; email?: string } | null;
+}
 
 interface AuthFormProps {
   defaultTab?: TabId;
@@ -82,8 +89,6 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
   useEffect(() => {
     // If already authenticated, redirect immediately rather than prompting for credentials
@@ -190,16 +195,11 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         throw new Error("Please enter a valid phone number.");
       }
 
-      const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
+      const resData = await apiFetch<{ message?: string }>("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: cleanPhone, isRegistering: false }),
       });
-
-      const resData = await response.json();
-      if (!response.ok) {
-        throw new Error(resData.error || "Failed to send WhatsApp OTP.");
-      }
 
       setOtpTargetPhone(cleanPhone);
       setOtpStep(true);
@@ -227,21 +227,15 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
       if (!fullName.trim()) throw new Error("Full name is required.");
       if (!registerEmail.trim()) throw new Error("Email is required.");
 
-      const response = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
+      const resData = await apiFetch<{ message?: string }>("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          phone: cleanPhone, 
-          isRegistering: true, 
-          email: registerEmail.trim().toLowerCase() 
+        body: JSON.stringify({
+          phone: cleanPhone,
+          isRegistering: true,
+          email: registerEmail.trim().toLowerCase(),
         }),
       });
-
-
-      const resData = await response.json();
-      if (!response.ok) {
-        throw new Error(resData.error || "Failed to send WhatsApp OTP.");
-      }
 
       setOtpTargetPhone(cleanPhone);
       setOtpStep(true);
@@ -277,16 +271,11 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         }),
       };
 
-      const response = await fetch(`${BACKEND_URL}/api/auth/verify-otp`, {
+      const resData = await apiFetch<VerifyOtpResponse>("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
-      const resData = await response.json();
-      if (!response.ok) {
-        throw new Error(resData.error || "Verification failed.");
-      }
 
       // Initialize Supabase Client session with returned session tokens
       const { session } = resData;

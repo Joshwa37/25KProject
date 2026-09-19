@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { BACKEND_URL, readJson, authHeaders } from "@/lib/api";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
 type Overview = {
   generatedAt: string;
@@ -119,19 +119,14 @@ export default function AdminDashboardPage() {
         setDenied(true);
         return;
       }
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Could not load platform data.");
-      }
-
-      setData(await res.json());
+      setData(await readJson(res));
 
       // Load payouts
       const pRes = await fetch(`${BACKEND_URL}/api/admin/payouts`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (pRes.ok) {
-        const pBody = await pRes.json();
+        const pBody = await readJson<{ payouts?: PayoutRequest[] }>(pRes);
         setPayouts(pBody.payouts || []);
       }
     } catch (err: unknown) {

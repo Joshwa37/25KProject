@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { BACKEND_URL, apiFetch, readJson, authHeaders } from "@/lib/api";
 import { errorMessage } from "@/lib/types";
 import { useCurrency } from "@/context/CurrencyContext";
 import { CurrencyCode, MEMBERSHIP_TIERS, formatInCurrency } from "@/lib/money";
@@ -40,16 +41,15 @@ export default function CheckoutPage() {
 
       if (sessionId && status === "success") {
         setSubmitting(true);
-        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
         try {
           const res = await fetch(
-            `${backendUrl}/api/payments/stripe/verify-session?sessionId=${encodeURIComponent(sessionId)}`
+            `${BACKEND_URL}/api/payments/stripe/verify-session?sessionId=${encodeURIComponent(sessionId)}`
           );
-          const verifyData = await res.json();
+          const verifyData = await readJson<{ success?: boolean; error?: string }>(res);
           if (verifyData.success) {
             // Pre-initialize storage folders
             if (session?.access_token) {
-              fetch(`${backendUrl}/api/storage/init-user`, {
+              fetch(`${BACKEND_URL}/api/storage/init-user`, {
                 method: "POST",
                 headers: {
                   "Authorization": `Bearer ${session.access_token}`,
@@ -115,8 +115,6 @@ export default function CheckoutPage() {
     setError("");
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-
       // The backend identifies the subscriber from this token and prices the tier
       // itself in the requested currency
       const { data: { session } } = await supabase.auth.getSession();
@@ -124,12 +122,9 @@ export default function CheckoutPage() {
         throw new Error("Your session has expired. Please sign in again.");
       }
 
-      const res = await fetch(`${backendUrl}/api/payments/stripe/create-membership-session`, {
+      const data = await apiFetch<{ success?: boolean; url?: string }>("/api/payments/stripe/create-membership-session", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers: authHeaders(session.access_token, true),
         body: JSON.stringify({
           tier: tierName,
           currency: activeCurrency.toLowerCase(),
@@ -139,9 +134,8 @@ export default function CheckoutPage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success || !data.url) {
-        throw new Error(data.error || "Failed to create Stripe payment session.");
+      if (!data.success || !data.url) {
+        throw new Error("Failed to create Stripe payment session.");
       }
 
       // Redirect to Stripe Checkout

@@ -12,8 +12,7 @@ import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+import { BACKEND_URL } from "@/lib/api";
 
 
 const PROJECT_TYPES = [
@@ -152,11 +151,27 @@ export default function CreatorCampaignsPage() {
       if (err) throw err;
       setCampaigns(data || []);
 
-      // If any campaign's deadline has elapsed, trigger server-side audit opportunistically
+      // If a campaign's deadline has elapsed, nudge the server-side audit so the
+      // row flips to Closed while the creator is looking at it.
+      //
+      // This is a deliberate part of the architecture, not a stray call to a cron
+      // endpoint: the backend exposes a creator-scoped alias
+      // (/api/creator/campaigns/check-deadlines) alongside the cron and admin
+      // aliases for exactly this. It matters more now that the Vercel cron runs
+      // daily rather than every five minutes — see backend/vercel.json.
+      //
+      // Fire-and-forget: the audit is idempotent, and the creator should never be
+      // blocked on it. The bearer token is sent so the endpoint can be locked
+      // down server-side without breaking this caller.
       const hasExpiredPending = (data || []).some((c: Campaign) => getDaysLeft(c) === 0 && c.status !== "Closed");
       if (hasExpiredPending) {
-        fetch(`${BACKEND_URL}/api/creator/campaigns/check-deadlines`, { method: "POST" })
-          .catch(() => {});
+        const { data: { session } } = await supabase.auth.getSession();
+        fetch(`${BACKEND_URL}/api/creator/campaigns/check-deadlines`, {
+          method: "POST",
+          headers: session?.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : undefined,
+        }).catch(() => {});
       }
     } catch (err) {
       console.error("Error fetching campaigns:", errorMessage(err));

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { BACKEND_URL, apiFetch, readJson } from "@/lib/api";
 import { ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { Campaign } from "@/lib/types";
@@ -23,7 +24,6 @@ import {
 
 type Step = 1 | 2 | 3 | 4;
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
 const STEPS = [
   { label: "CONFIRM" },
@@ -125,7 +125,9 @@ export default function CampaignFundPage() {
             const verifyRes = await fetch(
               `${BACKEND_URL}/api/payments/stripe/verify-session?sessionId=${encodeURIComponent(sessionId)}`
             );
-            const verifyData = await verifyRes.json();
+            // readJson refuses to parse an HTML error page, so a routing fault
+            // surfaces as a real status instead of a JSON syntax error.
+            const verifyData = await readJson<{ success?: boolean; receipt?: string; amount?: number; error?: string }>(verifyRes);
 
             if (verifyData.success) {
               // The receipt reference is what a supporter can quote to support.
@@ -183,7 +185,7 @@ export default function CampaignFundPage() {
       if (session?.access_token) headers["Authorization"] = `Bearer ${session.access_token}`;
 
       // ── Step 1: Create Stripe Checkout session on backend ──
-      const orderRes = await fetch(`${BACKEND_URL}/api/payments/stripe/create-checkout-session`, {
+      const orderData = await apiFetch<{ success?: boolean; url?: string }>("/api/payments/stripe/create-checkout-session", {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -201,9 +203,8 @@ export default function CampaignFundPage() {
         }),
       });
 
-      const orderData = await orderRes.json();
-      if (!orderRes.ok || !orderData.success || !orderData.url) {
-        throw new Error(orderData.error || "Failed to create Stripe payment session.");
+      if (!orderData.success || !orderData.url) {
+        throw new Error("Failed to create Stripe payment session.");
       }
 
       // ── Step 2: Redirect to Stripe Checkout ──

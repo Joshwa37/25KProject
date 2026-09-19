@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { apiFetch, authHeaders } from "@/lib/api";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
 import { errorMessage } from "@/lib/types";
 import type { Profile, ActorProfile } from "@/lib/types";
@@ -446,25 +447,15 @@ export default function PortfolioPage() {
     setError("");
 
     try {
-      const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-
       // Get current session token to authenticate the backend request
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("No active session. Please log in again.");
 
       // Call backend — uses service role to bypass RLS and delete actor_profiles only
-      const response = await fetch(`${BACKEND_URL}/api/auth/delete-account`, {
+      await apiFetch("/api/auth/delete-account", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`,
-        },
+        headers: authHeaders(session.access_token, true),
       });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to delete creator profile.");
-      }
 
       // Stay logged in — redirect to /creator where onboarding form will appear
       setShowDeleteConfirm(false);
