@@ -343,9 +343,56 @@ function isMissingColumnError(err) {
       err.message.includes("does not exist") ||
       err.message.includes("schema cache") ||
       err.message.includes("attempts") ||
+      err.message.includes("code_hash") ||
       err.message.includes("stripe_")
     ))
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OTP STORAGE
+//
+// Codes are stored as a keyed digest, never as readable text — see migration
+// 0012. A bare SHA-256 would be useless protection here, because six digits is
+// only a million candidates and a rainbow table settles it instantly. The HMAC
+// key (SERVER_SECRET) lives in the environment, so a stolen database alone does
+// not reveal a usable code.
+//
+// If SERVER_SECRET is missing, or migration 0012 has not been applied yet, the
+// code falls back to the previous plaintext behaviour rather than locking
+// everyone out of login — the same graceful degradation used for `attempts`.
+// ─────────────────────────────────────────────────────────────────────────────
+const OTP_HMAC_KEY = (process.env.SERVER_SECRET || "").trim();
+let otpHashColumnAvailable = true;
+
+function hashOtpCode(code) {
+  if (!OTP_HMAC_KEY) return null;
+  return crypto.createHmac("sha256", OTP_HMAC_KEY).update(String(code)).digest("hex");
+}
+
+/**
+ * Constant-time comparison of a submitted code against a stored row, preferring
+ * the digest and accepting a plaintext row only while one still exists.
+ */
+function otpCodeMatches(submitted, row) {
+  const candidate = String(submitted).trim();
+
+  if (row.code_hash) {
+    const digest = hashOtpCode(candidate);
+    if (!digest) return false;
+    const a = Buffer.from(digest);
+    const b = Buffer.from(String(row.code_hash));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  // Legacy row written before migration 0012 / the matching deploy.
+  if (row.code) {
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(String(row.code));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  return false;
 }
 
 // Returns { allowed: true } or { allowed: false, status, error }
@@ -562,15 +609,46 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
       .eq("phone", cleanPhone)
       .eq("verified", false);
 
-    const { error: dbError } = await supabaseAdmin
+    // Store the digest, not the code. `code` is left out entirely once the
+    // column is nullable (migration 0012); if that migration has not run, or
+    // SERVER_SECRET is unset, fall back to the plaintext column so login keeps
+    // working and log it loudly.
+    const codeHash = hashOtpCode(code);
+    const otpRow = {
+      phone: cleanPhone,
+      expires_at: expiresAt,
+      verified: false,
+      user_id: linkedUserId  // NULL for new registrations; set for sign-in
+    };
+
+    if (codeHash && otpHashColumnAvailable) {
+      otpRow.code_hash = codeHash;
+    } else {
+      if (!codeHash) {
+        console.warn(
+          "SERVER_SECRET is not set — verification codes are being stored in " +
+          "plaintext. Set SERVER_SECRET to enable hashed OTP storage."
+        );
+      }
+      otpRow.code = code;
+    }
+
+    let { error: dbError } = await supabaseAdmin
       .from("whatsapp_otps")
-      .insert({
-        phone: cleanPhone,
-        code: code,
-        expires_at: expiresAt,
-        verified: false,
-        user_id: linkedUserId  // NULL for new registrations; set for sign-in
-      });
+      .insert(otpRow);
+
+    if (isMissingColumnError(dbError) && otpRow.code_hash) {
+      // Migration 0012 has not been applied. Retry the old way, once, and stop
+      // trying the new column until the process restarts.
+      otpHashColumnAvailable = false;
+      console.warn(
+        "whatsapp_otps.code_hash not found — OTP codes are being stored in " +
+        "plaintext. Apply migration 0012_otp_hash_at_rest.sql to enable hashing."
+      );
+      delete otpRow.code_hash;
+      otpRow.code = code;
+      ({ error: dbError } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+    }
 
     if (dbError) {
       console.error("Database insert error:", dbError);
@@ -661,11 +739,7 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
     }
 
     // Constant-time compare so the check cannot be probed by timing.
-    const submitted = String(otp).trim();
-    const expected = String(liveOtp.code);
-    const codeMatches =
-      submitted.length === expected.length &&
-      crypto.timingSafeEqual(Buffer.from(submitted), Buffer.from(expected));
+    const codeMatches = otpCodeMatches(otp, liveOtp);
 
     if (!codeMatches) {
       if (otpAttemptsColumnAvailable) {

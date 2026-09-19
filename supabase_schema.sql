@@ -32,7 +32,12 @@ CREATE TABLE public.whatsapp_otps (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL, -- links OTP to a user (NULL during registration before profile exists)
   phone TEXT NOT NULL,
-  code TEXT NOT NULL,
+  -- Legacy plaintext column. Nullable since migration 0012; new rows leave it
+  -- NULL and use code_hash instead. Kept only so a rollback still works.
+  code TEXT,
+  -- HMAC-SHA256(code, SERVER_SECRET), hex. A bare hash of six digits would be
+  -- trivially reversed, so the key is what actually protects this.
+  code_hash TEXT,
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
   verified BOOLEAN DEFAULT false NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
