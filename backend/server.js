@@ -36,11 +36,30 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .map((o) => o.trim())
   .filter(Boolean);
 
+// Preview deployments of THIS project only.
+//
+// This used to be /^https:\/\/[a-z0-9-]+\.vercel\.app$/, which trusted every
+// site on vercel.app — anyone can deploy one, so any attacker could obtain a
+// trusted origin against an API that sends Access-Control-Allow-Credentials.
+// The project slug keeps preview and branch URLs working
+// (25-k-project-19gl.vercel.app, 25-k-project-git-<branch>-<team>.vercel.app)
+// without extending that trust to strangers.
+// Slug characters are restricted to what a Vercel project name can contain, so
+// the value can be placed in a pattern without escaping surprises.
+const VERCEL_PROJECT_SLUG = ((process.env.VERCEL_PROJECT_SLUG || "25-k-project")
+  .trim()
+  .toLowerCase()
+  .match(/^[a-z0-9-]+$/) || ["25-k-project"])[0];
+
+const vercelPreviewPattern = new RegExp(
+  "^https://" + VERCEL_PROJECT_SLUG + "(-[a-z0-9-]+)?\\.vercel\\.app$",
+  "i"
+);
+
 const isOriginAllowed = (origin) => {
   if (!origin) return true; // server-to-server, curl, mobile, same-origin
   if (allowedOrigins.includes(origin)) return true;
-  // Allow all Vercel preview, branch, and production deployments (e.g. 25-k-project-19gl.vercel.app, 25-k-project.vercel.app)
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  if (vercelPreviewPattern.test(origin)) return true;
   // Allow official Arishu domain
   if (/^https:\/\/([a-z0-9-]+\.)?arishufilms\.com$/i.test(origin)) return true;
   // Allow local development ports
@@ -48,6 +67,54 @@ const isOriginAllowed = (origin) => {
   if (/^https?:\/\/127\.0\.0\.1(:\d+)?$/i.test(origin)) return true;
   return false;
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SAFE REDIRECT ORIGIN
+//
+// Stripe Checkout (success_url/cancel_url) and Connect onboarding
+// (return_url/refresh_url) send the browser wherever these URLs point. The
+// origin used to be taken straight from the request body, then the Origin or
+// Referer header, all of which the caller controls — so a crafted request could
+// land a creator on an attacker's page immediately after they finished
+// Stripe-hosted identity verification, which is a convincing moment to phish.
+//
+// Anything not recognised by the CORS allowlist is replaced with the platform's
+// own URL rather than honoured.
+// ─────────────────────────────────────────────────────────────────────────────
+const DEFAULT_APP_ORIGIN = (
+  process.env.PUBLIC_APP_URL ||
+  allowedOrigins.find((o) => /^https:\/\//i.test(o)) ||
+  "http://localhost:3000"
+).replace(/\/+$/, "");
+
+function normaliseOrigin(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the origin to build redirect URLs from, preferring the caller's
+ * suggestion but only when it is one we already trust.
+ */
+function resolveSafeOrigin(req, clientOrigin) {
+  const candidates = [
+    normaliseOrigin(clientOrigin),
+    normaliseOrigin(req.headers.origin),
+    normaliseOrigin(req.headers.referer),
+  ];
+  for (const candidate of candidates) {
+    if (candidate && isOriginAllowed(candidate)) return candidate;
+  }
+  const rejected = candidates.find(Boolean);
+  if (rejected) {
+    console.warn(`[Security] Rejected untrusted redirect origin: ${rejected}`);
+  }
+  return DEFAULT_APP_ORIGIN;
+}
 
 const corsOptions = {
   origin: (origin, cb) => {
@@ -1168,7 +1235,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
     }
 
     // Origin URL for success/cancel redirection
-    const origin = clientOrigin || req.headers.origin || req.headers.referer?.replace(/\/$/, "") || "http://localhost:3000";
+    const origin = resolveSafeOrigin(req, clientOrigin);
 
     // ── Create Stripe Checkout Session (USD ONLY) ──
     const session = await stripe.checkout.sessions.create({
@@ -1237,7 +1304,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
 
   } catch (err) {
     console.error("Error in create-checkout-session:", err);
-    return res.status(500).json({ error: "Failed to create Stripe checkout session: " + err.message });
+    return res.status(500).json({ error: "Could not start the payment session. Please try again." });
   }
 });
 
@@ -1281,7 +1348,7 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
       ? returnTo
       : "/creator/portfolio";
 
-    const origin = clientOrigin || req.headers.origin || req.headers.referer?.replace(/\/$/, "") || "http://localhost:3000";
+    const origin = resolveSafeOrigin(req, clientOrigin);
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -1335,7 +1402,7 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
 
   } catch (err) {
     console.error("Error in create-membership-session:", err);
-    return res.status(500).json({ error: "Failed to create membership session: " + err.message });
+    return res.status(500).json({ error: "Could not start the membership session. Please try again." });
   }
 });
 
@@ -1448,7 +1515,7 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
 
   try {
     const { origin: clientOrigin } = req.body || {};
-    const origin = clientOrigin || req.headers.origin || req.headers.referer?.replace(/\/$/, "") || "http://localhost:3000";
+    const origin = resolveSafeOrigin(req, clientOrigin);
 
     // 1. Fetch creator profile
     let profile = null;
@@ -1524,7 +1591,7 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
               connectSetupRequired: true,
             });
           }
-          return res.status(500).json({ error: "Failed to initialize Stripe account: " + stripeErr.message });
+          return res.status(500).json({ error: "Could not initialise your Stripe account. Please try again." });
         }
       }
 
@@ -1548,7 +1615,7 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
     });
   } catch (err) {
     console.error("Error in /api/stripe/connect/onboard:", err);
-    return res.status(500).json({ error: "Failed to create onboarding session: " + err.message });
+    return res.status(500).json({ error: "Could not start Stripe onboarding. Please try again." });
   }
 });
 
@@ -1644,7 +1711,7 @@ app.get("/api/stripe/connect/status", async (req, res) => {
     });
   } catch (err) {
     console.error("Error in /api/stripe/connect/status:", err);
-    return res.status(500).json({ error: "Failed to retrieve status: " + err.message });
+    return res.status(500).json({ error: "Could not retrieve your Stripe account status." });
   }
 });
 
@@ -3500,7 +3567,7 @@ app.post("/api/creator/campaigns/:id/publish", async (req, res) => {
     });
   } catch (err) {
     console.error("Error publishing campaign:", err);
-    return res.status(500).json({ error: "Failed to publish campaign: " + err.message });
+    return res.status(500).json({ error: "Could not publish the campaign. Please try again." });
   }
 });
 
@@ -3607,7 +3674,7 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
     });
   } catch (err) {
     console.error("Error closing campaign:", err);
-    return res.status(500).json({ error: "Failed to close campaign: " + err.message });
+    return res.status(500).json({ error: "Could not close the campaign. Please try again." });
   }
 });
 
@@ -4130,6 +4197,29 @@ async function checkCampaignDeadlines() {
   }
 }
 
+// Every alias below runs the same global sweep: it closes expired campaigns,
+// creates settlement records and emails creators. That is a side-effecting
+// operation, so each alias authenticates its own kind of caller.
+//
+// Vercel sends `Authorization: Bearer $CRON_SECRET` on scheduled invocations
+// when CRON_SECRET is set on the project. Until it is set the cron alias stays
+// open, because locking it first would silently stop the daily sweep — the
+// warning below is the prompt to set it.
+function isAuthorisedCronCall(req) {
+  const secret = (process.env.CRON_SECRET || "").trim();
+  if (!secret) {
+    console.warn(
+      "[Security] CRON_SECRET is not set — /api/cron/check-campaign-deadlines is " +
+      "reachable by anyone. Set CRON_SECRET in the Vercel project to lock it down."
+    );
+    return true;
+  }
+  const header = req.headers.authorization || "";
+  if (header.startsWith("Bearer ") && header.slice(7).trim() === secret) return true;
+  const alt = req.headers["x-cron-secret"];
+  return typeof alt === "string" && alt.trim() === secret;
+}
+
 // Handler for manual admin trigger, creator trigger, and automated server-side cron triggers
 async function handleCheckCampaignDeadlinesRoute(req, res) {
   try {
@@ -4145,12 +4235,36 @@ async function handleCheckCampaignDeadlinesRoute(req, res) {
   }
 }
 
-app.get("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
-app.post("/api/admin/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
-app.get("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
-app.post("/api/cron/check-campaign-deadlines", handleCheckCampaignDeadlinesRoute);
-app.get("/api/creator/campaigns/check-deadlines", handleCheckCampaignDeadlinesRoute);
-app.post("/api/creator/campaigns/check-deadlines", handleCheckCampaignDeadlinesRoute);
+// Administrator-triggered audit.
+async function adminDeadlineRoute(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  return handleCheckCampaignDeadlinesRoute(req, res);
+}
+app.get("/api/admin/check-campaign-deadlines", adminDeadlineRoute);
+app.post("/api/admin/check-campaign-deadlines", adminDeadlineRoute);
+
+// Scheduler-triggered audit (Vercel cron, see backend/vercel.json).
+async function cronDeadlineRoute(req, res) {
+  if (!isAuthorisedCronCall(req)) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+  return handleCheckCampaignDeadlinesRoute(req, res);
+}
+app.get("/api/cron/check-campaign-deadlines", cronDeadlineRoute);
+app.post("/api/cron/check-campaign-deadlines", cronDeadlineRoute);
+
+// Creator-triggered audit: the campaigns page nudges this when it renders a
+// campaign whose deadline has passed, so the row closes while they are looking
+// at it instead of waiting for the daily cron. Any signed-in user may run it —
+// the sweep is global and idempotent, and reveals nothing in its response.
+async function creatorDeadlineRoute(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  return handleCheckCampaignDeadlinesRoute(req, res);
+}
+app.get("/api/creator/campaigns/check-deadlines", creatorDeadlineRoute);
+app.post("/api/creator/campaigns/check-deadlines", creatorDeadlineRoute);
 
 // Periodic deadline check runner (runs every 60s in persistent Node environments)
 let deadlineCheckInterval = null;
