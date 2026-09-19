@@ -47,6 +47,25 @@ const GENRE_OPTIONS = [
 ];
 
 // Creators can either launch their campaign live immediately or save as a draft.
+// Mirrors migration 0013. The database is the authority — these constants only
+// let the UI explain the rule before the reader hits it, rather than presenting
+// a button that is guaranteed to fail.
+const MAX_ACTIVE_CAMPAIGNS = 3;
+const VISIBLE_FINISHED_CAMPAIGNS = 5;
+
+/** Finished campaigns do not occupy an active slot. */
+const TERMINAL_STATUSES = new Set(["Closed", "Rejected", "Funded"]);
+const isTerminal = (c: Campaign) => TERMINAL_STATUSES.has(c.status || "");
+
+/**
+ * A campaign that has taken money can never be deleted — public.payments and
+ * public.campaign_payouts reference it, and it is the record of money actually
+ * collected and settled. Migration 0013 enforces this with a trigger; this is
+ * the same test, so the button is not offered when it would be refused.
+ */
+const hasContributions = (c: Campaign) =>
+  Number(c.raised_amount) > 0 || Number(c.backers_count) > 0;
+
 const CREATOR_STATUS_OPTIONS = [
   { value: "Funding Live", label: "Funding Live — actively accepting contributions" },
   { value: "Draft", label: "Draft — keep editing, not public yet" },
@@ -131,6 +150,7 @@ export default function CreatorCampaignsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -468,7 +488,12 @@ export default function CreatorCampaignsPage() {
       fetchCampaigns(currentUser.id);
     } catch (err) {
       console.error("Campaign save error:", err);
-      setError(errorMessage(err, "Failed to save campaign. Please check inputs."));
+      const raw = errorMessage(err, "Failed to save campaign. Please check inputs.");
+      setError(
+        raw.includes("ACTIVE_CAMPAIGN_LIMIT")
+          ? `You can have at most ${MAX_ACTIVE_CAMPAIGNS} active campaigns at once. Close one before starting another — closing frees a slot immediately, and nothing is deleted.`
+          : raw
+      );
     } finally {
       setSaving(false);
     }
@@ -477,12 +502,37 @@ export default function CreatorCampaignsPage() {
 
   const handleDelete = async (id: string) => {
     if (!user) return;
-    if (!confirm("Delete this campaign? This cannot be undone.")) return;
+    const targetCampaign = campaigns.find((c) => c.id === id);
+    if (targetCampaign && hasContributions(targetCampaign)) {
+      setError(
+        "This campaign has received contributions, so it cannot be deleted — its payment and settlement history has to stay on record. Close it instead."
+      );
+      return;
+    }
+    if (
+      !confirm(
+        `Delete "${targetCampaign?.title ?? "this campaign"}" permanently? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
     setDeletingId(id);
+    setError("");
     try {
-      const targetCampaign = campaigns.find((c) => c.id === id);
+      // The row goes first. Removing the cover image beforehand meant that a
+      // refused delete — which is exactly what the trigger in migration 0013
+      // does for a funded campaign — destroyed the artwork of a campaign that
+      // still existed.
+      const { error: err } = await supabase
+        .from("campaigns")
+        .delete()
+        .eq("id", id)
+        .eq("creator_id", user.id);
 
-      // Clean up cover image from storage bucket if present
+      if (err) throw err;
+
+      // Only now is the image genuinely orphaned. Best-effort: a leftover file
+      // is untidy, a lost one is not recoverable.
       if (targetCampaign?.cover_image_url) {
         try {
           const marker = "/public/actor-photos/";
@@ -496,17 +546,15 @@ export default function CreatorCampaignsPage() {
         }
       }
 
-      const { error: err } = await supabase
-        .from("campaigns")
-        .delete()
-        .eq("id", id)
-        .eq("creator_id", user.id);
-
-      if (err) throw err;
       setCampaigns((c) => c.filter((x) => x.id !== id));
-      setSuccess("Campaign deleted successfully from database.");
+      setSuccess("Campaign deleted.");
     } catch (err) {
-      setError("Failed to delete campaign: " + errorMessage(err));
+      const raw = errorMessage(err);
+      setError(
+        raw.includes("CAMPAIGN_HAS_CONTRIBUTIONS")
+          ? "This campaign has received contributions, so it cannot be deleted — its payment and settlement history has to stay on record. Close it instead."
+          : "Failed to delete campaign: " + raw
+      );
     } finally {
       setDeletingId(null);
     }
@@ -643,6 +691,17 @@ export default function CreatorCampaignsPage() {
     }
   };
 
+  const activeCampaigns = campaigns.filter((c) => !isTerminal(c));
+  const finishedCampaigns = campaigns.filter(isTerminal);
+  const atActiveLimit = activeCampaigns.length >= MAX_ACTIVE_CAMPAIGNS;
+  // Newest finished campaigns stay in view; the rest collapse out of the way.
+  // Nothing is deleted or hidden permanently — this is presentation only.
+  const recentFinished = finishedCampaigns.slice(0, VISIBLE_FINISHED_CAMPAIGNS);
+  const archivedFinished = finishedCampaigns.slice(VISIBLE_FINISHED_CAMPAIGNS);
+  const visibleCampaigns = showArchived
+    ? [...activeCampaigns, ...finishedCampaigns]
+    : [...activeCampaigns, ...recentFinished];
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -662,11 +721,43 @@ export default function CreatorCampaignsPage() {
         </div>
         <button
           onClick={openCreate}
-          className="bg-primary text-[#0F1115] font-bold font-button-text text-button-text px-6 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 shrink-0"
+          disabled={atActiveLimit}
+          title={
+            atActiveLimit
+              ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
+              : "Start a new campaign"
+          }
+          className="bg-primary text-[#0F1115] font-bold font-button-text text-button-text px-6 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
           New Campaign
         </button>
+      </div>
+
+      {/* Active-campaign quota. Shown always, not just when full, so the limit is
+          never a surprise at the moment someone wants to create something. */}
+      <div
+        className={`mb-6 rounded-lg border px-4 py-3 flex items-start gap-2.5 text-sm ${
+          atActiveLimit
+            ? "border-orange-400/30 bg-orange-400/5 text-orange-300"
+            : "border-white/10 bg-surface-container/30 text-on-surface-variant"
+        }`}
+      >
+        <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+          {atActiveLimit ? "info" : "campaign"}
+        </span>
+        <span>
+          <strong className="text-on-surface">
+            {activeCampaigns.length} of {MAX_ACTIVE_CAMPAIGNS}
+          </strong>{" "}
+          active campaigns in use.
+          {atActiveLimit
+            ? " Close one to free a slot — closing is immediate and deletes nothing."
+            : ` You can start ${MAX_ACTIVE_CAMPAIGNS - activeCampaigns.length} more.`}
+          {finishedCampaigns.length > 0 && (
+            <> {finishedCampaigns.length} finished campaign{finishedCampaigns.length === 1 ? "" : "s"} {finishedCampaigns.length === 1 ? "does" : "do"} not count towards this.</>
+          )}
+        </span>
       </div>
 
       {/* Feedback */}
@@ -678,6 +769,28 @@ export default function CreatorCampaignsPage() {
       {success && (
         <div className="mb-4 p-4 bg-primary/10 border border-primary/30 text-primary text-sm rounded-lg flex items-center gap-2">
           <span className="material-symbols-outlined text-base">check_circle</span>{success}
+        </div>
+      )}
+
+      {archivedFinished.length > 0 && (
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/10 text-sm text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {showArchived ? "expand_less" : "inventory_2"}
+            </span>
+            {showArchived
+              ? "Hide older campaigns"
+              : `Show ${archivedFinished.length} older campaign${archivedFinished.length === 1 ? "" : "s"}`}
+          </button>
+          {!showArchived && (
+            <p className="text-xs text-on-surface-variant/50 mt-2">
+              Finished campaigns stay on record permanently — this only tidies the list.
+            </p>
+          )}
         </div>
       )}
 
@@ -1014,13 +1127,13 @@ export default function CreatorCampaignsPage() {
           <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4 block">campaign</span>
           <p className="text-on-surface-variant font-body-lg">No campaigns yet.</p>
           <p className="text-sm text-on-surface-variant/60 mt-1 mb-6">Create your first campaign to start raising funds.</p>
-          <button onClick={openCreate} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all">
+          <button onClick={openCreate} disabled={atActiveLimit} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
             Create Campaign
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {campaigns.map((c) => (
+          {visibleCampaigns.map((c) => (
             <div key={c.id} className="bg-surface-container/40 border border-white/10 rounded-xl overflow-hidden hover:border-white/20 transition-all group">
               {/* Cover */}
               <div className="h-40 bg-surface-container-low relative overflow-hidden">
@@ -1110,6 +1223,23 @@ export default function CreatorCampaignsPage() {
                             </span>
                             {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                           </button>
+                          {/* Only offered when the campaign took no money. A funded
+                              campaign is refused by the database trigger in
+                              migration 0013, because public.payments and
+                              public.campaign_payouts reference it. */}
+                          {!hasContributions(c) && (
+                            <button
+                              onClick={() => handleDelete(c.id)}
+                              disabled={deletingId === c.id}
+                              title="Delete this campaign permanently"
+                              className="mt-2 w-full py-2 text-xs font-bold uppercase tracking-wider rounded-lg border border-error/30 text-error hover:bg-error/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">
+                                {deletingId === c.id ? "hourglass_empty" : "delete"}
+                              </span>
+                              {deletingId === c.id ? "Deleting…" : "Delete"}
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <div>
