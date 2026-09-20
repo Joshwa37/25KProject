@@ -2718,6 +2718,10 @@ app.post(
                 .from("campaign_payouts")
                 .update({
                   status: "paid", // Confirmed delivered to creator's external bank account!
+                  // The one moment paid_at is true: Stripe has credited the bank.
+                  paid_at: payout.arrival_date
+                    ? new Date(payout.arrival_date * 1000).toISOString()
+                    : new Date().toISOString(),
                   admin_notes: `Stripe confirmed bank payout ${payout.id} delivered to external bank account (${payout.currency ? payout.currency.toUpperCase() : 'USD'}).`,
                 })
                 .eq("creator_id", creatorId)
@@ -3528,7 +3532,14 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
     // 5. Update settlement to "in_transit" (funds in creator's Stripe balance, awaiting bank payout)
     const updatePayload = {
       status: "in_transit",
-      paid_at: new Date().toISOString(),
+      // paid_at is deliberately NOT set here. This transfer moves funds from the
+      // platform balance into the creator's Stripe balance; the creator's bank
+      // has not been credited yet. Stamping it now made every settlement report
+      // a "paid" time that was really the moment the transfer started, and the
+      // payout.paid webhook never corrected it — so the figure was wrong for the
+      // whole life of the record. It is set when Stripe confirms the bank payout.
+      // The transfer's own timestamp remains available from Stripe via
+      // stripe_transfer_id.
       bank_transfer_reference: `Stripe Transfer ${transfer.id}`,
       admin_notes: `Transferred $${creatorPayable} USD to creator's Stripe account (${stripeAccountId}) via transfer ${transfer.id}. 1% platform fee of $${settlement.platform_commission_amount} retained. Stripe will disburse to creator's bank on regular payout schedule.`,
     };

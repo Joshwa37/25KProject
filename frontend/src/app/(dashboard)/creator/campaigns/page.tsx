@@ -151,6 +151,7 @@ export default function CreatorCampaignsPage() {
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [showArchived, setShowArchived] = useState(false);
+  const [extendFieldError, setExtendFieldError] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -564,25 +565,61 @@ export default function CreatorCampaignsPage() {
   const openExtend = (c: Campaign) => {
     setExtendingCampaign(c);
     setExtendDays("30");
+    setExtendFieldError("");
     setShowExtend(true);
   };
 
   const handleExtend = async () => {
     if (!extendingCampaign || !user) return;
-    const days = parseInt(extendDays) || 0;
-    if (days < 1) return;
+
+    // The modal is not a <form>, so the input's min/max never applied and the
+    // old guard was a bare `if (days < 1) return` — entering 0, a blank or a
+    // decimal closed nothing, saved nothing and said nothing.
+    const extendError = validateFields(
+      { extendDays: [required("Number of days"), integerBetween("Number of days", 1, 365)] },
+      { extendDays }
+    ).extendDays;
+    if (extendError) {
+      setExtendFieldError(extendError);
+      return;
+    }
+    setExtendFieldError("");
+    const days = parseInt(extendDays, 10);
+
+    // Reopening a campaign that has already been settled would let it take new
+    // money against a payout that was calculated on the closed total. The
+    // settlement would no longer describe what the campaign actually raised.
+    const settlements = extendingCampaign.campaign_payouts || [];
+    if (extendingCampaign.status === "Closed" && settlements.length > 0) {
+      setExtendFieldError(
+        "This campaign has already been settled, so it cannot be reopened. Start a new campaign instead — reopening would leave the payout describing a total that no longer matches."
+      );
+      return;
+    }
+
     setExtendSaving(true);
     try {
-      // Compute new deadline: if campaign has existing deadline use that, else now()
+      // Extend from the existing deadline, or from now if it has already passed.
       const base = extendingCampaign.deadline
         ? new Date(extendingCampaign.deadline)
         : new Date();
-      // If deadline is in the past, extend from now
       const fromDate = base < new Date() ? new Date() : base;
       fromDate.setDate(fromDate.getDate() + days);
+
+      // days_left is the legacy fallback that getDaysLeft() reads when deadline
+      // is absent. Leaving it stale meant the two disagreed after every extend.
+      const daysFromNow = Math.max(
+        1,
+        Math.ceil((fromDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+      );
+
       const { error: err } = await supabase
         .from("campaigns")
-        .update({ deadline: fromDate.toISOString(), status: extendingCampaign.status === "Closed" ? "Funding Live" : extendingCampaign.status })
+        .update({
+          deadline: fromDate.toISOString(),
+          days_left: daysFromNow,
+          status: extendingCampaign.status === "Closed" ? "Funding Live" : extendingCampaign.status,
+        })
         .eq("id", extendingCampaign.id)
         .eq("creator_id", user.id);
       if (err) throw err;
@@ -590,9 +627,15 @@ export default function CreatorCampaignsPage() {
       setShowExtend(false);
       fetchCampaigns(user.id);
     } catch (err) {
-      setError("Failed to extend: " + errorMessage(err));
+      const raw = errorMessage(err);
+      setExtendFieldError(
+        raw.includes("ACTIVE_CAMPAIGN_LIMIT")
+          ? `Reopening this campaign would exceed the limit of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close another one first.`
+          : "Failed to extend: " + raw
+      );
+      setExtendSaving(false);
+      return;
     } finally {
-      setShowExtend(false);
       setExtendSaving(false);
     }
   };
@@ -1095,16 +1138,24 @@ export default function CreatorCampaignsPage() {
             </label>
             <input
               type="number" min="1" max="365" value={extendDays}
-              onChange={(e) => setExtendDays(e.target.value)}
-              className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all mb-4"
+              onChange={(e) => { setExtendDays(e.target.value); setExtendFieldError(""); }}
+              className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all" + invalidRing(extendFieldError)}
+              {...fieldStateProps("extendDays", extendFieldError)}
             />
+            <div className="mb-4">
+              <FieldError name="extendDays" message={extendFieldError} />
+            </div>
             <div className="flex gap-3">
               <button
                 onClick={handleExtend}
                 disabled={extendSaving}
                 className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
               >
-                {extendSaving ? "Saving..." : `Extend by ${extendDays} day${extendDays !== "1" ? "s" : ""}`}
+                {extendSaving
+                  ? "Saving…"
+                  : extendingCampaign.status === "Closed"
+                    ? `Reopen for ${extendDays} day${extendDays !== "1" ? "s" : ""}`
+                    : `Extend by ${extendDays} day${extendDays !== "1" ? "s" : ""}`}
               </button>
               <button
                 onClick={() => setShowExtend(false)}
