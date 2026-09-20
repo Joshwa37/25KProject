@@ -33,8 +33,10 @@ export const metadata: Metadata = {
   // The company's own mark, so the browser tab and any link preview carry the
   // brand rather than the framework default.
   icons: {
-    icon: "/arishu-logo.png",
-    apple: "/arishu-logo.png",
+    // The monogram, not the lockup: at favicon size the "ARISHU FILMS" wordmark
+    // is an unreadable smudge.
+    icon: "/arishu-mark.png",
+    apple: "/arishu-mark.png",
   },
   openGraph: {
     images: ["/arishu-logo-dark.png"],

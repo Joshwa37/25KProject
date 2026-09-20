@@ -43,8 +43,14 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
       </button>
       {/* Header */}
       <Link href="/" className="flex flex-col mb-8 px-4">
-        <div className="h-10 w-10 rounded bg-surface border border-primary/40 flex items-center justify-center mb-4">
-          <span className="material-symbols-outlined text-primary text-xl">movie</span>
+        {/* The AF monogram, not the full lockup: that carries an "ARISHU FILMS"
+            wordmark, and stacking it directly above the "Creator Studio" heading
+            would put two wordmarks on top of each other — illegible at this size
+            and visually noisy. arishu-mark.png is the monogram cropped out of
+            the logo for exactly these tight placements. */}
+        <div className="h-11 w-14 rounded bg-surface border border-primary/40 flex items-center justify-center mb-4 px-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/arishu-mark.png" alt="" aria-hidden="true" className="w-full h-auto object-contain" />
         </div>
         <h1 className="font-headline-sm text-headline-sm text-primary tracking-tight">Creator Studio</h1>
         <p className="font-label-caps text-label-caps text-on-surface-variant mt-1">Auteur Mode</p>
