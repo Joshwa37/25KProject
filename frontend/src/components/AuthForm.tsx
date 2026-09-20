@@ -350,7 +350,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         <div
           className="w-full h-full bg-cover bg-center opacity-60"
           style={{
-            backgroundImage: `url('https://lh3.googleusercontent.com/aida-public/AB6AXuD7CnjpeBomQmtfdoOHeWShSeiyVsOgX8_79T1DYWvn2aUiIcVFOzLiaZF-TwFw1lvHBQYjXf3zHeffFeRzt8QwyCqE6ZZ1ao0pKgwwvxDLbeRVyZQhmh5uJqf7e9OHxa0_3HXS277gLFO63KQ0mmhyS7rSnCrmKBlGAgge5NL-DrjvpntMH8foYI17N5WhEO5HY4nsfW1AC31WpUVthkPUKoYQmBObniebMdfEoqRD_8FDjM5MQKFgzeyaKP8gUF45gF3JXKGlxeV_')`,
+            // Local, owned asset — this was an AI-generated image served
+            // from a googleusercontent URL.
+            backgroundImage: "url('/hero-bg.png')",
           }}
         ></div>
         <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/80 to-background/95 backdrop-blur-[4px]"></div>

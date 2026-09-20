@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -77,6 +78,14 @@ export default function Navbar() {
       <div className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 w-full max-w-container-max mx-auto">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
+          {/* The company's own mark, replacing a text-only wordmark. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/arishu-logo.png"
+            alt=""
+            aria-hidden="true"
+            className="h-8 md:h-9 w-auto shrink-0"
+          />
           <span className="font-headline-sm text-lg md:text-xl font-black text-white tracking-wider uppercase group-hover:text-primary transition-colors">
             Arishu <span className="text-primary">Films</span>
           </span>
@@ -119,10 +128,10 @@ export default function Navbar() {
                 Sign Out
               </button>
               <Link href="/dashboard" className="ml-2">
-                <img
-                  alt="User Profile Avatar"
+                <Avatar
+                  name={userName}
+                  size="sm"
                   className="w-10 h-10 rounded-full border border-outline-variant object-cover cursor-pointer hover:border-primary transition-colors"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs9z_GQ51nXwa34oCbRqvwXAI08SpZGrdtvsHjDFFdZT8litisKiDr9IQKG-F23e2kDRFUGzqQyWbNdyUuX7mn1MAgwgH0l1erNX4lRbaDaIzJjjuOb4oVN_SGIyqxTWtYfFuSRWaTcZbCrNf8ksxtiV2AA34znxtB0r0PhqR1_7LWnlVKIKAla1GgOgzTnKl3PVPOu3S2T3waivmDJKU8cl_uMn82TjAidf7c4m-wPbIOw__C9E3w870nzzY-O2K0hx8N8aEacnkh"
                 />
               </Link>
             </div>

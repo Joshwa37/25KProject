@@ -30,6 +30,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  // The company's own mark, so the browser tab and any link preview carry the
+  // brand rather than the framework default.
+  icons: {
+    icon: "/arishu-logo.png",
+    apple: "/arishu-logo.png",
+  },
+  openGraph: {
+    images: ["/arishu-logo-dark.png"],
+  },
   title: "Arishu Creators Hub - Film Talent & Film Funding",
   description: "Showcase your skills, discover professionals, and raise funding for your next film project.",
 };

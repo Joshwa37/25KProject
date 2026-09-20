@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
@@ -148,7 +149,9 @@ export default function TalentDiscoveryPage() {
             rating: "5.0",
             location: actor.location || "Not specified",
             experience_years: actor.experience_years || 0,
-            image: actor.photo_url || "https://lh3.googleusercontent.com/aida-public/AB6AXuC__USS7pvnfb2_vLIO0CPypsJ7KCz3wMpz3X15OLVdU-nQDA6BBV_Dm3Qru_ts_9MIM9BWvjCGqvyIoVdOBHsNwujyyQmGUlxgiVq5H3Xof0osWatpkzOZ4XfCGxmiplIgOkghHJdyaEpw9MzMIXMHrwzDX4tGxKsPGwud76EUBZah8ULdciyMoTG_gtPxvURiI2YSm3Wtv5Ft1gZczNFQlFg_vHofi6Sqs4QemF3euEB-LlthSUG6ql9twpEmmVsPPY6CqRWa47rr",
+            // No stand-in face. Avatar renders initials when this is empty —
+            // one shared AI headshot made four different people look identical.
+            image: actor.photo_url || "",
             // height is stored as free text ("175", "175cm", "5'10\""). Pull the
             // first number out, and only trust it if it reads as centimetres —
             // otherwise the cm filters silently match nothing.
@@ -814,9 +817,15 @@ export default function TalentDiscoveryPage() {
                 className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
               >
 
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                  style={{ backgroundImage: `url('${talent.image}')` }}
+                {/* A background-image cannot fall back, so an empty photo_url
+                    produced a blank tile. Avatar renders the person's initials
+                    instead — previously every such profile shared one
+                    AI-generated headshot, so four people looked identical. */}
+                <Avatar
+                  src={talent.image}
+                  name={talent.name}
+                  size="lg"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
 

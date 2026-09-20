@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandedMedia from "@/components/BrandedMedia";
 import { useState } from "react";
 
 export default function FilmFestivalPage() {
@@ -111,10 +112,10 @@ export default function FilmFestivalPage() {
               <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/60 group shadow-2xl">
                 {/* Showcase Artwork Image */}
                 <div className="aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] w-full overflow-hidden relative">
-                  <img
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNHms0rNuqKFIkDbJqrSJYnCEqvAas52ZKhBQ4e5ADE2gyqaqvXC0ln-O8hD3kkpOv8tr2RPjvKEQQZ2dx4Z-2Q4QMBUs_HnqfsMn8grLvJUBY-_5VYZJF-yMoAKD5soGPUqyOVpK5q2H6UVsoWYcgK8L0p-rwHxbwwa-NB3Oe1aKAN7lq-dmq11Vzdgiiio0v8ixk4TEE8lx2TNQ3_DEbpV71T0tZvJQoivnTMbkzrsR0nAtK9khZvXXrHeVbDTvCVX8aVEFCrE"
-                    alt="The Short Spotlight Festival Poster"
-                    className="w-full h-full object-cover brightness-95 contrast-105 group-hover:scale-105 transition-transform duration-700"
+                  <BrandedMedia
+                    alt="The Short Spotlight Festival poster"
+                    label="The Short Spotlight"
+                    className="w-full h-full group-hover:scale-105 transition-transform duration-700"
                   />
                   {/* Controlled subtle gradient at base */}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12] via-transparent to-transparent opacity-90 pointer-events-none" />
@@ -154,10 +155,10 @@ export default function FilmFestivalPage() {
             {/* Edition 1: Second Edition */}
             <div className="glass-card rounded-2xl lg:rounded-[24px] overflow-hidden border border-white/10 hover:border-primary/40 flex flex-col transition-all duration-300">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-black">
-                <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNHms0rNuqKFIkDbJqrSJYnCEqvAas52ZKhBQ4e5ADE2gyqaqvXC0ln-O8hD3kkpOv8tr2RPjvKEQQZ2dx4Z-2Q4QMBUs_HnqfsMn8grLvJUBY-_5VYZJF-yMoAKD5soGPUqyOVpK5q2H6UVsoWYcgK8L0p-rwHxbwwa-NB3Oe1aKAN7lq-dmq11Vzdgiiio0v8ixk4TEE8lx2TNQ3_DEbpV71T0tZvJQoivnTMbkzrsR0nAtK9khZvXXrHeVbDTvCVX8aVEFCrE"
-                  alt="Second Edition Poster"
-                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                <BrandedMedia
+                  alt="Second Edition poster"
+                  label="Second Edition"
+                  className="w-full h-full hover:scale-105 transition-transform duration-500"
                 />
                 <span className="absolute top-4 left-4 bg-black/80 backdrop-blur-md text-amber-400 border border-amber-400/30 font-label-caps text-[11px] font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -196,10 +197,10 @@ export default function FilmFestivalPage() {
             {/* Edition 2: First Edition */}
             <div className="glass-card rounded-2xl lg:rounded-[24px] overflow-hidden border border-white/10 hover:border-primary/40 flex flex-col transition-all duration-300">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-black">
-                <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLS6uG5g4udfBrbGLvaX7IIiOzC3Iq8iprehi_ox3-Crt8tOxwUhXbJNs7HUnKffvi0oj0XZjJ5AiQNMGL-iwBtgL5Xtz2EJSVjTxsUmxPT_JHdj30bhC7l8oR3DOM8Uso2NAoIpNUc5JvEUpeTXy3-85520zfFhIgSYMgPqJrz6bmf8K0UTMlXBGgV7c-KLK5gtwuB1eIEWCxFPBReuyvFpImNs7QoO54w6cRuhEB0ITUJ9JbMCRkX3KlLNXS_Y1Lu8fe-S3g0bg"
-                  alt="Inaugural Edition Poster"
-                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                <BrandedMedia
+                  alt="Inaugural Edition poster"
+                  label="Inaugural Edition"
+                  className="w-full h-full hover:scale-105 transition-transform duration-500"
                 />
                 <span className="absolute top-4 left-4 bg-white/10 backdrop-blur-md text-white/80 border border-white/20 font-label-caps text-[11px] font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-white/60" />

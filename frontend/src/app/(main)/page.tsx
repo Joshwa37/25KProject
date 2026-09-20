@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandedMedia from "@/components/BrandedMedia";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -211,8 +212,10 @@ export default function HomePage() {
           <div
             className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.4]"
             style={{
-              backgroundImage:
-                "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDsFlPiotni8UbOi4L_4kK250zakg-hw0-qbATsf7BwoqpNoRNa5Csp3pQ5l5JS3e5uMtBptn8x81vrEEEno4OqSo8x6CSfQmkkFZs0Yw3a8XLhje4R1GHtn1BEQ9ImD11H8kfuZenZGALDJA2ekvNcKR5TFayY9c9zAyXU60kjxZDBAe2DB7806X7Bt_BTEbiw446p9NAu_sYY9m5ujfiSYj368vSKBpxXsLRaTX6bC4OAoUXzYQm-19khyefFBKEMlzP7yUStASI')",
+              // Local, owned asset. This was an AI-generated image on a
+              // googleusercontent URL — synthetic, and hosted somewhere the
+              // company does not control.
+              backgroundImage: "url('/hero-bg.png')",
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
@@ -383,10 +386,10 @@ export default function HomePage() {
       <section className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
         <div className="lg:col-span-5">
           <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-[20px] overflow-hidden border border-white/10 relative shadow-2xl group">
-            <img
-              className="w-full h-full object-cover grayscale brightness-75 group-hover:grayscale-0 group-hover:brightness-100 transition-all duration-700 ease-out"
+            <BrandedMedia
               src="https://i.postimg.cc/6p6ybdBz/image.png"
               alt="Vintage 35mm film reel"
+              className="w-full h-full object-cover grayscale brightness-75 group-hover:grayscale-0 group-hover:brightness-100 transition-all duration-700 ease-out"
             />
             <div className="absolute inset-0 border-[12px] md:border-[16px] border-black/30 pointer-events-none" />
           </div>
@@ -654,11 +657,10 @@ export default function HomePage() {
           {/* Event Card 1 */}
           <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
             <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
-              <img
-                className="w-full h-full object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNHms0rNuqKFIkDbJqrSJYnCEqvAas52ZKhBQ4e5ADE2gyqaqvXC0ln-O8hD3kkpOv8tr2RPjvKEQQZ2dx4Z-2Q4QMBUs_HnqfsMn8grLvJUBY-_5VYZJF-yMoAKD5soGPUqyOVpK5q2H6UVsoWYcgK8L0p-rwHxbwwa-NB3Oe1aKAN7lq-dmq11Vzdgiiio0v8ixk4TEE8lx2TNQ3_DEbpV71T0tZvJQoivnTMbkzrsR0nAtK9khZvXXrHeVbDTvCVX8aVEFCrE"
+              <BrandedMedia
+                className="w-full h-full"
                 alt="Short Spotlight Second Edition"
-                loading="lazy"
+                label="Short Spotlight — Second Edition"
               />
               <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
                 Submissions Closed
@@ -697,11 +699,10 @@ export default function HomePage() {
           {/* Event Card 2 */}
           <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
             <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
-              <img
-                className="w-full h-full object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLS6uG5g4udfBrbGLvaX7IIiOzC3Iq8iprehi_ox3-Crt8tOxwUhXbJNs7HUnKffvi0oj0XZjJ5AiQNMGL-iwBtgL5Xtz2EJSVjTxsUmxPT_JHdj30bhC7l8oR3DOM8Uso2NAoIpNUc5JvEUpeTXy3-85520zfFhIgSYMgPqJrz6bmf8K0UTMlXBGgV7c-KLK5gtwuB1eIEWCxFPBReuyvFpImNs7QoO54w6cRuhEB0ITUJ9JbMCRkX3KlLNXS_Y1Lu8fe-S3g0bg"
+              <BrandedMedia
+                className="w-full h-full"
                 alt="Short Spotlights Film Festival"
-                loading="lazy"
+                label="Short Spotlights Film Festival"
               />
               <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
                 Inaugural Edition
@@ -755,10 +756,10 @@ export default function HomePage() {
             {/* Main Featured Stills */}
             <div className="md:col-span-8 gallery-item">
               <div className="h-[350px] sm:h-[450px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
-                <img
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                <BrandedMedia
                   src="https://i.postimg.cc/G3Nf6b33/image.png"
                   alt="Behind the scenes"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute bottom-6 left-6 z-10">
                   <span className="text-gold-accent font-label-caps tracking-widest mb-1 block text-xs font-bold">
@@ -775,10 +776,10 @@ export default function HomePage() {
             {/* Secondary Still 1 */}
             <div className="md:col-span-4 gallery-item">
               <div className="h-[280px] sm:h-[350px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
-                <img
-                  className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                <BrandedMedia
                   src="https://i.postimg.cc/Bvn94NrS/FD11AC44-6712-4EC3-BB23-1710445E1C05.png"
                   alt="Prism refraction"
+                  className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
                 />
                 <div className="absolute top-6 left-6 bg-black/60 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
                   <span className="text-white/80 font-label-caps text-[10px] font-bold">#MACRO_042</span>
@@ -809,10 +810,9 @@ export default function HomePage() {
             {/* Secondary Still 2 */}
             <div className="md:col-span-6 gallery-item">
               <div className="h-[320px] sm:h-[380px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
-                <img
-                  alt="Lighting Setup"
-                  className="w-full h-full object-cover brightness-50 group-hover:brightness-75 transition-all duration-700"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_YukGkFH9kPr050MVGb30JLHcnf4sumeKLdmxyQtIpHQbTgJHt47HN3qsOmA9NbRcHGsJOzSYhBUov1qy04RI26guh31n6397D59YhzMrRLXMn_u_2UVoS_rWZjYui2oM4Da-oOGsHHJl7LMEpbTD-iBCrc5bnJcsOpGZHO81e0usZSxAHWMrvNRXSExelmdUSHXF1msNnip7hWpuf3MrXzHT1dmSo1_PdQVQ46QGKc0kvEBgqTvmrxOl6TCXZwFQlsf6HBpm4_4"
+                <BrandedMedia
+                  alt="Lighting setup"
+                  className="w-full h-full brightness-75 group-hover:brightness-100 transition-all duration-700"
                 />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-white/20 flex items-center justify-center backdrop-blur-xl group-hover:border-gold-accent group-hover:scale-110 transition-all">

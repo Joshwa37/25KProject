@@ -123,14 +123,10 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Brand Column */}
           <div className="col-span-12 md:col-span-4 flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" className="w-6 h-6 text-primary flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="6" width="20" height="14" rx="2" />
-                <path d="M2 10h20" />
-                <path d="m6 6 4 4" />
-                <path d="m12 6 4 4" />
-                <path d="m18 6 4 4" />
-              </svg>
+            <Link href="/" className="flex items-center gap-2.5">
+              {/* The company's own mark, replacing a generic film-strip glyph. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/arishu-logo.png" alt="" aria-hidden="true" className="h-9 w-auto flex-shrink-0" />
               <span className="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">
                 {SITE.name}
               </span>
