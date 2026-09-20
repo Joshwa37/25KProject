@@ -1171,10 +1171,15 @@ app.get("/api/health", async (req, res) => {
     };
   };
 
-  // Prove the service role can actually WRITE, not just read. The health check
-  // only ever did a SELECT, which a key without write access passes happily.
-  let writeCheck = { ok: false, error: null };
-  try {
+  // Prove the service role can actually WRITE, not just read — the check used to
+  // be a SELECT only, which a key lacking write access passes happily.
+  //
+  // Opt-in via ?write=1. Monitors poll this endpoint, and inserting a row on
+  // every call would churn the audit table for no benefit.
+  let writeCheck = { skipped: true };
+  if (req.query.write === "1") {
+   writeCheck = { ok: false, error: null };
+   try {
     const probeId = `health_probe_${Date.now()}`;
     const { data, error } = await supabaseAdmin
       .from("payment_webhooks")
@@ -1187,8 +1192,9 @@ app.get("/api/health", async (req, res) => {
       writeCheck = { ok: true, error: null };
       await supabaseAdmin.from("payment_webhooks").delete().eq("id", data.id);
     }
-  } catch (err) {
-    writeCheck = { ok: false, error: String(err.message).slice(0, 120) };
+   } catch (err) {
+     writeCheck = { ok: false, error: String(err.message).slice(0, 120) };
+   }
   }
 
   return res.status(200).json({
