@@ -2412,59 +2412,10 @@ async function handleChargeRefunded(charge) {
 /**
  * Synchronize connected Stripe account lifecycle changes to public.profiles.
  */
-async function handleConnectAccountUpdated(account) {
-  if (!account || !account.id) return;
-
-  const detailsSubmitted = Boolean(account.details_submitted);
-  const chargesEnabled = Boolean(account.charges_enabled);
-  const payoutsEnabled = Boolean(account.payouts_enabled);
-  const requirementsDue = account.requirements?.currently_due || [];
-
-  let onboardingStatus = "pending";
-  if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
-    onboardingStatus = "connected";
-  } else if (requirementsDue.length > 0 || (account.requirements?.eventually_due && account.requirements.eventually_due.length > 0)) {
-    onboardingStatus = "action_required";
-  } else if (account.requirements?.disabled_reason) {
-    onboardingStatus = "restricted";
-  }
-
-  const { error } = await supabaseAdmin
-    .from("profiles")
-    .update({
-      stripe_onboarding_status: onboardingStatus,
-      stripe_charges_enabled: chargesEnabled,
-      stripe_payouts_enabled: payoutsEnabled,
-      stripe_details_submitted: detailsSubmitted,
-      stripe_requirements_due: requirementsDue,
-      stripe_account_updated_at: new Date().toISOString(),
-    })
-    .eq("stripe_account_id", account.id);
-
-  if (error && !isMissingColumnError(error)) {
-    console.warn(`[Stripe Connect Webhook] Could not update profile for ${account.id}:`, error.message);
-  } else {
-    console.log(`[Stripe Connect Webhook] Account ${account.id} synced: status=${onboardingStatus}, payoutsEnabled=${payoutsEnabled}, detailsSubmitted=${detailsSubmitted}`);
-  }
-
-  // Trigger automated disbursements for any closed campaigns pending creator onboarding
-  if (payoutsEnabled) {
-    try {
-      const { data: prof } = await supabaseAdmin
-        .from("profiles")
-        .select("id")
-        .eq("stripe_account_id", account.id)
-        .maybeSingle();
-
-      if (prof?.id) {
-        await processPendingSettlementsForCreator(prof.id);
-      }
-    } catch (autoErr) {
-      console.error(`[Stripe Connect Webhook] Error triggering pending settlements for ${account.id}:`, autoErr.message);
-    }
-  }
-}
-
+// handleConnectAccountUpdated lives further down this file, next to the other
+// Connect helpers. A second, near-identical copy used to sit here — and because
+// a later function declaration silently replaces an earlier one, this copy never
+// ran. Anyone reading it would have been reasoning about dead code.
 
 // ── Endpoint 3: Verify Stripe Session (browser return flow) ───────────────────
 //
