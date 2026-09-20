@@ -1155,11 +1155,49 @@ app.get("/api/health", async (req, res) => {
     dbCheck = { ok: false, error: "query failed" };
   }
 
+  // Fingerprint, never the value. A truncated SHA-256 is one-way, so this is
+  // safe to expose, and it is the only way to tell from outside whether the key
+  // deployed here is the same one that works locally — a mismatch is invisible
+  // otherwise, because a wrong key still reads fine and only fails on write.
+  const fingerprint = (value) => {
+    if (!value) return null;
+    return {
+      kind: value.startsWith("sb_secret") ? "sb_secret"
+          : value.startsWith("sb_publishable") ? "sb_publishable  *** PUBLISHABLE KEY - CANNOT WRITE ***"
+          : value.startsWith("eyJ") ? "legacy_jwt"
+          : "unknown",
+      length: value.length,
+      sha256_12: crypto.createHash("sha256").update(value).digest("hex").slice(0, 12),
+    };
+  };
+
+  // Prove the service role can actually WRITE, not just read. The health check
+  // only ever did a SELECT, which a key without write access passes happily.
+  let writeCheck = { ok: false, error: null };
+  try {
+    const probeId = `health_probe_${Date.now()}`;
+    const { data, error } = await supabaseAdmin
+      .from("payment_webhooks")
+      .insert({ gateway: "healthcheck", event_type: "health.probe", payload: {}, processed: true, event_id: probeId })
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      writeCheck = { ok: false, error: error.message.slice(0, 120) };
+    } else {
+      writeCheck = { ok: true, error: null };
+      await supabaseAdmin.from("payment_webhooks").delete().eq("id", data.id);
+    }
+  } catch (err) {
+    writeCheck = { ok: false, error: String(err.message).slice(0, 120) };
+  }
+
   return res.status(200).json({
     status: "backend running",
     stripe_initialized: !!stripe,
     env: envCheck,
     database: dbCheck,
+    database_write: writeCheck,
+    service_role_key: fingerprint(process.env.SUPABASE_SERVICE_ROLE_KEY),
   });
 });
 
