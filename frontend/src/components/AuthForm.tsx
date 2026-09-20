@@ -10,12 +10,15 @@ import CountryCodeSelect from "@/components/CountryCodeSelect";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import {
   validateFields,
+  validateOne,
   summariseErrors,
+  sanitisers,
   required,
   email as emailRule,
   phone as phoneRule,
   maxLength,
   type FieldErrors,
+  type Validator,
 } from "@/lib/validation";
 
 type TabId = "signin" | "register";
@@ -58,6 +61,53 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  // A field stays quiet until it has been left once, then reports live. See the
+  // note in lib/validation.ts — correcting someone mid-word is worse than
+  // waiting, but staying silent until submit is worse still.
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const LIVE_RULES: Record<string, Validator[]> = {
+    phone: [required("Phone number"), phoneRule()],
+    fullName: [required("Full name"), maxLength("Full name", 120)],
+    registerEmail: [required("Email address"), emailRule("Email address")],
+  };
+
+  /** Re-check one field, but only once the reader has finished with it once. */
+  const revalidate = (field: string, value: string, force = false) => {
+    if (!force && !touched[field]) return;
+    const message = validateOne(LIVE_RULES[field] ?? [], value);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[field] = message;
+      else delete next[field];
+      return next;
+    });
+  };
+
+  const handleBlur = (field: string, value: string) => {
+    setTouched((t) => ({ ...t, [field]: true }));
+    revalidate(field, value, true);
+  };
+
+  /**
+   * Phone input. A tel field happily accepts letters, which is how a number of
+   * "uhihiohoih" reached the submit button with nothing said. Non-digits are
+   * dropped as they are typed, and if the reader actually pressed a letter they
+   * are told why nothing appeared rather than being left guessing.
+   */
+  const handlePhoneChange = (raw: string) => {
+    const digits = sanitisers.digits(raw);
+    setPhone(digits);
+    if (raw !== digits && /[A-Za-z]/.test(raw)) {
+      setTouched((t) => ({ ...t, phone: true }));
+      setFieldErrors((prev) => ({
+        ...prev,
+        phone: "A phone number can only contain digits.",
+      }));
+      return;
+    }
+    revalidate("phone", digits);
+  };
 
   useEffect(() => {
     // If already authenticated, redirect immediately rather than prompting for credentials
@@ -380,7 +430,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                 </p>
               </div>
 
-              <form className="space-y-5" onSubmit={handleVerifyOtp} onInput={() => setFieldErrors({})}>
+              <form className="space-y-5" onSubmit={handleVerifyOtp}>
                 <div className="space-y-1.5">
                   <FieldLabel htmlFor="otpCode" className="font-label-caps text-label-caps text-on-surface-variant block" required>Verification Code</FieldLabel>
                   <div className="relative">
@@ -392,7 +442,17 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        setOtpCode(digits);
+                        // Clear its own message as soon as the code looks complete.
+                        setFieldErrors((prev) => {
+                          if (!prev.otpCode) return prev;
+                          const next = { ...prev };
+                          if (digits.length === 6) delete next.otpCode;
+                          return next;
+                        });
+                      }}
                       className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-center font-bold tracking-widest text-lg text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.otpCode)}
                       {...fieldStateProps("otpCode", fieldErrors.otpCode)}
                       placeholder="••••••"
@@ -424,7 +484,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     <p className="font-body-md text-body-md text-on-surface-variant mb-4">Access your auteur workspace.</p>
                   </div>
 
-                  <form className="space-y-5" onSubmit={handleSignIn} onInput={() => setFieldErrors({})}>
+                  <form className="space-y-5" onSubmit={handleSignIn}>
                     <div className="space-y-1.5">
                       <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
                       <div className="flex gap-2">
@@ -438,7 +498,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           </span>
                           <input
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
+                            onChange={(e) => handlePhoneChange(e.target.value)}
+                            onBlur={(e) => handleBlur("phone", e.target.value)}
                             inputMode="tel"
                             className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
                             {...fieldStateProps("phone", fieldErrors.phone)}
@@ -475,7 +536,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       Create your account to get started.
                     </p>
                   </div>
-                  <form className="space-y-6" onSubmit={handleRegisterSubmit} onInput={() => setFieldErrors({})}>
+                  <form className="space-y-6" onSubmit={handleRegisterSubmit}>
                     {/* No role picker here by design — the craft is chosen on the
                         /creator onboarding page immediately after sign-up. */}
 
@@ -485,7 +546,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                         <input
                           id="reg-name"
                           value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
+                          onChange={(e) => { setFullName(e.target.value); revalidate("fullName", e.target.value); }}
+                          onBlur={(e) => handleBlur("fullName", e.target.value)}
                           className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
                           placeholder="Stanley Kubrick"
                           type="text"
@@ -500,7 +562,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                         <input
                           id="reg-email"
                           value={registerEmail}
-                          onChange={(e) => setRegisterEmail(e.target.value)}
+                          onChange={(e) => { setRegisterEmail(e.target.value); revalidate("registerEmail", e.target.value); }}
+                          onBlur={(e) => handleBlur("registerEmail", e.target.value)}
                           className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.registerEmail)}
                           placeholder="stanley@auteur.film"
                           type="email"
@@ -523,7 +586,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                             </span>
                             <input
                               value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
+                              onChange={(e) => handlePhoneChange(e.target.value)}
+                            onBlur={(e) => handleBlur("phone", e.target.value)}
                               inputMode="tel"
                               className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
                               {...fieldStateProps("phone", fieldErrors.phone)}

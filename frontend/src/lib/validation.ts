@@ -215,3 +215,37 @@ export function summariseErrors(errors: FieldErrors): string {
     ? Object.values(errors)[0]
     : `Please correct the ${n} highlighted fields below.`;
 }
+
+// ─── Live validation ─────────────────────────────────────────────────────────
+//
+// Validating only on submit means someone can type a whole phone number made of
+// letters and hear nothing about it until they press the button. Validating on
+// every keystroke from the first character is the opposite problem: "Email
+// address is required" the instant they focus an empty box, and "Enter a valid
+// email" while they are still halfway through typing one.
+//
+// The convention that works, and what this supports: stay quiet until the field
+// has been left once (blurred), then keep it live. After that first blur the
+// reader is corrected as they type and sees the message disappear the moment it
+// is right, which is the reassuring half of the behaviour.
+
+/** Run one field's rules. Returns the first failure, or null. */
+export function validateOne(validators: Validator[], value: unknown): string | null {
+  for (const validate of validators) {
+    const message = validate(value);
+    if (message) return message;
+  }
+  return null;
+}
+
+/**
+ * Keep only the characters a field can legitimately contain.
+ *
+ * Used where the format is strict enough that a wrong character is never
+ * meaningful — a phone number cannot contain letters, so silently refusing them
+ * is kinder than accepting the input and rejecting it later. `digits` also
+ * strips the spaces, dashes and brackets people paste from a contacts app.
+ */
+export const sanitisers = {
+  digits: (raw: string) => raw.replace(/\D/g, ""),
+} as const;
