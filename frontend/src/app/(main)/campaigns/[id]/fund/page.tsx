@@ -76,17 +76,17 @@ export default function CampaignFundPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Country/State dropdown UI state
-  const [countrySearch, setCountrySearch] = useState("");
+  const [countrySearch, setCountrySearch] = useState<string | null>(null);
   const [showCountryDrop, setShowCountryDrop] = useState(false);
-  const [stateSearch, setStateSearch] = useState("");
+  const [stateSearch, setStateSearch] = useState<string | null>(null);
   const [showStateDrop, setShowStateDrop] = useState(false);
 
   const filteredCountries = ALL_COUNTRIES.filter((c) =>
-    c.toLowerCase().includes(countrySearch.toLowerCase())
+    c.toLowerCase().includes((countrySearch ?? "").toLowerCase())
   );
   const availableStates = getStatesForCountry(donorCountry === "Others" ? "" : donorCountry);
   const filteredStates = availableStates.filter((s) =>
-    s.toLowerCase().includes(stateSearch.toLowerCase())
+    s.toLowerCase().includes((stateSearch ?? "").toLowerCase())
   );
 
   // Step 3 — Stripe
@@ -564,7 +564,7 @@ export default function CampaignFundPage() {
                   <input
                     id="donorCountry"
                     type="text"
-                    value={countrySearch !== "" ? countrySearch : donorCountry}
+                    value={countrySearch ?? donorCountry}
                     onChange={(e) => { setCountrySearch(e.target.value); setShowCountryDrop(true); }}
                     onFocus={() => { setCountrySearch(donorCountry); setShowCountryDrop(true); }}
                     onBlur={(e) => {
@@ -588,7 +588,7 @@ export default function CampaignFundPage() {
                           );
                           if (match) setDonorCountry(match);
                         }
-                        setCountrySearch("");
+                        setCountrySearch(null);
                       }, 150);
                     }}
                     placeholder="Search country..."
@@ -603,7 +603,7 @@ export default function CampaignFundPage() {
                             e.preventDefault();
                             setDonorCountry(c);
                             setDonorState("");
-                            setCountrySearch("");
+                            setCountrySearch(null);
                             setShowCountryDrop(false);
                           }}
                           className={`w-full text-left px-3 py-2 text-xs transition-colors ${
@@ -627,7 +627,7 @@ export default function CampaignFundPage() {
                   <div className="relative">
                     <input
                       type="text"
-                      value={stateSearch !== "" ? stateSearch : donorState}
+                      value={stateSearch ?? donorState}
                       onChange={(e) => { setStateSearch(e.target.value); setShowStateDrop(true); }}
                       onFocus={() => { setStateSearch(donorState); setShowStateDrop(true); }}
                       onBlur={() => setTimeout(() => setShowStateDrop(false), 150)}
@@ -641,7 +641,7 @@ export default function CampaignFundPage() {
                             onMouseDown={(e) => {
                               e.preventDefault();
                               setDonorState(s);
-                              setStateSearch("");
+                              setStateSearch(null);
                               setShowStateDrop(false);
                             }}
                             className={`w-full text-left px-3 py-2 text-xs transition-colors ${

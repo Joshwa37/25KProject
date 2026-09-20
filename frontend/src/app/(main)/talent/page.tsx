@@ -104,16 +104,16 @@ export default function TalentDiscoveryPage() {
   const [selectedFilterState, setSelectedFilterState] = useState("");
   const [customFilterCountry, setCustomFilterCountry] = useState("");
   const [customFilterState, setCustomFilterState] = useState("");
-  const [filterCountrySearch, setFilterCountrySearch] = useState("");
+  const [filterCountrySearch, setFilterCountrySearch] = useState<string | null>(null);
   const [showFilterCountryDropdown, setShowFilterCountryDropdown] = useState(false);
-  const [filterStateSearch, setFilterStateSearch] = useState("");
+  const [filterStateSearch, setFilterStateSearch] = useState<string | null>(null);
   const [showFilterStateDropdown, setShowFilterStateDropdown] = useState(false);
   const filterCountryOptions = ALL_COUNTRIES.filter(
-    (c) => c.toLowerCase().includes(filterCountrySearch.toLowerCase())
+    (c) => c.toLowerCase().includes((filterCountrySearch ?? "").toLowerCase())
   );
   const filterStateOptions = getStatesForCountry(
     selectedFilterCountry === "Others" ? "" : selectedFilterCountry
-  ).filter((s) => s.toLowerCase().includes(filterStateSearch.toLowerCase()));
+  ).filter((s) => s.toLowerCase().includes((filterStateSearch ?? "").toLowerCase()));
   const effectiveFilterCountry = selectedFilterCountry === "Others" ? customFilterCountry : selectedFilterCountry;
   const effectiveFilterState = selectedFilterState === "Others" ? customFilterState : selectedFilterState;
 
@@ -293,8 +293,8 @@ export default function TalentDiscoveryPage() {
     setSelectedFilterState("");
     setCustomFilterCountry("");
     setCustomFilterState("");
-    setFilterCountrySearch("");
-    setFilterStateSearch("");
+    setFilterCountrySearch(null);
+    setFilterStateSearch(null);
   };
 
   const activeFilterCount = [
@@ -674,7 +674,7 @@ export default function TalentDiscoveryPage() {
                 <div className="relative">
                   <input
                     type="text"
-                    value={filterCountrySearch !== "" ? filterCountrySearch : selectedFilterCountry}
+                    value={filterCountrySearch ?? selectedFilterCountry}
                     onChange={(e) => { setFilterCountrySearch(e.target.value); setShowFilterCountryDropdown(true); }}
                     onFocus={() => { setFilterCountrySearch(selectedFilterCountry); setShowFilterCountryDropdown(true); }}
                     onBlur={() => setTimeout(() => setShowFilterCountryDropdown(false), 150)}
@@ -686,13 +686,13 @@ export default function TalentDiscoveryPage() {
                       {/* Clear option */}
                       {selectedFilterCountry && (
                         <button type="button"
-                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(""); setSelectedFilterState(""); setFilterCountrySearch(""); setShowFilterCountryDropdown(false); }}
+                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(""); setSelectedFilterState(""); setFilterCountrySearch(null); setShowFilterCountryDropdown(false); }}
                           className="w-full text-left px-3 py-2 text-xs text-error/70 hover:bg-error/10 transition-colors border-b border-white/5"
                         >✕ Clear filter</button>
                       )}
                       {filterCountryOptions.slice(0, 80).map((c) => (
                         <button key={c} type="button"
-                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(c); setSelectedFilterState(""); setCustomFilterCountry(""); setCustomFilterState(""); setFilterCountrySearch(""); setShowFilterCountryDropdown(false); }}
+                          onMouseDown={(e) => { e.preventDefault(); setSelectedFilterCountry(c); setSelectedFilterState(""); setCustomFilterCountry(""); setCustomFilterState(""); setFilterCountrySearch(null); setShowFilterCountryDropdown(false); }}
                           className={`w-full text-left px-3 py-2 text-xs transition-colors ${
                             c === "Others" ? "text-primary font-bold border-t border-white/10" :
                             selectedFilterCountry === c ? "bg-primary/10 text-primary" :
@@ -721,7 +721,7 @@ export default function TalentDiscoveryPage() {
                   <div className="relative">
                     <input
                       type="text"
-                      value={filterStateSearch !== "" ? filterStateSearch : selectedFilterState}
+                      value={filterStateSearch ?? selectedFilterState}
                       onChange={(e) => { setFilterStateSearch(e.target.value); setShowFilterStateDropdown(true); }}
                       onFocus={() => { setFilterStateSearch(selectedFilterState); setShowFilterStateDropdown(true); }}
                       onBlur={() => setTimeout(() => setShowFilterStateDropdown(false), 150)}
@@ -732,13 +732,13 @@ export default function TalentDiscoveryPage() {
                       <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-surface-container border border-white/10 rounded-lg shadow-2xl max-h-44 overflow-y-auto">
                         {selectedFilterState && (
                           <button type="button"
-                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(""); setFilterStateSearch(""); setShowFilterStateDropdown(false); }}
+                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(""); setFilterStateSearch(null); setShowFilterStateDropdown(false); }}
                             className="w-full text-left px-3 py-2 text-xs text-error/70 hover:bg-error/10 transition-colors border-b border-white/5"
                           >✕ Clear state</button>
                         )}
                         {filterStateOptions.map((s) => (
                           <button key={s} type="button"
-                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(s); setCustomFilterState(""); setFilterStateSearch(""); setShowFilterStateDropdown(false); }}
+                            onMouseDown={(e) => { e.preventDefault(); setSelectedFilterState(s); setCustomFilterState(""); setFilterStateSearch(null); setShowFilterStateDropdown(false); }}
                             className={`w-full text-left px-3 py-2 text-xs transition-colors ${
                               s === "Others" ? "text-primary font-bold border-t border-white/10" :
                               selectedFilterState === s ? "bg-primary/10 text-primary" :

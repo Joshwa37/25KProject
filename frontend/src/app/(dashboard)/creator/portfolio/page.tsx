@@ -108,19 +108,19 @@ export default function PortfolioPage() {
   const skillPresets = ["Method Acting", "Classical", "Improvisation", "Mime", "Physical Theatre", "Screen Acting", "Stunt Driving", "Dialect Mastery"];
   const [langSearch, setLangSearch] = useState("");
   const [showLangDropdown, setShowLangDropdown] = useState(false);
-  const [countrySearch, setCountrySearch] = useState("");
+  const [countrySearch, setCountrySearch] = useState<string | null>(null);
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
-  const [stateSearch, setStateSearch] = useState("");
+  const [stateSearch, setStateSearch] = useState<string | null>(null);
   const [showStateDropdown, setShowStateDropdown] = useState(false);
   const filteredLangOptions = ALL_LANGUAGES.filter(
     (l) => l.toLowerCase().includes(langSearch.toLowerCase()) && !selectedLanguages.includes(l)
   );
   const filteredCountryOptions = ALL_COUNTRIES.filter(
-    (c) => c.toLowerCase().includes(countrySearch.toLowerCase())
+    (c) => c.toLowerCase().includes((countrySearch ?? "").toLowerCase())
   );
   const availableStates = getStatesForCountry(selectedCountry === "Others" ? "" : selectedCountry);
   const filteredStateOptions = availableStates.filter(
-    (s) => s.toLowerCase().includes(stateSearch.toLowerCase())
+    (s) => s.toLowerCase().includes((stateSearch ?? "").toLowerCase())
   );
   // Sync actorLocation whenever country or state changes
   const buildLocation = (country: string, state: string, cCustom: string, sCustom: string) => {
@@ -1346,7 +1346,7 @@ export default function PortfolioPage() {
                         <div className="relative">
                           <input
                             type="text"
-                            value={countrySearch !== "" ? countrySearch : selectedCountry}
+                            value={countrySearch ?? selectedCountry}
                             onChange={(e) => { setCountrySearch(e.target.value); setShowCountryDropdown(true); }}
                             onFocus={() => { setCountrySearch(selectedCountry); setShowCountryDropdown(true); }}
                             onBlur={() => setTimeout(() => setShowCountryDropdown(false), 150)}
@@ -1364,7 +1364,7 @@ export default function PortfolioPage() {
                                     setSelectedState("");
                                     setCustomCountry("");
                                     setCustomState("");
-                                    setCountrySearch("");
+                                    setCountrySearch(null);
                                     setShowCountryDropdown(false);
                                     setActorLocation(buildLocation(country, "", "", ""));
                                   }}
@@ -1397,7 +1397,7 @@ export default function PortfolioPage() {
                           <div className="relative">
                             <input
                               type="text"
-                              value={stateSearch !== "" ? stateSearch : selectedState}
+                              value={stateSearch ?? selectedState}
                               onChange={(e) => { setStateSearch(e.target.value); setShowStateDropdown(true); }}
                               onFocus={() => { setStateSearch(selectedState); setShowStateDropdown(true); }}
                               onBlur={() => setTimeout(() => setShowStateDropdown(false), 150)}
@@ -1412,7 +1412,7 @@ export default function PortfolioPage() {
                                       e.preventDefault();
                                       setSelectedState(state);
                                       setCustomState("");
-                                      setStateSearch("");
+                                      setStateSearch(null);
                                       setShowStateDropdown(false);
                                       setActorLocation(buildLocation(selectedCountry, state, customCountry, ""));
                                     }}
