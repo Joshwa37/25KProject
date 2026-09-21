@@ -40,6 +40,11 @@ export default function CreatorDashboardPage() {
   const [stripeChargesEnabled, setStripeChargesEnabled] = useState(false);
   const [stripePayoutsEnabled, setStripePayoutsEnabled] = useState(false);
   const [stripeConnecting, setStripeConnecting] = useState(false);
+  // Whether this member runs campaigns at all. Someone who only wants a talent
+  // profile never takes money, so asking them to complete Stripe identity
+  // verification is a barrier for nothing — the client's words: "no need to set
+  // up a Stripe account just [for] that talent profile".
+  const [hasCampaigns, setHasCampaigns] = useState(false);
   const [stripeError, setStripeError] = useState("");
 
 
@@ -143,6 +148,11 @@ export default function CreatorDashboardPage() {
       setUser(session.user);
       fetchProfile(session.user.id);
       fetchStripeStatus();
+      supabase
+        .from("campaigns")
+        .select("id", { head: true, count: "exact" })
+        .eq("creator_id", session.user.id)
+        .then(({ count }) => setHasCampaigns((count ?? 0) > 0));
 
       // Check return from Stripe onboarding
       if (typeof window !== "undefined") {
@@ -452,7 +462,10 @@ export default function CreatorDashboardPage() {
             </Link>
           </header>
 
-          {/* Stripe Connect Card */}
+          {/* Payouts only concern campaign creators. A talent-profile member sees
+              nothing about Stripe unless they already run a campaign, have begun
+              verification, or Stripe is waiting on them. */}
+          {(hasCampaigns || stripeStatus !== "not_connected") && (
           <div className="bg-[#1C1F26]/60 backdrop-blur-[20px] border border-white/10 rounded-xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-xl">
@@ -540,6 +553,7 @@ export default function CreatorDashboardPage() {
               </div>
             </div>
           </div>
+          )}
 
           {/* Minimalist Dashboard Placeholder */}
           <div className="max-w-2xl bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 shadow-2xl">

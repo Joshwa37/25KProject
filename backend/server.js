@@ -3625,6 +3625,39 @@ app.post("/api/creator/campaigns/:id/publish", async (req, res) => {
       return res.status(400).json({ error: "A valid goal amount is required before publishing." });
     }
 
+    // Identity verification, checked here because this is the moment a campaign
+    // becomes able to take money. The browser blocks campaign creation on the
+    // same requirement, but campaigns are written client-side through PostgREST,
+    // so that check is a courtesy — this one is the rule.
+    //
+    // Deliberately read from Stripe rather than profiles.stripe_payouts_enabled:
+    // that column is a cache, and it has been observed out of step with Stripe
+    // by several days. Blocking a verified creator because of a stale flag would
+    // be a worse failure than the one this guard prevents.
+    if (stripe) {
+      const stripeAccountId = await getCreatorStripeAccountId(user.id);
+      let payoutsEnabled = false;
+      if (stripeAccountId) {
+        try {
+          const account = await stripe.accounts.retrieve(stripeAccountId);
+          payoutsEnabled = Boolean(account.payouts_enabled && account.charges_enabled);
+        } catch (acctErr) {
+          console.warn(`[Publish] Could not read Stripe account for ${user.id}:`, acctErr.message);
+          // Stripe being unreachable is our problem, not the creator's. Publishing
+          // is allowed through; money still cannot leave without a live check at
+          // transfer time.
+          payoutsEnabled = true;
+        }
+      }
+      if (!payoutsEnabled) {
+        return res.status(403).json({
+          error:
+            "Finish Stripe verification before publishing a campaign. A live campaign can receive money from backers, so Stripe has to confirm your identity first — it takes a few minutes and is handled entirely by Stripe.",
+          verificationRequired: true,
+        });
+      }
+    }
+
     // Transition to Funding Live via service_role
     const { data: updatedCamp, error: updateErr } = await supabaseAdmin
       .from("campaigns")

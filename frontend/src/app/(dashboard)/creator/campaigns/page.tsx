@@ -12,7 +12,7 @@ import type { Campaign } from "@/lib/types";
 import { LOCALE, formatMoney, CURRENCY_SYMBOL, formatCampaignGoal, formatInCurrency } from "@/lib/money";
 import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
-import { BACKEND_URL, apiFetch, authHeaders, getFreshAccessToken, ApiError } from "@/lib/api";
+import { BACKEND_URL, apiFetch, authHeaders, getFreshAccessToken, ApiError, type StripeConnectStatus } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import {
   validateFields,
@@ -152,6 +152,13 @@ export default function CreatorCampaignsPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [showArchived, setShowArchived] = useState(false);
   const [extendFieldError, setExtendFieldError] = useState("");
+
+  // Taking money requires identity verification, so a campaign cannot be started
+  // until Stripe onboarding is complete. This is deliberately NOT asked of
+  // everyone: a member who only wants a talent profile never runs a campaign and
+  // is never shown any of this — see the creator dashboard, where the payouts
+  // card is now conditional too.
+  const [stripeReady, setStripeReady] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -224,6 +231,14 @@ export default function CreatorCampaignsPage() {
       }
       setUser(session.user);
       fetchCampaigns(session.user.id);
+
+      // Payouts enabled is the honest test: charges_enabled alone does not mean
+      // Stripe will send the creator their money.
+      apiFetch<StripeConnectStatus>("/api/stripe/connect/status", {
+        headers: authHeaders(session.access_token),
+      })
+        .then((st) => setStripeReady(Boolean(st.payoutsEnabled && st.chargesEnabled)))
+        .catch(() => setStripeReady(null)); // unknown — do not block on a failed check
     });
   }, [router, fetchCampaigns]);
 
@@ -258,6 +273,12 @@ export default function CreatorCampaignsPage() {
 
   const openCreate = () => {
     if (!user) return;
+    if (stripeReady === false) {
+      setError(
+        "Before starting a campaign you need to finish Stripe verification — it is what lets the platform pay the money out to you. It takes a few minutes and is handled entirely by Stripe."
+      );
+      return;
+    }
     setForm({ ...EMPTY_FORM });
     setEditingId(null);
     setError("");
@@ -764,11 +785,13 @@ export default function CreatorCampaignsPage() {
         </div>
         <button
           onClick={openCreate}
-          disabled={atActiveLimit}
+          disabled={atActiveLimit || stripeReady === false}
           title={
-            atActiveLimit
-              ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
-              : "Start a new campaign"
+            stripeReady === false
+              ? "Finish Stripe verification before starting a campaign."
+              : atActiveLimit
+                ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
+                : "Start a new campaign"
           }
           className="bg-primary text-[#0F1115] font-bold font-button-text text-button-text px-6 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
         >
@@ -776,6 +799,31 @@ export default function CreatorCampaignsPage() {
           New Campaign
         </button>
       </div>
+
+      {stripeReady === false && (
+        <div className="mb-6 rounded-lg border border-primary/30 bg-primary/5 px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
+          <span className="material-symbols-outlined text-primary text-[22px] shrink-0" aria-hidden="true">
+            verified_user
+          </span>
+          <div className="flex-1">
+            <p className="text-sm text-on-surface font-semibold mb-1">
+              Verify your identity to start a campaign
+            </p>
+            <p className="text-sm text-on-surface-variant leading-relaxed">
+              Running a funding campaign means receiving money from backers, so Stripe has to verify
+              who you are first. It takes a few minutes, happens entirely on Stripe, and this platform
+              never sees your bank or identity details. Nothing else here needs it — your talent
+              profile works without it.
+            </p>
+          </div>
+          <Link
+            href="/creator"
+            className="shrink-0 bg-primary text-[#0F1115] font-bold text-sm px-5 py-2.5 rounded-lg hover:brightness-110 transition-all text-center"
+          >
+            Verify with Stripe
+          </Link>
+        </div>
+      )}
 
       {/* Active-campaign quota. Shown always, not just when full, so the limit is
           never a surprise at the moment someone wants to create something. */}
@@ -1178,7 +1226,7 @@ export default function CreatorCampaignsPage() {
           <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4 block">campaign</span>
           <p className="text-on-surface-variant font-body-lg">No campaigns yet.</p>
           <p className="text-sm text-on-surface-variant/60 mt-1 mb-6">Create your first campaign to start raising funds.</p>
-          <button onClick={openCreate} disabled={atActiveLimit} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onClick={openCreate} disabled={atActiveLimit || stripeReady === false} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
             Create Campaign
           </button>
         </div>
