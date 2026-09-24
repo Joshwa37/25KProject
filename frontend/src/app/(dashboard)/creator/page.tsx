@@ -444,7 +444,7 @@ export default function CreatorDashboardPage() {
               <p className="font-label-caps text-label-caps text-primary mb-2">
                 Role: {profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : "Creator"} ({profile?.full_name})
               </p>
-              <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">
+              <h1 className="font-headline-md text-headline-md text-primary font-bold tracking-tight">
                 My Creative Workspace
               </h1>
               {profile?.project_name && (
@@ -471,7 +471,7 @@ export default function CreatorDashboardPage() {
               <div className="space-y-2 max-w-xl">
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-primary text-2xl">account_balance</span>
-                  <h3 className="font-headline-sm text-lg font-bold text-on-surface">Stripe Creator Payouts</h3>
+                  <h3 className="font-headline-sm text-lg font-bold text-primary">Stripe Creator Payouts</h3>
                   {stripeStatus === "connected" ? (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">verified</span> Connected

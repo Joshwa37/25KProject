@@ -780,7 +780,7 @@ export default function CreatorCampaignsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-white/5 pb-6">
         <div>
           <p className="font-label-caps text-label-caps text-primary mb-1 uppercase tracking-widest text-xs">Creator Hub</p>
-          <h1 className="font-headline-md text-headline-md text-on-surface font-bold">My Campaigns</h1>
+          <h1 className="font-headline-md text-headline-md text-primary font-bold">My Campaigns</h1>
           <p className="text-sm text-on-surface-variant/70 mt-1">Create and manage your funding campaigns. They appear on the public Campaigns page.</p>
         </div>
         <button

@@ -121,9 +121,9 @@ export default function PremiumMembershipPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
         {/* Monthly */}
         <div className="glass-panel rounded-2xl p-8 flex flex-col border border-white/10 hover:border-white/20 transition-all duration-300 bg-surface-container/10">
-          <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1 font-semibold">Monthly</h3>
+          <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Monthly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-6">
-            <span className="text-4xl font-bold text-on-surface">{formatDirect(pricing.monthly.price)}</span>
+            <span className="text-4xl font-bold text-primary">{formatDirect(pricing.monthly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/month</span>
           </div>
           <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
@@ -150,7 +150,7 @@ export default function PremiumMembershipPage() {
           </div>
           <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Yearly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-1">
-            <span className="text-4xl font-bold text-on-surface">{formatDirect(pricing.yearly.price)}</span>
+            <span className="text-4xl font-bold text-primary">{formatDirect(pricing.yearly.price)}</span>
             <span className="text-sm text-on-surface-variant/70">/year</span>
           </div>
           {savings.savingAmount > 0 && (

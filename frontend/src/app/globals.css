@@ -200,8 +200,8 @@ body {
 }
 
 .input-glass:focus {
-  border-color: #4b8eff;
-  box-shadow: 0 0 10px rgba(75, 142, 255, 0.2);
+  border-color: #f2ca50;
+  box-shadow: 0 0 10px rgba(242, 202, 80, 0.25);
   outline: none;
 }
 

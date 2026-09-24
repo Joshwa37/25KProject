@@ -733,7 +733,7 @@ export default function PortfolioPage() {
       <header className="flex justify-between items-end border-b border-white/10 pb-6">
         <div>
           <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">TALENT PROFILE BUILDER</p>
-          <h2 className="font-headline-md text-headline-md text-on-surface">Interactive Profile Editor</h2>
+          <h2 className="font-headline-md text-headline-md text-primary font-bold">Interactive Profile Editor</h2>
           <p className="text-sm text-on-surface-variant/80 mt-1">
             Build your casting presence block-by-block. Changes are saved dynamically.
           </p>

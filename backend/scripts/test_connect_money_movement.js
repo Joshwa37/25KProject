@@ -80,7 +80,7 @@ async function runMoneyMovementAudit() {
   // ----------------------------------------------------------------------------
   try {
     assert(serverContent.includes("async function processPendingSettlementsForCreator"), "processPendingSettlementsForCreator function exists");
-    assert(serverContent.includes("processPendingSettlementsForCreator(prof.id)"), "account.updated webhook triggers pending settlement disbursement");
+    assert(serverContent.includes("processPendingSettlementsForCreator(creatorId)") || serverContent.includes("processPendingSettlementsForCreator(prof.id)"), "account.updated webhook triggers pending settlement disbursement");
     assert(serverContent.includes("processPendingSettlementsForCreator(user.id)"), "Status endpoint triggers pending settlement disbursement upon return");
     logPass(5, "Pending Settlement Auto-Disbursement", "When creator completes onboarding, closed campaign settlements auto-disburse via webhook and status endpoint");
   } catch (err) {

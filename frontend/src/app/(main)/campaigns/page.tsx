@@ -191,7 +191,7 @@ export default function CampaignsPage() {
                             </span>
                           ))}
                         </div>
-                        <h2 className="font-headline-sm text-base md:text-lg text-on-surface line-clamp-1 mb-1 font-bold group-hover:text-primary transition-colors uppercase">
+                        <h2 className="font-headline-sm text-base md:text-lg text-primary line-clamp-1 mb-1 font-bold group-hover:brightness-125 transition-colors uppercase">
                           {camp.title}
                         </h2>
                         {camp.creator_name && (

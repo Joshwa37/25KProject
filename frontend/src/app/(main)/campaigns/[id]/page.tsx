@@ -109,6 +109,12 @@ export default function CampaignDetailPage() {
   const progress = getProgress(campaign.raised_amount, campaign.goal_amount);
   const isClosed = campaign.status === "Closed" || daysLeft === 0;
 
+  const effectiveDeadline = campaign.deadline
+    ? campaign.deadline
+    : campaign.created_at
+    ? new Date(new Date(campaign.created_at).getTime() + (campaign.days_left ?? 30) * 86400000).toISOString()
+    : null;
+
   return (
     <div className="flex-grow pb-24 text-left">
       {/* Back Link */}
@@ -137,11 +143,18 @@ export default function CampaignDetailPage() {
                     {g}
                   </span>
                 ))}
-                <span className="text-[10px] font-label-caps text-on-surface-variant/70 ml-auto">
-                  {campaign.status}
+                <span className={`text-[10px] font-label-caps font-bold px-2.5 py-1 rounded-full uppercase ml-auto flex items-center gap-1.5 ${
+                  campaign.status === "Funding Live" && !isClosed
+                    ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                    : isClosed
+                    ? "bg-white/10 text-on-surface-variant border border-white/10"
+                    : "bg-primary/20 text-primary border border-primary/30"
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${campaign.status === "Funding Live" && !isClosed ? "bg-green-400 animate-pulse" : "bg-on-surface-variant"}`} />
+                  {isClosed ? "Campaign Closed" : campaign.status || "Funding Live"}
                 </span>
               </div>
-              <h1 className="font-display-lg text-2xl md:text-4xl text-on-surface font-bold uppercase tracking-tight mb-4">
+              <h1 className="font-display-lg text-2xl md:text-4xl text-primary font-bold uppercase tracking-tight mb-4">
                 {campaign.title}
               </h1>
               {campaign.description && (
@@ -151,20 +164,41 @@ export default function CampaignDetailPage() {
               )}
             </div>
 
-            {campaign.location && (
-              <div className="flex items-center gap-2 text-xs font-label-caps text-on-surface-variant/70 border-t border-white/5 pt-4">
-                <span className="material-symbols-outlined text-sm text-primary">location_on</span>
-                {campaign.location}
-              </div>
-            )}
+            <div className="space-y-4">
+              {campaign.location && (
+                <div className="flex items-center gap-2 text-xs font-label-caps text-on-surface-variant/70 border-t border-white/5 pt-4">
+                  <span className="material-symbols-outlined text-sm text-primary">location_on</span>
+                  {campaign.location}
+                </div>
+              )}
+
+              {/* Primary Donation / Contribution Action */}
+              {!isClosed ? (
+                <div className="pt-2">
+                  <Link
+                    href={`/campaigns/${id}/fund`}
+                    className="inline-flex items-center gap-2 bg-primary text-[#0F1115] font-button-text text-button-text px-7 py-3 rounded-lg font-bold hover:brightness-110 shadow-[0_0_20px_rgba(242,202,80,0.25)] transition-all cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
+                    Back This Campaign
+                  </Link>
+                </div>
+              ) : (
+                <div className="pt-2">
+                  <span className="inline-block px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-xs font-label-caps text-on-surface-variant">
+                    Campaign has ended · Contributions are closed
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Right: Cover Image */}
-          <div className="lg:col-span-5 aspect-video lg:aspect-auto rounded-xl overflow-hidden bg-[#1c1d22] relative min-h-[220px]">
+          {/* Right: Cover Image / Key Art Poster */}
+          <div className="lg:col-span-5 aspect-video lg:aspect-auto rounded-xl overflow-hidden bg-[#1c1d22] relative min-h-[240px] border border-white/5 shadow-2xl">
             {campaign.cover_image_url ? (
               <img
                 className="w-full h-full object-cover"
-                alt={campaign.title}
+                alt={`${campaign.title} Campaign Poster`}
                 src={campaign.cover_image_url}
               />
             ) : (
@@ -172,13 +206,17 @@ export default function CampaignDetailPage() {
                 <span className="material-symbols-outlined text-6xl text-on-surface-variant/20">movie</span>
               </div>
             )}
+            <span className="absolute bottom-3 left-3 bg-black/80 backdrop-blur-md text-[10px] font-label-caps text-primary px-2.5 py-1 rounded border border-primary/30 uppercase tracking-wider flex items-center gap-1 font-semibold">
+              <span className="material-symbols-outlined text-[13px]">movie</span>
+              Official Key Art
+            </span>
           </div>
         </div>
       </div>
 
       {/* Funding Stats Bar */}
       <div className="bg-surface-container/30 border-b border-white/5">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 grid grid-cols-2 md:grid-cols-5 gap-6">
           <div className="text-center">
             <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{format(campaign.raised_amount)}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">
@@ -186,32 +224,43 @@ export default function CampaignDetailPage() {
             </p>
           </div>
           <div className="text-center">
-            <p className="font-display-lg text-2xl md:text-3xl text-on-surface font-bold">{progress}%</p>
+            <p className="font-display-lg text-2xl md:text-3xl text-on-surface font-bold">{format(campaign.goal_amount)}</p>
+            <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">
+              FUNDING GOAL
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="font-display-lg text-2xl md:text-3xl text-primary font-bold">{progress}%</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">FUNDED</p>
           </div>
           <div className="text-center">
             <p className="font-display-lg text-2xl md:text-3xl text-on-surface font-bold">{campaign.backers_count ?? 0}</p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">BACKERS</p>
           </div>
-          <div className="text-center">
-            <p className={`font-display-lg text-2xl md:text-3xl font-bold ${daysLeft === 0 ? "text-error" : "text-on-surface"}`}>
+          <div className="text-center col-span-2 md:col-span-1">
+            <p className={`font-display-lg text-2xl md:text-3xl font-bold ${daysLeft === 0 ? "text-error" : "text-primary"}`}>
               {daysLeft}
             </p>
             <p className="font-label-caps text-[10px] text-on-surface-variant/70 mt-1 tracking-wider">
-              {daysLeft === 0 ? "ENDED" : "DAYS LEFT"}
+              {daysLeft === 0 ? "CAMPAIGN ENDED" : "DAYS REMAINING"}
             </p>
+            {effectiveDeadline && (
+              <p className="text-[9px] font-label-caps text-on-surface-variant/50 mt-0.5">
+                Closes: {formatDate(effectiveDeadline)}
+              </p>
+            )}
           </div>
         </div>
         {/* Progress bar */}
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-4">
-          <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5">
+          <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
             <div
-              className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-700"
+              className="h-full bg-gradient-to-r from-secondary via-primary to-secondary rounded-full transition-all duration-700 shadow-[0_0_12px_rgba(242,202,80,0.4)]"
               style={{ width: `${progress}%` }}
             ></div>
           </div>
-          <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1">
-            <span>
+          <div className="flex justify-between text-[10px] font-label-caps text-on-surface-variant/60 mt-1.5">
+            <span className="text-primary font-semibold">
               {format(campaign.raised_amount)} raised {currency !== "USD" && <span className="opacity-75">(Authoritative: ${Number(campaign.raised_amount || 0).toLocaleString()} USD)</span>}
             </span>
             <span>
@@ -221,35 +270,102 @@ export default function CampaignDetailPage() {
         </div>
       </div>
 
-      {/* Campaign Details */}
+      {/* Campaign Synopsis & Story */}
       {campaign.long_description && (
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
-          <div className="glass-panel rounded-2xl p-8">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4 font-bold">About This Project</h2>
-            <p className="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-line">{campaign.long_description}</p>
+          <div className="glass-panel rounded-2xl p-8 border border-white/5">
+            <span className="text-primary font-label-caps tracking-widest text-[10px] font-bold uppercase block mb-1">
+              Creative Vision
+            </span>
+            <h2 className="font-headline-sm text-headline-sm text-primary mb-4 font-bold">About This Project</h2>
+            <p className="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-line text-sm md:text-base">{campaign.long_description}</p>
           </div>
         </div>
       )}
 
+      {/* Campaign Updates & Milestones */}
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-8">
+        <div className="glass-panel rounded-2xl p-8 border border-white/5">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+            <div>
+              <span className="text-primary font-label-caps tracking-widest text-[10px] font-bold uppercase block mb-1">
+                Production &amp; Timeline
+              </span>
+              <h2 className="font-headline-sm text-xl text-primary font-bold">
+                Campaign Updates &amp; Milestones
+              </h2>
+            </div>
+            <span className="bg-primary/10 text-primary border border-primary/30 text-[10px] font-label-caps px-2.5 py-1 rounded font-bold uppercase">
+              {campaign.status || "Funding Live"}
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            {/* Milestone 1: Launch */}
+            <div className="flex gap-4 p-4 rounded-xl bg-surface-container/30 border border-white/5">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                <span className="material-symbols-outlined text-xl">campaign</span>
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-bold text-sm text-white">Campaign Officially Launched</h4>
+                  <span className="text-[10px] font-label-caps text-on-surface-variant/70">
+                    {formatDate(campaign.created_at)}
+                  </span>
+                </div>
+                <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                  Fundraising initiated on Arishu Films Creators Hub. Seeking {format(campaign.goal_amount)} to fund production and bring &ldquo;{campaign.title}&rdquo; to the screen.
+                </p>
+              </div>
+            </div>
+
+            {/* Milestone 2: Progress Update */}
+            {Number(campaign.raised_amount || 0) > 0 && (
+              <div className="flex gap-4 p-4 rounded-xl bg-surface-container/30 border border-white/5">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                  <span className="material-symbols-outlined text-xl">trending_up</span>
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-sm text-white">Funding Momentum · {progress}% Reached</h4>
+                    <span className="text-[10px] font-label-caps text-primary font-bold">
+                      {format(campaign.raised_amount)} Raised
+                    </span>
+                  </div>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    Backed by {campaign.backers_count ?? 0} community supporter{campaign.backers_count === 1 ? "" : "s"}. Every contribution directly advances production milestones.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Creator Spotlight */}
       <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pb-8">
-        <div className="glass-panel rounded-2xl p-8 border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-start md:items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xl uppercase font-label-caps shrink-0">
-              {campaign.profiles?.full_name ? campaign.profiles.full_name.substring(0, 2) : "CR"}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="font-headline-sm text-lg text-white font-bold">
-                  {campaign.profiles?.full_name || "Independent Filmmaker"}
-                </h3>
-                <span className="bg-primary/10 text-primary border border-primary/30 text-[10px] font-label-caps px-2 py-0.5 rounded uppercase">
-                  {campaign.profiles?.role || "Director"}
-                </span>
+        <div className="glass-panel rounded-2xl p-8 border border-white/5">
+          <span className="text-primary font-label-caps tracking-widest text-[10px] font-bold uppercase block mb-3">
+            Creator Spotlight
+          </span>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-start md:items-center gap-4">
+              <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xl uppercase font-label-caps shrink-0">
+                {campaign.profiles?.full_name ? campaign.profiles.full_name.substring(0, 2) : "CR"}
               </div>
-              <p className="text-on-surface-variant text-xs md:text-sm max-w-xl leading-relaxed">
-                {campaign.profiles?.bio || "Passionate filmmaker sharing untold stories through independent cinema on Arishu Creators Hub."}
-              </p>
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-headline-sm text-lg text-white font-bold">
+                    {campaign.profiles?.full_name || "Independent Filmmaker"}
+                  </h3>
+                  <span className="bg-primary/10 text-primary border border-primary/30 text-[10px] font-label-caps px-2 py-0.5 rounded uppercase">
+                    {campaign.profiles?.role || "Director"}
+                  </span>
+                </div>
+                <p className="text-on-surface-variant text-xs md:text-sm max-w-xl leading-relaxed">
+                  {campaign.profiles?.bio || "Passionate filmmaker sharing untold stories through independent cinema on Arishu Creators Hub."}
+                </p>
+              </div>
             </div>
           </div>
           {campaign.profiles?.id && (

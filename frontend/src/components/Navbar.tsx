@@ -86,8 +86,8 @@ export default function Navbar() {
             aria-hidden="true"
             className="h-8 md:h-9 w-auto shrink-0"
           />
-          <span className="font-headline-sm text-lg md:text-xl font-black text-white tracking-wider uppercase group-hover:text-primary transition-colors">
-            Arishu <span className="text-primary">Films</span>
+          <span className="font-headline-sm text-lg md:text-xl font-black text-primary tracking-wider uppercase transition-colors">
+            Arishu Films
           </span>
           <span className="hidden xl:inline-block px-2 py-0.5 rounded text-[9px] font-label-caps font-bold tracking-widest uppercase bg-white/[0.04] text-white/50 border border-white/10">
             Studio
