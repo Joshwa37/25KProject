@@ -127,7 +127,7 @@ export default function DashboardLayout({
 
       {/* Main Content Pane */}
       <main className="flex-1 overflow-y-auto h-full z-10 relative scroll-smooth md:ml-64 w-full">
-        <div className="max-w-container-max mx-auto p-4 md:p-margin-desktop space-y-12">
+        <div className="max-w-container-max mx-auto p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
           {children}
         </div>
       </main>

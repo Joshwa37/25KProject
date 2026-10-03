@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { errorMessage as toErrorMessage } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import CountryCodeSelect from "@/components/CountryCodeSelect";
+import RegistrationAgreementModal from "@/components/RegistrationAgreementModal";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import {
   validateFields,
@@ -37,6 +38,11 @@ interface AuthFormProps {
 export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>(defaultTab);
+
+  // Mandatory Agreement States (required before account creation)
+  const [hasAgreedToTerms, setHasAgreedToTerms] = useState(false);
+  const [showAgreementModal, setShowAgreementModal] = useState(defaultTab === "register");
+  const [agreementAcceptedAt, setAgreementAcceptedAt] = useState<string>("");
 
   // Input states
   const [countryCode, setCountryCode] = useState("+44");
@@ -242,6 +248,13 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
     e.preventDefault();
     clearMessages();
 
+    // Mandatory Agreement check: block registration until user agrees
+    if (!hasAgreedToTerms) {
+      setShowAgreementModal(true);
+      setErrorMessage("You must read and agree to the platform statement before creating an account.");
+      return;
+    }
+
     const errors = validateFields(
       {
         fullName: [required("Full name"), maxLength("Full name", 120)],
@@ -298,6 +311,11 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
 
       const isRegistering = activeTab === "register";
 
+      if (isRegistering && !hasAgreedToTerms) {
+        setShowAgreementModal(true);
+        throw new Error("You must read and agree to the platform statement before creating an account.");
+      }
+
       const payload = {
         phone: otpTargetPhone,
         otp: otpCode.trim(),
@@ -306,6 +324,8 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
           fullName: fullName.trim(),
           email: registerEmail.trim().toLowerCase(),
           role: REGISTRATION_DEFAULT_ROLE,
+          agreementAccepted: true,
+          agreementAcceptedAt: agreementAcceptedAt || new Date().toISOString(),
         }),
       };
 
@@ -344,7 +364,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   // Roles array removed
 
   return (
-    <div className="flex-grow flex items-center justify-center relative min-h-screen py-32 md:py-40">
+    <div className="flex-grow flex items-center justify-center relative py-8 sm:py-12 md:py-16">
       {/* Cinematic Background Image Overlay */}
       <div className="fixed inset-0 z-0">
         <div
@@ -381,6 +401,9 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
               onClick={() => {
                 setActiveTab("register");
                 clearMessages();
+                if (!hasAgreedToTerms) {
+                  setShowAgreementModal(true);
+                }
               }}
               className={`flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 border-b-2 ${
                 activeTab === "register"
@@ -607,12 +630,62 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
 
                     <RequiredLegend />
 
+                    {/* Agreement Status Notice */}
+                    <div className="pt-1">
+                      {hasAgreedToTerms ? (
+                        <div className="p-3 rounded-xl border border-gold-accent/30 bg-gold-accent/10 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2 text-gold-accent font-semibold">
+                            <span className="material-symbols-outlined text-base">verified</span>
+                            <span>Agreement Accepted: Create. Connect. Support.</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAgreementModal(true)}
+                            className="text-white/60 hover:text-white underline text-[11px]"
+                          >
+                            Review
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-3.5 rounded-xl border border-gold-accent/40 bg-gold-accent/5 flex items-start justify-between gap-3 text-xs">
+                          <div className="flex items-start gap-2.5">
+                            <span className="material-symbols-outlined text-gold-accent text-base mt-0.5">policy</span>
+                            <div>
+                              <p className="text-white/90 font-medium">
+                                Platform agreement required to register.
+                              </p>
+                              <p className="text-white/60 text-[11px] mt-0.5">
+                                Please review and accept before creating an account.
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAgreementModal(true)}
+                            className="bg-gold-accent text-black font-bold px-3 py-1.5 rounded-lg text-xs hover:brightness-110 shrink-0 transition-all cursor-pointer shadow-md"
+                          >
+                            Review Statement
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <button
-                      className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 disabled:opacity-50"
+                      className={`w-full py-3 rounded-lg font-button-text text-button-text transition-all duration-200 flex items-center justify-center gap-2 ${
+                        hasAgreedToTerms && !isLoading
+                          ? "bg-primary text-on-primary hover:bg-primary-container active:scale-95 cursor-pointer"
+                          : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
+                      }`}
                       type="submit"
-                      disabled={isLoading}
+                      disabled={isLoading || !hasAgreedToTerms}
                     >
-                      {isLoading ? "Sending OTP..." : "Verify via WhatsApp OTP"}
+                      {isLoading ? (
+                        "Sending OTP..."
+                      ) : !hasAgreedToTerms ? (
+                        "Agreement Required to Register"
+                      ) : (
+                        "Verify via WhatsApp OTP"
+                      )}
                     </button>
                   </form>
                   <p className="text-center font-body-md text-[12px] text-on-surface-variant mt-6">
@@ -632,6 +705,18 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
           )}
         </div>
       </div>
+
+      {/* Mandatory Registration Agreement Modal */}
+      <RegistrationAgreementModal
+        isOpen={showAgreementModal}
+        onClose={() => setShowAgreementModal(false)}
+        onAgree={() => {
+          setHasAgreedToTerms(true);
+          setAgreementAcceptedAt(new Date().toISOString());
+          setShowAgreementModal(false);
+          clearMessages();
+        }}
+      />
     </div>
   );
 }

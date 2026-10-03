@@ -207,7 +207,7 @@ export default function HomePage() {
   return (
     <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased overflow-x-hidden selection:bg-gold-accent selection:text-black">
       {/* ── 1. Hero Section ── */}
-      <header className="relative min-h-[90vh] md:min-h-[100vh] w-full overflow-hidden flex items-center justify-start px-margin-mobile md:px-margin-desktop pt-28 pb-16">
+      <header className="relative w-full overflow-hidden flex flex-col justify-center px-margin-mobile md:px-margin-desktop pt-8 pb-10 sm:pt-12 sm:pb-14 md:pt-16 md:pb-20 md:min-h-[calc(100vh-5rem)]">
         <div className="absolute inset-0 z-0">
           <div
             className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.4]"
@@ -223,25 +223,35 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 max-w-5xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-gold-accent/30 text-gold-accent font-label-caps tracking-[0.25em] md:tracking-[0.35em] uppercase mb-6 text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.15)]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-gold-accent/30 text-gold-accent font-label-caps tracking-[0.25em] md:tracking-[0.35em] uppercase mb-4 sm:mb-6 text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.15)]">
             <span className="w-2 h-2 rounded-full bg-gold-accent animate-pulse" />
             ARISHU FILMS • INDEPENDENT STUDIO &amp; CREATORS HUB
           </div>
 
-          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-6 md:mb-8 flex flex-col tracking-tight uppercase">
+          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-5 md:mb-6 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
             <span className="text-stroke">STORIES</span>
             <span>COME ALIVE.</span>
           </h1>
 
-          <p className="max-w-xl text-base md:text-lg text-white/75 leading-relaxed mb-10 md:mb-12 font-body-md">
-            We create original short films, host creative events, and celebrate independent filmmakers through storytelling, collaboration, and unforgettable cinematic experiences.
-          </p>
+          {/* Official Client Introductory Copy & Motto */}
+          <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 font-body-md">
+            <p className="text-base sm:text-lg text-white/95 leading-relaxed font-semibold">
+              Arishu Films is a community of filmmakers, artists and storytellers who believe that art has the power to connect people beyond borders and barriers.
+            </p>
+            <p className="text-sm sm:text-base text-white/80 leading-relaxed">
+              Our mission is to create a space where stories, talent and ideas can come together, connecting people across cultures and countries.
+            </p>
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gold-accent/10 border border-gold-accent/30 text-gold-accent text-xs sm:text-sm font-bold tracking-wide">
+              <span className="material-symbols-outlined text-base">public</span>
+              <span>Our motto: Create a community without borders and barriers.</span>
+            </div>
+          </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-8">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
             <Link
               href="/projects"
-              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-4 bg-primary text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-[0_0_30px_rgba(242,202,80,0.25)] cursor-pointer"
+              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-3.5 sm:py-4 bg-primary text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-[0_0_30px_rgba(242,202,80,0.25)] cursor-pointer"
             >
               Explore Our Films
               <span className="material-symbols-outlined ml-2 text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
@@ -264,8 +274,8 @@ export default function HomePage() {
       </header>
 
       {/* ── 1.5. Bento Navigation: Four Platform Pillars ── */}
-      <section className="py-12 md:py-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 md:mb-12 border-b border-white/5 pb-6">
+      <section className="py-8 sm:py-10 md:py-14 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 md:mb-8 border-b border-white/5 pb-4">
           <div>
             <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] uppercase text-xs font-bold block mb-2">
               The Platform Ecosystem
@@ -383,7 +393,7 @@ export default function HomePage() {
       </section>
 
       {/* ── 2. About Section: Artistry in Motion ── */}
-      <section className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+      <section className="py-10 sm:py-12 md:py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <div className="lg:col-span-5">
           <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-[20px] overflow-hidden border border-white/10 relative shadow-2xl group">
             <BrandedMedia
@@ -414,9 +424,9 @@ export default function HomePage() {
       </section>
 
       {/* ── 3. Featured Projects / Filmography ── */}
-      <section id="featured-projects" className="py-24 md:py-36 bg-[#0c0c0c] border-y border-white/5">
+      <section id="featured-projects" className="py-10 sm:py-12 md:py-16 bg-[#0c0c0c] border-y border-white/5">
         <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 md:mb-20">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10">
             <div>
               <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
                 Our Filmography
@@ -489,12 +499,12 @@ export default function HomePage() {
 
       {/* ── 3.5. Active Indie Campaigns (Dynamic Crowdfunding) ── */}
       {(!campaignsLoading || liveCampaigns.length > 0) && (
-        <section id="live-campaigns" className="py-24 md:py-32 bg-[#080809] border-b border-white/5 relative overflow-hidden">
+        <section id="live-campaigns" className="py-10 sm:py-12 md:py-16 bg-[#080809] border-b border-white/5 relative overflow-hidden">
           <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-10 right-10 w-80 h-80 bg-gold-accent/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto relative z-10">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 md:mb-16">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10">
               <div>
                 <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
                   Support Independent Cinema
@@ -640,8 +650,8 @@ export default function HomePage() {
       )}
 
       {/* ── 4. Film Festival Section ── */}
-      <section id="film-festival" className="py-24 md:py-36 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-        <div className="text-center mb-16 md:mb-20">
+      <section id="film-festival" className="py-10 sm:py-12 md:py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+        <div className="text-center mb-8 md:mb-10">
           <span className="text-gold-accent font-label-caps tracking-[0.4em] md:tracking-[0.5em] mb-4 block uppercase text-xs font-bold">
             Global Stage
           </span>
@@ -741,9 +751,9 @@ export default function HomePage() {
       </section>
 
       {/* ── 5. Editorial Gallery: Cinema Stills ── */}
-      <section className="py-24 md:py-36 bg-black overflow-hidden border-t border-white/5">
+      <section className="py-10 sm:py-12 md:py-16 bg-black overflow-hidden border-t border-white/5">
         <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-          <div className="mb-16 md:mb-20">
+          <div className="mb-8 md:mb-10">
             <span className="text-gold-accent font-label-caps tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
               Editorial Gallery
             </span>

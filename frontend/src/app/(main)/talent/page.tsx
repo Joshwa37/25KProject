@@ -312,9 +312,9 @@ export default function TalentDiscoveryPage() {
   ].filter(Boolean).length;
 
   return (
-    <div className="flex-grow pt-28 pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
       {/* Search & Hero Section */}
-      <section className="mb-10 flex flex-col items-center text-center">
+      <section className="mb-6 sm:mb-8 flex flex-col items-center text-center">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           <span className="text-primary font-label-caps tracking-[0.25em] uppercase text-xs font-bold">

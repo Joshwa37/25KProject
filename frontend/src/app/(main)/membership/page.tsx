@@ -59,9 +59,9 @@ export default function PremiumMembershipPage() {
   if (!isLoggedIn) return null;
 
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
+      <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
           <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>crown</span>
           Actor / Creator Membership
@@ -98,14 +98,14 @@ export default function PremiumMembershipPage() {
       </div>
 
       {/* Divider */}
-      <div className="flex items-center justify-center gap-4 my-8 max-w-md mx-auto">
+      <div className="flex items-center justify-center gap-4 my-6 max-w-md mx-auto">
         <div className="h-[1px] bg-gradient-to-r from-transparent to-primary/40 flex-grow"></div>
         <span className="text-primary text-sm">✦</span>
         <div className="h-[1px] bg-gradient-to-l from-transparent to-primary/40 flex-grow"></div>
       </div>
 
       {/* What you get */}
-      <div className="max-w-xl mx-auto mb-10">
+      <div className="max-w-xl mx-auto mb-6 sm:mb-8">
         <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What's included</p>
         <ul className="space-y-3">
           {features.map((f, i) => (

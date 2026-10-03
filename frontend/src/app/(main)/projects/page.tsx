@@ -161,10 +161,10 @@ export default function ProjectsPage() {
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
 
   return (
-    <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased py-16 px-margin-mobile md:px-margin-desktop">
+    <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop">
       <div className="max-w-container-max mx-auto w-full">
         {/* Header */}
-        <div className="mb-14">
+        <div className="mb-8 sm:mb-10">
           <Link
             href="/"
             className="text-xs text-gold-accent font-label-caps uppercase tracking-widest inline-flex items-center gap-1.5 mb-4 hover:underline"

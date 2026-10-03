@@ -74,9 +74,9 @@ const SUPPORTER_STEPS = [
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-16">
+      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
         <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
           How It Works
         </div>
@@ -90,8 +90,8 @@ export default function HowItWorksPage() {
       </div>
 
       {/* Creator journey */}
-      <section className="mb-20">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-8 flex items-center gap-3">
+      <section className="mb-10 sm:mb-14">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-6 flex items-center gap-3">
           <span className="material-symbols-outlined text-primary" aria-hidden="true">
             movie_filter
           </span>
@@ -133,8 +133,8 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Supporter journey */}
-      <section className="mb-20">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-8 flex items-center gap-3">
+      <section className="mb-10 sm:mb-14">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-6 flex items-center gap-3">
           <span className="material-symbols-outlined text-primary" aria-hidden="true">
             favorite
           </span>

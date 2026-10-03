@@ -775,9 +775,9 @@ export default function CreatorCampaignsPage() {
   }
 
   return (
-    <div className="pt-8 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+    <div className="w-full pb-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-white/5 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/5 pb-4">
         <div>
           <p className="font-label-caps text-label-caps text-primary mb-1 uppercase tracking-widest text-xs">Creator Hub</p>
           <h1 className="font-headline-md text-headline-md text-primary font-bold">My Campaigns</h1>

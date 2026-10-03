@@ -75,9 +75,9 @@ export default function CampaignsPage() {
       );
 
   return (
-    <div className="flex-grow pb-24">
+    <div className="flex-grow pb-16">
       {/* 1. Cinematic Header Banner */}
-      <section className="w-full relative overflow-hidden bg-[#090a0c] border-b border-white/5 py-16 md:py-24 mb-12">
+      <section className="w-full relative overflow-hidden bg-[#090a0c] border-b border-white/5 py-8 sm:py-10 md:py-14 mb-6 sm:mb-8">
         <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 h-full z-0 hidden md:block">
           <img
             className="object-cover object-center w-full h-full opacity-70"
@@ -103,7 +103,7 @@ export default function CampaignsPage() {
       {/* 2. Content Section */}
       <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
         {/* Header & Filters */}
-        <header className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-white/5">
+        <header className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/5">
           <div className="flex flex-wrap gap-2">
             {categories.map((cat) => (
               <button

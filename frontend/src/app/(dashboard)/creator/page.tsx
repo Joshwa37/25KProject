@@ -279,7 +279,7 @@ export default function CreatorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center w-full relative z-10 py-40">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center w-full relative z-10 py-16">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
         <p className="font-body-md text-on-surface-variant">Loading workspace details...</p>
       </div>
@@ -292,7 +292,7 @@ export default function CreatorDashboardPage() {
   const isActor = selectedRole === "actor" || (selectedRole === "specify" && isActorProfile);
 
   return (
-    <div className="flex-grow w-full max-w-container-max mx-auto relative z-10 py-32 px-margin-mobile md:px-margin-desktop">
+    <div className="flex-grow w-full max-w-container-max mx-auto relative z-10 py-4 sm:py-6">
       {isProfileSetupRequired ? (
         /* Create Profile Onboarding View */
         <div className="max-w-2xl mx-auto bg-surface-container/60 backdrop-blur-2xl border border-white/10 rounded-xl p-8 md:p-10 shadow-2xl relative animate-fade-in text-left">

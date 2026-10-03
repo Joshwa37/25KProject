@@ -2,13 +2,13 @@ import Link from "next/link";
 
 export default function AboutPage() {
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-6 sm:pt-8 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header Section */}
-      <div className="text-center max-w-3xl mx-auto mb-16">
-        <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
+      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+        <div className="inline-block px-3 py-1 mb-4 sm:mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
           About Our Platform
         </div>
-        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-6">
+        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-4 sm:mb-6">
           Architects of Modern Cinema.
         </h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
@@ -17,7 +17,7 @@ export default function AboutPage() {
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-20">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-10 sm:mb-12">
         {/* Left Column: About Us */}
         <div className="md:col-span-7 flex flex-col gap-6">
           <div className="glass-panel p-8 rounded-xl flex flex-col gap-6 border-l-4 border-l-primary">

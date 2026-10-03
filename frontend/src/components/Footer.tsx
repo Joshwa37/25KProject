@@ -80,7 +80,7 @@ export default function Footer() {
   return (
     <footer className="w-full bg-[#050608] border-t border-white/10 relative overflow-hidden mt-auto">
 
-      <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full pt-16 pb-12 relative z-10">
+      <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full pt-10 sm:pt-12 pb-8 sm:pb-10 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Brand Column */}
           <div className="col-span-12 md:col-span-6 flex flex-col gap-4">
@@ -126,7 +126,7 @@ export default function Footer() {
         </div>
 
         {/* Divider */}
-        <div className="h-[1px] bg-white/10 w-full mt-16 mb-8"></div>
+        <div className="h-[1px] bg-white/10 w-full mt-8 sm:mt-10 mb-6"></div>
 
         {/* Bottom Section */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">

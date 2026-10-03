@@ -98,9 +98,9 @@ export default function LegalDocument({
   related,
 }: LegalDocumentProps) {
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header */}
-      <div className="max-w-3xl mb-12">
+      <div className="max-w-3xl mb-8 sm:mb-10">
         <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
           {eyebrow}
         </div>

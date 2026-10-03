@@ -694,7 +694,7 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
 
 // Endpoint: Verify OTP and Register/Login
 app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
-  const { phone, otp, fullName, email, role, isRegistering } = req.body;
+  const { phone, otp, fullName, email, role, isRegistering, agreementAccepted, agreementAcceptedAt } = req.body;
 
   if (!phone || !otp) {
     return res.status(400).json({ error: "Phone number and OTP code are required." });
@@ -788,6 +788,10 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
 
     // 3. User Registration Flow
     if (isRegistering) {
+      if (!agreementAccepted) {
+        return res.status(400).json({ error: "You must read and agree to the platform statement before creating an account." });
+      }
+
       if (profile) {
         return res.status(400).json({ error: "This phone number is already registered. Please sign in instead." });
       }
@@ -807,14 +811,20 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
         return res.status(400).json({ error: "This email address is already registered." });
       }
 
-      // Create auth user
+      const acceptedTimestamp = agreementAcceptedAt || new Date().toISOString();
+
+      // Create auth user with agreement consent tracked in metadata
       const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email: email.trim().toLowerCase(),
         email_confirm: true,
         phone: cleanPhone,
         phone_confirm: true,
         password: ephemeralPassword,
-        user_metadata: { full_name: fullName }
+        user_metadata: {
+          full_name: fullName,
+          agreement_accepted: true,
+          agreement_accepted_at: acceptedTimestamp,
+        }
       });
 
       if (authError) {
@@ -822,16 +832,29 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
         return res.status(400).json({ error: authError.message });
       }
 
-      // Insert profile details
-      const { error: profileInsertError } = await supabaseAdmin
+      // Insert profile details (gracefully attempts to persist agreement_accepted_at if column exists)
+      let { error: profileInsertError } = await supabaseAdmin
         .from("profiles")
         .insert({
           id: authData.user.id,
           full_name: fullName,
           email: email.trim().toLowerCase(),
           phone: cleanPhone,
-          role: role
+          role: role,
+          agreement_accepted_at: acceptedTimestamp
         });
+
+      if (profileInsertError && isMissingColumnError(profileInsertError)) {
+        ({ error: profileInsertError } = await supabaseAdmin
+          .from("profiles")
+          .insert({
+            id: authData.user.id,
+            full_name: fullName,
+            email: email.trim().toLowerCase(),
+            phone: cleanPhone,
+            role: role
+          }));
+      }
 
       if (profileInsertError) {
         console.error("Profile insert error:", profileInsertError);

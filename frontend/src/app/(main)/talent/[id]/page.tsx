@@ -67,7 +67,7 @@ export default function TalentProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center w-full relative z-10 py-40">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center w-full relative z-10 py-16 sm:py-24">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
         <p className="font-body-md text-on-surface-variant">Accessing talent records...</p>
       </div>
@@ -76,7 +76,7 @@ export default function TalentProfilePage() {
 
   if (error || !profile) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-8">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-8">
         <span className="material-symbols-outlined text-5xl text-error mb-4">person_off</span>
         <h2 className="font-headline-md text-on-surface mb-2">Profile Unavailable</h2>
         <p className="text-on-surface-variant max-w-md mb-8">{error || "The profile is no longer active in our databases."}</p>
@@ -94,7 +94,7 @@ export default function TalentProfilePage() {
   const deploymentName = actorProfile?.social_links?.deployment_name || "";
 
   return (
-    <div className="flex-grow pt-8 pb-32 text-left">
+    <div className="flex-grow pt-4 sm:pt-6 pb-16 sm:pb-20 text-left">
       {/* Hero Header Section */}
       <section className="relative w-full h-[512px] min-h-[400px]">
         {/* Cover Banner Photo background */}

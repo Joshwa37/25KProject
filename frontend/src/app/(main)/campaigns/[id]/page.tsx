@@ -116,9 +116,9 @@ export default function CampaignDetailPage() {
     : null;
 
   return (
-    <div className="flex-grow pb-24 text-left">
+    <div className="flex-grow pb-16 text-left">
       {/* Back Link */}
-      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-8 pb-4">
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-4 pb-2">
         <Link
           href="/campaigns"
           className="inline-flex items-center gap-2 text-sm font-label-caps text-on-surface-variant hover:text-primary transition-colors"
@@ -129,7 +129,7 @@ export default function CampaignDetailPage() {
       </div>
 
       {/* Campaign Hero Banner */}
-      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4">
+      <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-2 sm:py-4">
         <div className="glass-panel rounded-2xl overflow-hidden border border-white/5 grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 md:p-8">
           {/* Left: Info */}
           <div className="lg:col-span-7 flex flex-col justify-between">

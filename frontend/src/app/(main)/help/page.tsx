@@ -256,9 +256,9 @@ const CONTACT_ROUTES = [
 
 export default function HelpCentrePage() {
   return (
-    <div className="flex-grow pt-12 pb-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-14">
+      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
         <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
           Help Centre
         </div>
@@ -278,7 +278,7 @@ export default function HelpCentrePage() {
       </div>
 
       {/* Contact routes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 sm:mb-10">
         {CONTACT_ROUTES.map((route) => (
           <ComposeEmailLink
             key={route.title}
@@ -309,7 +309,7 @@ export default function HelpCentrePage() {
       </div>
 
       {/* FAQ */}
-      <div className="flex flex-col gap-12 max-w-4xl mx-auto">
+      <div className="flex flex-col gap-8 sm:gap-10 max-w-4xl mx-auto">
         {FAQ_GROUPS.map((group) => (
           <section key={group.title} className="flex flex-col gap-5">
             <h2 className="font-headline-md text-headline-md text-on-surface flex items-center gap-3">

@@ -43,7 +43,7 @@ export default function FilmFestivalPage() {
         </div>
 
         {/* Festival Header Hero Banner */}
-        <div className="relative rounded-2xl lg:rounded-[28px] overflow-hidden bg-[#0c0d12] border border-white/10 hover:border-primary/25 transition-all p-6 sm:p-10 lg:p-12 mb-16 shadow-[0_24px_60px_rgba(0,0,0,0.7)]">
+        <div className="relative rounded-2xl lg:rounded-[28px] overflow-hidden bg-[#0c0d12] border border-white/10 hover:border-primary/25 transition-all p-6 sm:p-10 lg:p-12 mb-8 sm:mb-12 shadow-[0_24px_60px_rgba(0,0,0,0.7)]">
           {/* Ambient subtle glow */}
           <div
             className="pointer-events-none absolute -top-32 -left-32 w-80 h-80 bg-primary/5 blur-3xl rounded-full"
@@ -141,8 +141,8 @@ export default function FilmFestivalPage() {
         </div>
 
         {/* Festival Editions Grid */}
-        <div id="editions" className="mb-20 scroll-mt-24">
-          <div className="mb-10">
+        <div id="editions" className="mb-10 sm:mb-14 scroll-mt-24">
+          <div className="mb-6 sm:mb-8">
             <span className="text-primary font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
               Festival Calendar
             </span>
@@ -241,7 +241,7 @@ export default function FilmFestivalPage() {
         {/* Submissions Notice Banner */}
         <div
           id="submit"
-          className="rounded-2xl lg:rounded-3xl bg-[#0c0d12] border border-white/10 border-t-2 border-t-primary/50 p-8 sm:p-12 mb-20 relative overflow-hidden text-center shadow-xl"
+          className="rounded-2xl lg:rounded-3xl bg-[#0c0d12] border border-white/10 border-t-2 border-t-primary/50 p-8 sm:p-12 mb-10 sm:mb-14 relative overflow-hidden text-center shadow-xl"
         >
           <div className="max-w-2xl mx-auto">
             <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/30 text-primary flex items-center justify-center mx-auto mb-4">
