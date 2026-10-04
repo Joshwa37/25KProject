@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -11,54 +11,98 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userName, setUserName] = useState<string>("");
+  const [userEmail, setUserEmail] = useState<string>("");
+
+  const desktopDropdownRef = useRef<HTMLDivElement>(null);
+  const mobileDropdownRef = useRef<HTMLDivElement>(null);
+
+  const updateUserData = (sessionUser: User | null) => {
+    setUser(sessionUser);
+    if (sessionUser) {
+      const email = sessionUser.email || sessionUser.user_metadata?.email || "";
+      setUserEmail(email);
+
+      const name =
+        sessionUser.user_metadata?.full_name ||
+        sessionUser.user_metadata?.name ||
+        (email ? email.split("@")[0] : "User");
+      setUserName(name);
+
+      supabase
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", sessionUser.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.full_name) {
+            setUserName(data.full_name);
+          }
+          if (data?.email) {
+            setUserEmail(data.email);
+          }
+        });
+    } else {
+      setUserName("");
+      setUserEmail("");
+    }
+  };
 
   useEffect(() => {
     // Get current session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        const name = session.user.user_metadata?.full_name || session.user.email || "User";
-        setUserName(name);
-        supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.full_name) {
-              setUserName(data.full_name);
-            }
-          });
-      }
+      updateUserData(session?.user ?? null);
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        const name = session.user.user_metadata?.full_name || session.user.email || "User";
-        setUserName(name);
-        supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.full_name) {
-              setUserName(data.full_name);
-            }
-          });
-      } else {
-        setUserName("");
-      }
+      updateUserData(session?.user ?? null);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
+  // Close dropdown on click outside or Escape
+  useEffect(() => {
+    if (!dropdownOpen) return;
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node;
+      const inDesktop = desktopDropdownRef.current?.contains(target);
+      const inMobile = mobileDropdownRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
+        setDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dropdownOpen]);
+
+  // Close menus on route change
+  useEffect(() => {
+    setDropdownOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
   const handleSignOut = async () => {
+    setDropdownOpen(false);
+    setMobileOpen(false);
     await supabase.auth.signOut();
     router.push("/");
   };
@@ -73,12 +117,69 @@ export default function Navbar() {
     { name: "Creator Portal", href: "/creator" },
   ];
 
+  const renderDropdownMenu = () => (
+    <div
+      role="menu"
+      aria-orientation="vertical"
+      className="absolute right-0 top-full mt-2.5 w-64 sm:w-72 bg-[#12141A] border border-white/10 hover:border-gold-accent/30 rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.85)] p-2 z-50 animate-fade-in text-left"
+    >
+      {/* 1. User Information */}
+      <div className="flex items-center gap-3 p-2.5">
+        <Avatar
+          name={userName}
+          size="sm"
+          className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
+        />
+        <div className="flex flex-col min-w-0 flex-1">
+          <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+            {userName || "User"}
+          </span>
+          {userEmail && (
+            <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
+              {userEmail}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="h-px bg-white/10 my-1" role="separator" />
+
+      {/* 2. Menu Actions */}
+      <div className="p-1 space-y-0.5">
+        <Link
+          href="/creator"
+          onClick={() => setDropdownOpen(false)}
+          role="menuitem"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-all group"
+        >
+          <span className="material-symbols-outlined text-[18px] text-primary/80 group-hover:text-primary transition-colors">
+            palette
+          </span>
+          <span className="font-semibold">Creator Portal</span>
+        </Link>
+
+        {/* 3. Sign Out */}
+        <button
+          onClick={handleSignOut}
+          type="button"
+          role="menuitem"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all text-left cursor-pointer group"
+        >
+          <span className="material-symbols-outlined text-[18px] text-red-400/80 group-hover:text-red-300 transition-colors">
+            logout
+          </span>
+          <span className="font-semibold">Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <nav className="bg-surface/85 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
       <div className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 w-full max-w-container-max mx-auto">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          {/* The company's own mark, replacing a text-only wordmark. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/arishu-logo.png"
@@ -114,26 +215,26 @@ export default function Navbar() {
           })}
         </div>
 
-        {/* Actions & Avatar */}
+        {/* Actions & Profile Avatar (Desktop) */}
         <div className="hidden md:flex items-center space-x-4">
           {user ? (
-            <div className="flex items-center space-x-4">
-              <span className="font-body-md text-body-md text-on-surface font-semibold">
-                {userName}
-              </span>
+            <div ref={desktopDropdownRef} className="relative">
               <button
-                onClick={handleSignOut}
-                className="text-on-surface-variant hover:text-primary transition-colors font-button-text text-button-text px-4 py-2 cursor-pointer"
+                type="button"
+                onClick={() => setDropdownOpen((prev) => !prev)}
+                aria-haspopup="true"
+                aria-expanded={dropdownOpen}
+                aria-label="User account menu"
+                className="group relative flex items-center focus:outline-none rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all"
               >
-                Sign Out
-              </button>
-              <Link href="/dashboard" className="ml-2">
                 <Avatar
                   name={userName}
                   size="sm"
-                  className="w-10 h-10 rounded-full border border-outline-variant object-cover cursor-pointer hover:border-primary transition-colors"
+                  className="w-10 h-10 rounded-full border border-white/20 group-hover:border-primary object-cover cursor-pointer transition-all shadow-sm group-hover:shadow-[0_0_12px_rgba(242,202,80,0.35)]"
                 />
-              </Link>
+              </button>
+
+              {dropdownOpen && renderDropdownMenu()}
             </div>
           ) : (
             <Link
@@ -144,11 +245,39 @@ export default function Navbar() {
             </Link>
           )}
         </div>
- 
-        {/* Mobile Hamburger */}
+
+        {/* Mobile Actions & Hamburger */}
         <div className="flex items-center gap-2 md:hidden">
+          {user && (
+            <div ref={mobileDropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setDropdownOpen((prev) => !prev);
+                  setMobileOpen(false);
+                }}
+                aria-haspopup="true"
+                aria-expanded={dropdownOpen}
+                aria-label="User account menu"
+                className="group relative flex items-center focus:outline-none rounded-full focus-visible:ring-2 focus-visible:ring-primary p-0.5"
+              >
+                <Avatar
+                  name={userName}
+                  size="sm"
+                  className="w-9 h-9 rounded-full border border-white/20 group-hover:border-primary object-cover cursor-pointer transition-colors shadow-sm"
+                />
+              </button>
+
+              {dropdownOpen && renderDropdownMenu()}
+            </div>
+          )}
+
           <button
-            onClick={() => setMobileOpen(!mobileOpen)}
+            onClick={() => {
+              setMobileOpen(!mobileOpen);
+              setDropdownOpen(false);
+            }}
+            aria-label="Toggle navigation menu"
             className="text-on-surface focus:outline-none p-1"
           >
             <span className="material-symbols-outlined text-[28px]">
@@ -158,8 +287,6 @@ export default function Navbar() {
         </div>
       </div>
 
-
- 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="md:hidden bg-surface border-b border-white/10 px-margin-mobile py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
@@ -183,18 +310,33 @@ export default function Navbar() {
           })}
           <hr className="border-white/10 my-2" />
           {user ? (
-            <div className="flex flex-col space-y-3">
-              <span className="font-body-lg text-body-lg text-on-surface font-semibold px-2">
-                {userName}
-              </span>
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="flex items-center gap-3 px-3 py-2.5 bg-white/[0.03] rounded-xl border border-white/5">
+                <Avatar
+                  name={userName}
+                  size="sm"
+                  className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
+                />
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+                    {userName || "User"}
+                  </span>
+                  {userEmail && (
+                    <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
+                      {userEmail}
+                    </span>
+                  )}
+                </div>
+              </div>
               <button
                 onClick={() => {
                   handleSignOut();
                   setMobileOpen(false);
                 }}
-                className="text-left text-on-surface-variant hover:text-primary text-body-lg font-body-lg px-2 cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-left cursor-pointer"
               >
-                Sign Out
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span className="font-semibold">Sign Out</span>
               </button>
             </div>
           ) : (
