@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import InfoTooltip from "@/components/InfoTooltip";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { ALL_LANGUAGES, ALL_COUNTRIES, getStatesForCountry } from "@/lib/constants";
@@ -395,13 +396,16 @@ export default function TalentDiscoveryPage() {
             <div className="w-screen max-w-md bg-[#12141A] border-l border-white/10 shadow-2xl flex flex-col justify-between">
               {/* Drawer Header */}
               <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-surface/50">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary text-2xl">tune</span>
                   <h2 id="slide-over-title" className="text-lg font-bold text-white uppercase tracking-wider">
                     Talent Filters
                   </h2>
+                  <InfoTooltip
+                    content="Filter actors and creatives by primary role, demographic specs, spoken languages, and professional skillsets."
+                  />
                   {activeFilterCount > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] rounded-full bg-primary/20 text-primary border border-primary/30 font-bold">
+                    <span className="px-2 py-0.5 text-[11px] rounded-full bg-primary/20 text-primary border border-primary/30 font-bold ml-1">
                       {activeFilterCount} active
                     </span>
                   )}

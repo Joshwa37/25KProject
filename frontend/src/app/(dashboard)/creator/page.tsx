@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/types";
 import type { Profile } from "@/lib/types";
 import { apiFetch, authHeaders, type StripeConnectStatus } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import InfoTooltip from "@/components/InfoTooltip";
 import {
   validateFields,
   summariseErrors,
@@ -466,12 +467,22 @@ export default function CreatorDashboardPage() {
               nothing about Stripe unless they already run a campaign, have begun
               verification, or Stripe is waiting on them. */}
           {(hasCampaigns || stripeStatus !== "not_connected") && (
-          <div className="bg-[#1C1F26]/60 backdrop-blur-[20px] border border-white/10 rounded-xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-xl">
-                <div className="flex items-center gap-3">
+            <div className="bg-[#1C1F26]/60 backdrop-blur-[20px] border border-white/10 rounded-xl p-5 sm:p-6 shadow-2xl relative">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="material-symbols-outlined text-primary text-2xl">account_balance</span>
-                  <h3 className="font-headline-sm text-lg font-bold text-primary">Stripe Creator Payouts</h3>
+                  <h3 className="font-headline-sm text-base sm:text-lg font-bold text-primary">Stripe Creator Payouts</h3>
+                  <InfoTooltip
+                    content={
+                      stripeStatus === "connected"
+                        ? "Stripe onboarding completed. Automated creator payouts and 1% platform fee deductions are active. Payouts are disbursed directly to your bank through Stripe."
+                        : stripeStatus === "action_required"
+                        ? "Additional verification details are due on your Stripe account. Complete setup on Stripe to enable automated payouts."
+                        : "Connect your Stripe Standard account to receive creator payouts. Stripe securely handles identity verification, KYC, and bank information through its hosted onboarding. Arishu Films does not collect your Stripe KYC or bank details."
+                    }
+                    learnMoreHref="/how-it-works"
+                    learnMoreText="How payouts work"
+                  />
                   {stripeStatus === "connected" ? (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">verified</span> Connected
@@ -487,101 +498,88 @@ export default function CreatorDashboardPage() {
                   )}
                 </div>
 
-                {stripeStatus === "connected" ? (
-                  <p className="font-body-md text-sm text-on-surface-variant/90 leading-relaxed">
-                    Stripe onboarding completed. Automated creator payouts and 1% platform fee deductions are active. Payouts will be disbursed directly to your bank through Stripe.
-                  </p>
-                ) : stripeStatus === "action_required" ? (
-                  <p className="font-body-md text-sm text-amber-200/90 leading-relaxed">
-                    Additional verification details or account requirements are due. Complete your setup on Stripe to enable automated payouts for your campaigns.
-                  </p>
-                ) : (
-                  <p className="font-body-md text-sm text-on-surface-variant/80 leading-relaxed">
-                    Connect your Stripe Standard account to receive automated creator payouts. Your KYC, identity, and bank information will be entered securely through Stripe.
-                  </p>
-                )}
-
-                {stripeError && (
-                  <div className="p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
-                    <span className="material-symbols-outlined text-sm">error</span>
-                    <span>{stripeError}</span>
-                  </div>
-                )}
+                <div className="shrink-0">
+                  {stripeStatus === "connected" ? (
+                    <button
+                      onClick={handleConnectStripe}
+                      disabled={stripeConnecting}
+                      className="w-full sm:w-auto px-5 py-2.5 border border-white/10 hover:border-white/20 bg-white/5 text-on-surface font-button-text text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {stripeConnecting ? (
+                        <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                      ) : (
+                        <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                      )}
+                      Manage Stripe Account
+                    </button>
+                  ) : stripeStatus === "action_required" ? (
+                    <button
+                      onClick={handleConnectStripe}
+                      disabled={stripeConnecting}
+                      className="w-full sm:w-auto px-6 py-2.5 bg-amber-500 text-black hover:bg-amber-400 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer"
+                    >
+                      {stripeConnecting ? (
+                        <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                      ) : (
+                        <span className="material-symbols-outlined text-[18px]">bolt</span>
+                      )}
+                      Complete Stripe Setup
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleConnectStripe}
+                      disabled={stripeConnecting}
+                      className="w-full sm:w-auto px-6 py-2.5 bg-primary text-[#0F1115] hover:brightness-110 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
+                    >
+                      {stripeConnecting ? (
+                        <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                      ) : (
+                        <span className="material-symbols-outlined text-[18px]">account_balance</span>
+                      )}
+                      Connect Stripe
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                {stripeStatus === "connected" ? (
-                  <button
-                    onClick={handleConnectStripe}
-                    disabled={stripeConnecting}
-                    className="px-5 py-2.5 border border-white/10 hover:border-white/20 bg-white/5 text-on-surface font-button-text text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2"
-                  >
-                    {stripeConnecting ? (
-                      <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-                    ) : (
-                      <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-                    )}
-                    Manage Stripe Account
-                  </button>
-                ) : stripeStatus === "action_required" ? (
-                  <button
-                    onClick={handleConnectStripe}
-                    disabled={stripeConnecting}
-                    className="px-6 py-3 bg-amber-500 text-black hover:bg-amber-400 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
-                  >
-                    {stripeConnecting ? (
-                      <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                    ) : (
-                      <span className="material-symbols-outlined text-[18px]">bolt</span>
-                    )}
-                    Complete Stripe Setup
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleConnectStripe}
-                    disabled={stripeConnecting}
-                    className="px-6 py-3 bg-primary text-[#0F1115] hover:brightness-110 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
-                  >
-                    {stripeConnecting ? (
-                      <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                    ) : (
-                      <span className="material-symbols-outlined text-[18px]">account_balance</span>
-                    )}
-                    Connect Stripe
-                  </button>
-                )}
-              </div>
+              {stripeError && (
+                <div className="mt-3 p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
+                  <span className="material-symbols-outlined text-sm">error</span>
+                  <span>{stripeError}</span>
+                </div>
+              )}
             </div>
-          </div>
           )}
 
-          {/* Minimalist Dashboard Placeholder */}
-          <div className="max-w-2xl bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 shadow-2xl">
-            <h3 className="font-headline-sm text-headline-sm text-primary mb-4 font-bold flex items-center gap-2">
-              <span className="material-symbols-outlined">dashboard</span>
-              Creator Studio Dashboard
-            </h3>
-            <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
-              Welcome to your Creator Workspace. Your profile is set up. You can manage your professional portfolio casting card, media stills, and external website links by visiting your workspace.
-            </p>
-            <div className="flex flex-wrap gap-4">
+          {/* Minimalist Dashboard Actions */}
+          <div className="max-w-2xl bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-6 sm:p-7 shadow-2xl">
+            <div className="flex items-center gap-2 mb-5">
+              <span className="material-symbols-outlined text-primary text-xl">dashboard</span>
+              <h3 className="font-headline-sm text-base sm:text-lg font-bold text-primary">
+                Creator Studio Dashboard
+              </h3>
+              <InfoTooltip
+                content="Direct shortcuts to edit your public casting portfolio, manage your crowdfunding campaigns, and review audience analytics."
+              />
+            </div>
+            <div className="flex flex-wrap gap-3 sm:gap-4">
               <Link
                 href="/creator/portfolio"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-button-text px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">edit_note</span>
                 Edit Portfolio
               </Link>
               <Link
                 href="/creator/campaigns"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-button-text px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">campaign</span>
                 My Campaigns
               </Link>
               <Link
                 href="/creator/analytics"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-button-text px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">monitoring</span>
                 View Analytics

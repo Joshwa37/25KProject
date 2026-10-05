@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { BACKEND_URL, readJson, authHeaders } from "@/lib/api";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
+import InfoTooltip from "@/components/InfoTooltip";
 
 
 type Overview = {
@@ -425,16 +426,17 @@ export default function AdminDashboardPage() {
       </section>
 
       {s.transactionsPending > 0 && (
-        <div className="bg-[#e09468]/10 border border-[#e09468]/30 rounded-xl p-5 flex items-start gap-3">
-          <span className="material-symbols-outlined text-[#e09468] text-[20px] mt-0.5">warning</span>
-          <div>
-            <p className="text-on-surface font-semibold text-sm mb-1">
-              {s.transactionsPending} contribution{s.transactionsPending === 1 ? "" : "s"} never completed
-            </p>
-            <p className="text-xs text-on-surface-variant leading-relaxed max-w-2xl">
-              These payment attempts were started but never confirmed, so {formatMoney(s.pendingValue)} is not counted
-              in any campaign total. Check that the Stripe webhook endpoint is registered and receiving events.
-            </p>
+        <div className="bg-[#e09468]/10 border border-[#e09468]/30 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-[#e09468] text-[20px]">warning</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-on-surface font-semibold text-xs sm:text-sm">
+                {s.transactionsPending} unconfirmed contribution{s.transactionsPending === 1 ? "" : "s"} ({formatMoney(s.pendingValue)})
+              </span>
+              <InfoTooltip
+                content="These payment attempts were started but never confirmed by Stripe webhooks, so their amounts are excluded from campaign totals. Verify that your Stripe webhook endpoints are active."
+              />
+            </div>
           </div>
         </div>
       )}

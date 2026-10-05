@@ -7,6 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { BACKEND_URL, apiFetch, readJson } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import InfoTooltip from "@/components/InfoTooltip";
 import {
   validateFields,
   summariseErrors,
@@ -488,7 +489,7 @@ export default function CampaignFundPage() {
             </div>
 
             {/* Amount input in USD */}
-            <div className="relative mb-4">
+            <div className="relative mb-3">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-primary">$</span>
               <input
                 id="donationInput"
@@ -498,26 +499,22 @@ export default function CampaignFundPage() {
                 required
                 value={donationInput}
                 onChange={(e) => setDonationInput(e.target.value)}
-                className={"w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-16 text-2xl font-bold text-on-surface outline-none transition-all font-mono" + invalidRing(fieldErrors.donationInput)}
+                className={"w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-24 text-2xl font-bold text-on-surface outline-none transition-all font-mono" + invalidRing(fieldErrors.donationInput)}
                 placeholder="50"
                 {...fieldStateProps("donationInput", fieldErrors.donationInput)}
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-on-surface-variant font-mono">
-                USD
-              </span>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                <span className="text-sm font-bold text-on-surface-variant font-mono">
+                  USD
+                </span>
+                <InfoTooltip
+                  content="Campaigns are funded and accounted for in USD. If your bank or payment method uses another currency, your provider will convert it at checkout."
+                  learnMoreHref="/how-it-works"
+                  learnMoreText="Currency & payment details"
+                />
+              </div>
             </div>
             <FieldError name="donationInput" message={fieldErrors.donationInput} />
-
-            {/* Concise Currency & Payment Explanation */}
-            <div className="bg-surface-container/60 border border-white/10 rounded-xl p-3.5 mb-5 text-xs text-on-surface-variant/80 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-primary text-[11px] font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined text-[15px]">info</span>
-                <span>Currency & Payment Notice</span>
-              </div>
-              <p className="leading-relaxed text-[11px]">
-                Campaigns are funded and accounted for in USD. Your bank, card issuer, or payment provider may apply currency conversion if your funding source uses another currency.
-              </p>
-            </div>
 
             {/* Donor Info */}
             <div className="space-y-3 border-t border-white/5 pt-5">
@@ -755,7 +752,14 @@ export default function CampaignFundPage() {
                 <span className="text-white font-bold">{formatMoney(donationAmount)}</span>
               </div>
               <div className="flex justify-between font-bold border-t border-white/5 pt-2 mt-1">
-                <span className="text-primary">Authoritative Campaign Credit</span>
+                <span className="text-primary flex items-center gap-1">
+                  Authoritative Campaign Credit
+                  <InfoTooltip
+                    content="Your USD contribution credits the film's campaign once confirmed by Stripe. Contributions are film community support, not financial investments or company equity."
+                    learnMoreHref="/how-it-works"
+                    learnMoreText="Contribution policy"
+                  />
+                </span>
                 <span className="text-primary text-base font-mono">${Number(donationAmount || 0).toFixed(2)} USD</span>
               </div>
             </div>

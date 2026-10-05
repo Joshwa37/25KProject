@@ -14,6 +14,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { getStatesForCountry } from "@/lib/constants";
 import { BACKEND_URL, apiFetch, authHeaders, getFreshAccessToken, ApiError, type StripeConnectStatus } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
+import InfoTooltip from "@/components/InfoTooltip";
 import {
   validateFields,
   summariseErrors,
@@ -801,54 +802,55 @@ export default function CreatorCampaignsPage() {
       </div>
 
       {stripeReady === false && (
-        <div className="mb-6 rounded-lg border border-primary/30 bg-primary/5 px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
-          <span className="material-symbols-outlined text-primary text-[22px] shrink-0" aria-hidden="true">
-            verified_user
-          </span>
-          <div className="flex-1">
-            <p className="text-sm text-on-surface font-semibold mb-1">
-              Verify your identity to start a campaign
-            </p>
-            <p className="text-sm text-on-surface-variant leading-relaxed">
-              Running a funding campaign means receiving money from backers, so Stripe has to verify
-              who you are first. It takes a few minutes, happens entirely on Stripe, and this platform
-              never sees your bank or identity details. Nothing else here needs it — your talent
-              profile works without it.
-            </p>
+        <div className="mb-6 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="material-symbols-outlined text-primary text-[22px] shrink-0" aria-hidden="true">
+              verified_user
+            </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="text-sm text-on-surface font-semibold">
+                Stripe identity verification required to launch campaigns
+              </p>
+              <InfoTooltip
+                content="Running a funding campaign requires Stripe identity verification. Handled entirely on Stripe's hosted onboarding; Arishu Films never handles or stores your bank or identity details."
+                learnMoreHref="/how-it-works"
+                learnMoreText="Learn how payouts work"
+              />
+            </div>
           </div>
           <Link
             href="/creator"
-            className="shrink-0 bg-primary text-[#0F1115] font-bold text-sm px-5 py-2.5 rounded-lg hover:brightness-110 transition-all text-center"
+            className="shrink-0 bg-primary text-[#0F1115] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg hover:brightness-110 transition-all text-center"
           >
             Verify with Stripe
           </Link>
         </div>
       )}
 
-      {/* Active-campaign quota. Shown always, not just when full, so the limit is
-          never a surprise at the moment someone wants to create something. */}
+      {/* Active-campaign quota */}
       <div
-        className={`mb-6 rounded-lg border px-4 py-3 flex items-start gap-2.5 text-sm ${
+        className={`mb-6 rounded-lg border px-4 py-2.5 flex items-center justify-between gap-3 text-sm ${
           atActiveLimit
             ? "border-orange-400/30 bg-orange-400/5 text-orange-300"
             : "border-white/10 bg-surface-container/30 text-on-surface-variant"
         }`}
       >
-        <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
-          {atActiveLimit ? "info" : "campaign"}
-        </span>
-        <span>
-          <strong className="text-on-surface">
-            {activeCampaigns.length} of {MAX_ACTIVE_CAMPAIGNS}
-          </strong>{" "}
-          active campaigns in use.
-          {atActiveLimit
-            ? " Close one to free a slot — closing is immediate and deletes nothing."
-            : ` You can start ${MAX_ACTIVE_CAMPAIGNS - activeCampaigns.length} more.`}
-          {finishedCampaigns.length > 0 && (
-            <> {finishedCampaigns.length} finished campaign{finishedCampaigns.length === 1 ? "" : "s"} {finishedCampaigns.length === 1 ? "does" : "do"} not count towards this.</>
-          )}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+            {atActiveLimit ? "info" : "campaign"}
+          </span>
+          <span>
+            Active Campaigns: <strong className="text-on-surface">{activeCampaigns.length} of {MAX_ACTIVE_CAMPAIGNS}</strong> in use
+          </span>
+          <InfoTooltip
+            content={`Creators may run up to ${MAX_ACTIVE_CAMPAIGNS} active campaigns concurrently. Finished or closed campaigns do not count toward this limit. Closing a campaign is immediate, frees a slot right away, and permanently preserves all financial records.`}
+            learnMoreHref="/how-it-works"
+            learnMoreText="Campaign lifecycle guide"
+          />
+        </div>
+        {atActiveLimit && (
+          <span className="text-xs text-orange-300/90 font-medium">Slot limit reached</span>
+        )}
       </div>
 
       {/* Feedback */}
@@ -980,9 +982,16 @@ export default function CreatorCampaignsPage() {
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <FieldLabel htmlFor="c-goal" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>
-                    Funding Goal (USD $)
-                  </FieldLabel>
+                  <div className="flex items-center">
+                    <FieldLabel htmlFor="c-goal" className="font-label-caps text-label-caps text-on-surface-variant text-xs" required>
+                      Funding Goal (USD $)
+                    </FieldLabel>
+                    <InfoTooltip
+                      content="Campaign accounting and backer contributions are processed in USD. A 1% platform fee is deducted upon campaign closure and payout settlement."
+                      learnMoreHref="/how-it-works"
+                      learnMoreText="Platform fee terms"
+                    />
+                  </div>
                   <input
                     id="c-goal"
                     type="number" min="1" step="0.01" required value={form.goal_amount}
@@ -999,7 +1008,14 @@ export default function CreatorCampaignsPage() {
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Status</FieldLabel>
+                  <div className="flex items-center">
+                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant text-xs">Status</FieldLabel>
+                    <InfoTooltip
+                      content="Draft campaigns remain private to you. Funding Live submits your campaign for review and publishes it to the public directory."
+                      learnMoreHref="/how-it-works"
+                      learnMoreText="Approval lifecycle"
+                    />
+                  </div>
                   <select
                     value={form.status}
                     onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
@@ -1011,7 +1027,12 @@ export default function CreatorCampaignsPage() {
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <FieldLabel htmlFor="c-days" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Duration (Days)</FieldLabel>
+                  <div className="flex items-center">
+                    <FieldLabel htmlFor="c-days" className="font-label-caps text-label-caps text-on-surface-variant text-xs" required>Duration (Days)</FieldLabel>
+                    <InfoTooltip
+                      content="Choose between 1 and 365 days. Active campaigns can also be extended before the deadline expires."
+                    />
+                  </div>
                   <input
                     id="c-days"
                     type="number" min="1" max="365" required value={form.days_left}
