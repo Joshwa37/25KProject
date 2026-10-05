@@ -1202,10 +1202,11 @@ export default function CreatorCampaignsPage() {
               Extending <strong className="text-on-surface">{extendingCampaign.title}</strong>.
               Current days left: <strong className="text-primary">{getDaysLeft(extendingCampaign)}</strong>
             </p>
-            <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5">
+            <FieldLabel htmlFor="extendDays" className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5" required>
               Add how many days?
-            </label>
+            </FieldLabel>
             <input
+              id="extendDays"
               type="number" min="1" max="365" value={extendDays}
               onChange={(e) => { setExtendDays(e.target.value); setExtendFieldError(""); }}
               className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all" + invalidRing(extendFieldError)}

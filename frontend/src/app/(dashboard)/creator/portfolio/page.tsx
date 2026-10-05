@@ -1342,7 +1342,7 @@ export default function PortfolioPage() {
 
                       {/* Country Dropdown */}
                       <div className="space-y-1">
-                        <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">Country <span className="text-error" aria-hidden="true">*</span></p>
+                        <p className="text-[10px] text-on-surface-variant/60 uppercase tracking-widest">Country <span className="text-red-500 font-bold ml-1" aria-hidden="true">*</span></p>
                         <div className="relative">
                           <input
                             type="text"

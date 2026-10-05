@@ -29,7 +29,7 @@ export function FieldLabel({
     <label htmlFor={htmlFor} className={className}>
       {children}
       {required && (
-        <span className="text-error ml-0.5" aria-hidden="true">
+        <span className="text-red-500 font-bold ml-1 inline-block" aria-hidden="true">
           *
         </span>
       )}
@@ -83,7 +83,7 @@ export function invalidRing(message?: string): string {
 export function RequiredLegend({ className = "" }: { className?: string }) {
   return (
     <p className={`text-xs text-on-surface-variant/60 ${className}`}>
-      Fields marked <span className="text-error">*</span> are required.
+      Fields marked <span className="text-red-500 font-bold">*</span> are required.
     </p>
   );
 }

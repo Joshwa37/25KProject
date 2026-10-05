@@ -489,29 +489,34 @@ export default function CampaignFundPage() {
             </div>
 
             {/* Amount input in USD */}
-            <div className="relative mb-3">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-primary">$</span>
-              <input
-                id="donationInput"
-                type="number"
-                min={1}
-                max={25000}
-                required
-                value={donationInput}
-                onChange={(e) => setDonationInput(e.target.value)}
-                className={"w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-24 text-2xl font-bold text-on-surface outline-none transition-all font-mono" + invalidRing(fieldErrors.donationInput)}
-                placeholder="50"
-                {...fieldStateProps("donationInput", fieldErrors.donationInput)}
-              />
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                <span className="text-sm font-bold text-on-surface-variant font-mono">
-                  USD
-                </span>
-                <InfoTooltip
-                  content="Campaigns are funded and accounted for in USD. If your bank or payment method uses another currency, your provider will convert it at checkout."
-                  learnMoreHref="/how-it-works"
-                  learnMoreText="Currency & payment details"
+            <div className="space-y-1.5 mb-3">
+              <FieldLabel htmlFor="donationInput" className="block text-[10px] uppercase tracking-widest text-on-surface-variant/70 font-bold" required>
+                Contribution Amount (USD)
+              </FieldLabel>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-primary">$</span>
+                <input
+                  id="donationInput"
+                  type="number"
+                  min={1}
+                  max={25000}
+                  required
+                  value={donationInput}
+                  onChange={(e) => setDonationInput(e.target.value)}
+                  className={"w-full bg-surface border border-white/10 focus:border-primary rounded-xl py-3.5 pl-9 pr-24 text-2xl font-bold text-on-surface outline-none transition-all font-mono" + invalidRing(fieldErrors.donationInput)}
+                  placeholder="50"
+                  {...fieldStateProps("donationInput", fieldErrors.donationInput)}
                 />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-on-surface-variant font-mono">
+                    USD
+                  </span>
+                  <InfoTooltip
+                    content="Campaigns are funded and accounted for in USD. If your bank or payment method uses another currency, your provider will convert it at checkout."
+                    learnMoreHref="/how-it-works"
+                    learnMoreText="Currency & payment details"
+                  />
+                </div>
               </div>
             </div>
             <FieldError name="donationInput" message={fieldErrors.donationInput} />
