@@ -49,6 +49,29 @@ const FAQ_GROUPS: {
         ],
         link: { label: "Eligibility in the Terms", href: "/terms#eligibility" },
       },
+      {
+        q: "How do I change my registered phone number?",
+        a: [
+          "Navigate to your Account Settings (/settings) under the Security section and select Change Phone Number.",
+          "For security, this requires a two-stage verification: we first send a verification code to your current registered number to verify your identity. Once confirmed, you enter your new number and verify it with a second code.",
+        ],
+      },
+      {
+        q: "How do I remove my public creator profile?",
+        a: [
+          "In Account Settings (/settings) under Public Creator Profile, select Remove Public Creator Profile.",
+          "This removes your talent listing from public discovery and deletes your portfolio media, while keeping your account login, campaigns, and contributions fully active.",
+        ],
+      },
+      {
+        q: "How do I permanently delete my account?",
+        a: [
+          "In Account Settings (/settings) under Account Management, click Delete Account.",
+          "You will review what will be deleted, type CONFIRM, and verify the action with a code sent to your registered phone.",
+          "Note: If you own campaigns that have received contributions or have payouts in transit, account deletion is blocked until financial processing is resolved.",
+        ],
+        link: { label: "Data retention details", href: "/privacy#account-deletion,-profile-removal-&-campaign-retention" },
+      },
     ],
   },
   {
@@ -59,7 +82,7 @@ const FAQ_GROUPS: {
         q: "Who can see my profile?",
         a: [
           "Talent profiles are public by design — that is how filmmakers and casting professionals find you. Anything you publish can be seen by anyone and may appear in search engines.",
-          "Your account telephone number is never published. It is used only to send your sign-in code.",
+          "Your account telephone number is never published. It is used only to send your verification codes.",
         ],
         link: { label: "What we publish", href: "/privacy#information-you-make-public" },
       },
@@ -79,8 +102,8 @@ const FAQ_GROUPS: {
       {
         q: "How do I delete my profile?",
         a: [
-          "You can delete your creator profile from the portfolio page. That removes your portfolio information and portfolio images but keeps your login, so you can start again later.",
-          "Campaigns you have created and their financial records are kept, because contributors are entitled to a record of what they supported.",
+          "You can remove your creator profile in Account Settings (/settings) or on the portfolio page. That removes your portfolio media and talent directory listing but keeps your login account active.",
+          "Campaigns you have created and their financial records are kept, because contributors are entitled to an immutable record of what they supported.",
         ],
       },
     ],
@@ -115,6 +138,13 @@ const FAQ_GROUPS: {
         q: "Can I extend my deadline?",
         a: [
           "Yes. Use the extend option on your campaign card to add more days. You can also close a campaign early, which stops it accepting further contributions.",
+        ],
+      },
+      {
+        q: "Can I delete a campaign that has received contributions?",
+        a: [
+          "No. A campaign that has received contributions from supporters cannot be deleted. The database enforces this strictly: payment, contributor receipt, and settlement records must remain on permanent record for accounting and audit compliance.",
+          "If you wish to stop receiving contributions, you can close the campaign instead. Campaigns with $0 raised and no contributions can be deleted permanently via phone verification.",
         ],
       },
     ],

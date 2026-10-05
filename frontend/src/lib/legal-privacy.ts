@@ -180,13 +180,30 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         type: "list",
         items: [
           "Account and profile information is kept while your account is active.",
-          "Verification codes are short-lived and are deleted automatically within 24 hours.",
-          "Records of contributions and payouts are kept for as long as required for financial, accounting, tax and fraud-prevention purposes, which is normally at least six years.",
-          "Campaign records and review decisions are kept as a record of what was published and approved on the Platform.",
-          "Server logs are kept for a limited period for security and troubleshooting.",
+          "Phone verification codes (WhatsApp OTP) are short-lived (5-minute expiry) and are purged automatically within 24 hours.",
+          "Records of contributions, settlements, and Stripe processor metadata are retained for as long as required for financial, accounting, tax, and fraud-prevention compliance, which is normally at least six years under UK statutory requirements.",
+          "Campaign records and review decisions are kept as a permanent record of what was published and approved on the Platform.",
+          "Server security and audit logs are kept for a limited period for security, fraud investigation, and troubleshooting.",
         ],
       },
-      { type: "p", text: "If you delete your creator profile, your portfolio information and portfolio images are removed. Campaigns you have created, and the financial records associated with them, are retained because they form part of the transaction history owed to the people who contributed." },
+    ],
+  },
+
+  {
+    heading: "Account Deletion, Profile Removal & Campaign Retention",
+    blocks: [
+      { type: "p", text: "We provide dedicated self-service controls in your Account Settings (/settings) allowing you to manage your profile visibility, phone verification, and account lifecycle:" },
+      {
+        type: "list",
+        items: [
+          "Removing Public Creator Profile: In Settings → Creator Profile, you may choose to remove your public talent profile. This removes your listing from the public Talent directory and deletes your portfolio showreels, headshots, and media. Your login account, credentials, campaigns, and contribution history remain fully active.",
+          "Changing Your Phone Number: In Settings → Security, you can update your registered phone number through a secure two-stage verification process. An OTP is first sent to your current registered number to verify ownership, followed by a second verification code to your new number before any change is recorded.",
+          "Deleting Your Account: In Settings → Account Management, you can request permanent account deletion. This process is protected by multiple confirmation layers: a summary of consequences, typing CONFIRM, and entering an OTP sent to your registered phone. Account deletion permanently destroys your authentication credentials, profile data, creator portfolio, and unfunded campaigns ($0).",
+          "Campaigns with Contributions: If a campaign has received contributions from backers, it cannot be deleted. Deleting a funded campaign would destroy the payment audit trail and backer receipt history. Creators may close funded campaigns to stop fundraising, but the record of funds collected and settled must remain on file.",
+          "Account Deletion Financial Blockers: If you own campaigns that have received contributions, or if a Stripe payout transfer is in transit, account deletion cannot proceed until the financial state is resolved. Financial transaction ledgers and accounting records are retained for statutory compliance and cannot be erased upon request.",
+          "Stripe Connect Disconnection: When an eligible creator account is deleted, the platform authorization link to Stripe Connect is revoked. Your independent Stripe account remains subject to Stripe's own terms and retention policies.",
+        ],
+      },
     ],
   },
 
@@ -206,8 +223,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           "Withdraw consent where we rely on it, without affecting anything done beforehand.",
         ],
       },
-      { type: "p", text: "You can exercise most of these rights directly in the Platform by editing or deleting your profile. For anything else, contact us using the details below. We will respond within one month." },
-      { type: "p", text: "Please note that we may not be able to delete records of completed contributions, because we are required to keep accurate financial records and because contributors are entitled to a record of what they supported." },
+      { type: "p", text: "You can exercise your account management rights directly in your Account Settings (/settings). For specific data requests or questions, contact us using the details below. We will respond within one month." },
+      { type: "p", text: "Please note that we cannot delete records of completed contributions or settled campaigns, because we are legally obligated to maintain accurate financial and tax accounting records (minimum 6 years) and because supporters are entitled to an immutable record of what they backed." },
     ],
   },
 

@@ -164,6 +164,7 @@ export default function CreatorCampaignsPage() {
   const [success, setSuccess] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteModalCampaign, setDeleteModalCampaign] = useState<Campaign | null>(null);
 
   // Extend / Close state
   const [showExtend, setShowExtend] = useState(false);
@@ -523,64 +524,8 @@ export default function CreatorCampaignsPage() {
   };
 
 
-  const handleDelete = async (id: string) => {
-    if (!user) return;
-    const targetCampaign = campaigns.find((c) => c.id === id);
-    if (targetCampaign && hasContributions(targetCampaign)) {
-      setError(
-        "This campaign has received contributions, so it cannot be deleted — its payment and settlement history has to stay on record. Close it instead."
-      );
-      return;
-    }
-    if (
-      !confirm(
-        `Delete "${targetCampaign?.title ?? "this campaign"}" permanently? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    setDeletingId(id);
-    setError("");
-    try {
-      // The row goes first. Removing the cover image beforehand meant that a
-      // refused delete — which is exactly what the trigger in migration 0013
-      // does for a funded campaign — destroyed the artwork of a campaign that
-      // still existed.
-      const { error: err } = await supabase
-        .from("campaigns")
-        .delete()
-        .eq("id", id)
-        .eq("creator_id", user.id);
-
-      if (err) throw err;
-
-      // Only now is the image genuinely orphaned. Best-effort: a leftover file
-      // is untidy, a lost one is not recoverable.
-      if (targetCampaign?.cover_image_url) {
-        try {
-          const marker = "/public/actor-photos/";
-          const idx = targetCampaign.cover_image_url.indexOf(marker);
-          if (idx !== -1) {
-            const filePath = decodeURIComponent(targetCampaign.cover_image_url.substring(idx + marker.length));
-            await supabase.storage.from("actor-photos").remove([filePath]);
-          }
-        } catch (storageErr) {
-          console.warn("Could not remove campaign cover file:", storageErr);
-        }
-      }
-
-      setCampaigns((c) => c.filter((x) => x.id !== id));
-      setSuccess("Campaign deleted.");
-    } catch (err) {
-      const raw = errorMessage(err);
-      setError(
-        raw.includes("CAMPAIGN_HAS_CONTRIBUTIONS")
-          ? "This campaign has received contributions, so it cannot be deleted — its payment and settlement history has to stay on record. Close it instead."
-          : "Failed to delete campaign: " + raw
-      );
-    } finally {
-      setDeletingId(null);
-    }
+  const handleDelete = (c: Campaign) => {
+    setDeleteModalCampaign(c);
   };
 
 
@@ -1344,21 +1289,15 @@ export default function CreatorCampaignsPage() {
                             </span>
                             {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                           </button>
-                          {/* Only offered when the campaign took no money. A funded
-                              campaign is refused by the database trigger in
-                              migration 0013, because public.payments and
-                              public.campaign_payouts reference it. */}
+                          {/* Deletion action handled via secure verification modal */}
                           {!hasContributions(c) && (
                             <button
-                              onClick={() => handleDelete(c.id)}
-                              disabled={deletingId === c.id}
+                              onClick={() => handleDelete(c)}
                               title="Delete this campaign permanently"
-                              className="mt-2 w-full py-2 text-xs font-bold uppercase tracking-wider rounded-lg border border-error/30 text-error hover:bg-error/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              className="mt-2 w-full py-2 text-xs font-bold uppercase tracking-wider rounded-lg border border-error/30 text-error hover:bg-error/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[14px]">
-                                {deletingId === c.id ? "hourglass_empty" : "delete"}
-                              </span>
-                              {deletingId === c.id ? "Deleting…" : "Delete"}
+                              <span className="material-symbols-outlined text-[14px]">delete</span>
+                              Delete
                             </button>
                           )}
                         </div>
@@ -1414,6 +1353,259 @@ export default function CreatorCampaignsPage() {
       )}
 
 
+      {/* DELETE CAMPAIGN VERIFICATION MODAL */}
+      {deleteModalCampaign && (
+        <DeleteCampaignModal
+          campaign={deleteModalCampaign}
+          onClose={() => setDeleteModalCampaign(null)}
+          onDeleted={(id) => {
+            setCampaigns((prev) => prev.filter((x) => x.id !== id));
+            setSuccess("Campaign deleted successfully.");
+            setDeleteModalCampaign(null);
+          }}
+          onCloseCampaign={(c) => {
+            setDeleteModalCampaign(null);
+            handleClose(c);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPONENT: DELETE CAMPAIGN MODAL (OTP VERIFIED WITH FINANCIAL CHECKS)
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface DeleteCampaignModalProps {
+  campaign: Campaign;
+  onClose: () => void;
+  onDeleted: (campaignId: string) => void;
+  onCloseCampaign: (campaign: Campaign) => void;
+}
+
+function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: DeleteCampaignModalProps) {
+  const [step, setStep] = useState<1 | 2>(1); // 1: confirm / warning, 2: OTP
+  const [otp, setOtp] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [maskedPhone, setMaskedPhone] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  const hasFunds = hasContributions(campaign);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((prev) => prev - 1), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  const handleRequestOtp = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Authentication required.");
+
+      const res = await apiFetch<{ success: boolean; maskedPhone: string }>(
+        `/api/creator/campaigns/${campaign.id}/request-delete-otp`,
+        {
+          method: "POST",
+          headers: authHeaders(session.access_token, true),
+        }
+      );
+
+      setMaskedPhone(res.maskedPhone);
+      setStep(2);
+      setCooldown(60);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to send verification code.";
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otp || otp.length < 6) {
+      setError("Please enter the 6-digit verification code.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Authentication required.");
+
+      await apiFetch(`/api/creator/campaigns/${campaign.id}/delete`, {
+        method: "POST",
+        headers: authHeaders(session.access_token, true),
+        body: JSON.stringify({ otp: otp.trim() }),
+      });
+
+      onDeleted(campaign.id);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete campaign.";
+      setError(msg);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in text-left">
+      <div className="bg-[#120E10] border border-red-500/30 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative">
+        <button
+          onClick={onClose}
+          disabled={loading}
+          className="absolute top-5 right-5 text-on-surface-variant hover:text-white transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[20px]">close</span>
+        </button>
+
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+            <span className="material-symbols-outlined text-2xl">delete_forever</span>
+          </div>
+          <div>
+            <h2 className="text-lg font-bold font-headline-sm text-red-300">
+              {hasFunds ? "Campaign Has Received Contributions" : "Delete Campaign"}
+            </h2>
+            <p className="text-xs text-on-surface-variant font-mono truncate max-w-xs">{campaign.title}</p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+            <span className="material-symbols-outlined text-base">error</span>
+            <span>{error}</span>
+          </div>
+        )}
+
+        {hasFunds ? (
+          /* CAMPAIGN HAS CONTRIBUTIONS -> BLOCKED FROM DELETION */
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2">
+              <p className="font-semibold text-white">This campaign cannot be deleted.</p>
+              <p className="leading-relaxed text-on-surface-variant">
+                This campaign has received contributions from supporters. Under regulatory accounting and UK law, payment and settlement records must remain on permanent record.
+              </p>
+              <div className="pt-1 border-t border-white/5 space-y-1 text-white">
+                <p>• Total Raised: <strong>${(Number(campaign.raised_amount) || 0).toFixed(2)}</strong></p>
+                <p>• Backers: <strong>{campaign.backers_count || 0}</strong></p>
+                <p>• Status: <strong>{campaign.status}</strong></p>
+              </div>
+            </div>
+
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              If you wish to end fundraising, you can <strong>close the campaign</strong> instead. Closing frees your active campaign slot while safely preserving the financial history.
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+              >
+                Cancel
+              </button>
+              {campaign.status !== "Closed" && (
+                <button
+                  type="button"
+                  onClick={() => onCloseCampaign(campaign)}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-black hover:bg-amber-400 transition-all cursor-pointer shadow-md"
+                >
+                  Close Campaign Instead
+                </button>
+              )}
+            </div>
+          </div>
+        ) : step === 1 ? (
+          /* $0 CAMPAIGN -> STEP 1 CONFIRMATION */
+          <div className="space-y-4">
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Are you sure you want to permanently delete <strong>&quot;{campaign.title}&quot;</strong>? This campaign has received zero contributions and will be permanently erased along with its artwork.
+            </p>
+
+            <p className="text-[11px] text-amber-400/90 bg-amber-500/10 p-3 rounded-lg border border-amber-500/20">
+              For security, a verification code will be sent to your registered phone number.
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+              >
+                Keep Campaign
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleRequestOtp}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white transition-all cursor-pointer shadow-md"
+              >
+                {loading ? "Sending Code..." : "Send Verification Code"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* $0 CAMPAIGN -> STEP 2 OTP VERIFICATION */
+          <form onSubmit={handleConfirmDelete} className="space-y-4">
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              We sent a verification code to your registered phone number ending in{" "}
+              <strong className="text-white">{maskedPhone.slice(-4) || "your registered number"}</strong>.
+            </p>
+
+            <div>
+              <label htmlFor="camp-del-otp" className="block text-xs font-semibold text-white mb-1.5">
+                Verification Code <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="camp-del-otp"
+                type="text"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="6-digit code"
+                autoFocus
+                className="w-full bg-[#181114] border border-red-500/30 focus:border-red-500 rounded-xl px-4 py-3 text-center text-lg font-mono tracking-widest text-white outline-none transition-colors"
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <button
+                type="button"
+                disabled={cooldown > 0 || loading}
+                onClick={handleRequestOtp}
+                className="text-primary hover:underline disabled:text-on-surface-variant/40 disabled:no-underline cursor-pointer"
+              >
+                {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading || otp.length < 6}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white disabled:opacity-40 transition-all cursor-pointer shadow-lg hover:shadow-red-600/30"
+              >
+                {loading ? "Deleting..." : "Delete Campaign Permanently"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

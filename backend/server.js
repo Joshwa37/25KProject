@@ -335,6 +335,7 @@ const OTP_RETENTION_MS      = 24 * 60 * 60 * 1000;
 // detect it once and fall back to leaving guesses uncounted rather than
 // breaking login. Send-rate limiting works either way.
 let otpAttemptsColumnAvailable = true;
+let otpPurposeColumnAvailable = true;
 function isMissingColumnError(err) {
   return !!err && (
     err.code === "PGRST204" ||
@@ -344,13 +345,14 @@ function isMissingColumnError(err) {
       err.message.includes("schema cache") ||
       err.message.includes("attempts") ||
       err.message.includes("code_hash") ||
+      err.message.includes("purpose") ||
       err.message.includes("stripe_")
     ))
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// OTP STORAGE
+// OTP STORAGE & PURPOSE SEPARATION
 //
 // Codes are stored as a keyed digest, never as readable text — see migration
 // 0012. A bare SHA-256 would be useless protection here, because six digits is
@@ -358,27 +360,29 @@ function isMissingColumnError(err) {
 // key (SERVER_SECRET) lives in the environment, so a stolen database alone does
 // not reveal a usable code.
 //
-// If SERVER_SECRET is missing, or migration 0012 has not been applied yet, the
-// code falls back to the previous plaintext behaviour rather than locking
-// everyone out of login — the same graceful degradation used for `attempts`.
+// Distinct purposes (AUTH, PHONE_CHANGE_CURRENT, PHONE_CHANGE_NEW, ACCOUNT_DELETE,
+// CAMPAIGN_DELETE) are bound directly into the HMAC digest calculation and
+// stored in whatsapp_otps.purpose. This prevents cross-purpose reuse even if an
+// attacker attempts to use a login OTP for account deletion.
 // ─────────────────────────────────────────────────────────────────────────────
 const OTP_HMAC_KEY = (process.env.SERVER_SECRET || "").trim();
 let otpHashColumnAvailable = true;
 
-function hashOtpCode(code) {
+function hashOtpCode(code, purpose = "AUTH") {
   if (!OTP_HMAC_KEY) return null;
-  return crypto.createHmac("sha256", OTP_HMAC_KEY).update(String(code)).digest("hex");
+  const payload = purpose && purpose !== "AUTH" ? `${code}:${purpose}` : String(code);
+  return crypto.createHmac("sha256", OTP_HMAC_KEY).update(payload).digest("hex");
 }
 
 /**
  * Constant-time comparison of a submitted code against a stored row, preferring
  * the digest and accepting a plaintext row only while one still exists.
  */
-function otpCodeMatches(submitted, row) {
+function otpCodeMatches(submitted, row, purpose = "AUTH") {
   const candidate = String(submitted).trim();
 
   if (row.code_hash) {
-    const digest = hashOtpCode(candidate);
+    const digest = hashOtpCode(candidate, purpose);
     if (!digest) return false;
     const a = Buffer.from(digest);
     const b = Buffer.from(String(row.code_hash));
@@ -393,6 +397,81 @@ function otpCodeMatches(submitted, row) {
   }
 
   return false;
+}
+
+/**
+ * Mask a phone number for display (e.g. +91 9876543210 -> +91 ******3210)
+ * Keeps country code / prefix and last 4 digits.
+ */
+function maskPhoneNumber(phone) {
+  if (!phone || typeof phone !== "string") return "";
+  const cleaned = phone.trim().replace(/\s+/g, "");
+  if (cleaned.length <= 6) return cleaned;
+  const prefix = cleaned.slice(0, 3);
+  const suffix = cleaned.slice(-4);
+  return `${prefix} ******${suffix}`;
+}
+
+/**
+ * Creates a cryptographically signed verification ticket (HMAC-SHA256)
+ */
+function createSignedTicket(payload, expiresInMs = 10 * 60 * 1000) {
+  const data = {
+    ...payload,
+    exp: Date.now() + expiresInMs,
+  };
+  const jsonStr = JSON.stringify(data);
+  const b64 = Buffer.from(jsonStr).toString("base64url");
+  const secret = OTP_HMAC_KEY || "arishu_secure_ticket_key_fallback";
+  const sig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  return `${b64}.${sig}`;
+}
+
+/**
+ * Verifies a cryptographically signed verification ticket
+ */
+function verifySignedTicket(ticket) {
+  if (!ticket || typeof ticket !== "string" || !ticket.includes(".")) return null;
+  const [b64, sig] = ticket.split(".");
+  const secret = OTP_HMAC_KEY || "arishu_secure_ticket_key_fallback";
+  const expectedSig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    if (Date.now() > data.exp) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Structured security audit logging
+ */
+async function logSecurityAudit(event, userId, details = {}, req = null) {
+  const ipAddress = req?.headers ? (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || null) : null;
+  console.log(`[SECURITY_AUDIT] event=${event} userId=${userId || "anonymous"} details=${JSON.stringify(details)}`);
+
+  // Never log sensitive data
+  const safeDetails = { ...details };
+  delete safeDetails.otp;
+  delete safeDetails.code;
+  delete safeDetails.password;
+  delete safeDetails.secret;
+
+  try {
+    await supabaseAdmin.from("security_audit_logs").insert({
+      user_id: userId || null,
+      event,
+      details: safeDetails,
+      ip_address: typeof ipAddress === "string" ? ipAddress.split(",")[0].trim() : null,
+    });
+  } catch (err) {
+    // Graceful fallback if table not yet created
+    console.warn("Non-fatal: Could not insert security_audit_logs row:", err.message);
+  }
 }
 
 // Returns { allowed: true } or { allowed: false, status, error }
@@ -927,158 +1006,1056 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
   }
 });
 
-// Endpoint: Delete Creator Profile (actor_profiles only — does NOT delete login account)
-app.post("/api/auth/delete-account", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Unauthorized. No session token provided." });
+// ─────────────────────────────────────────────────────────────────────────────
+// CREATOR PROFILE REMOVAL HELPER
+// ─────────────────────────────────────────────────────────────────────────────
+const BUCKET_ACTOR_PHOTOS = "actor-photos";
+const PORTFOLIO_FOLDERS = ["profile", "title-card", "portfolio"];
+
+async function deletePortfolioStorageFiles(userId) {
+  let removedTotal = 0;
+  for (const subfolder of PORTFOLIO_FOLDERS) {
+    const folderPath = `${userId}/${subfolder}`;
+    try {
+      const { data: subFiles, error: subErr } = await supabaseAdmin.storage
+        .from(BUCKET_ACTOR_PHOTOS)
+        .list(folderPath);
+
+      if (subErr || !subFiles || subFiles.length === 0) continue;
+
+      const subPaths = subFiles.map((f) => `${folderPath}/${f.name}`);
+      const { error: removeErr } = await supabaseAdmin.storage
+        .from(BUCKET_ACTOR_PHOTOS)
+        .remove(subPaths);
+
+      if (!removeErr) removedTotal += subPaths.length;
+    } catch (err) {
+      console.warn(`Portfolio storage cleanup notice for ${folderPath}:`, err.message);
+    }
+  }
+  return removedTotal;
+}
+
+async function deleteCreatorProfile(userId, req = null) {
+  console.log(`[Creator Profile] Removing actor_profiles & portfolio files for user: ${userId}`);
+
+  // 1. Delete actor_payout_details for this profile
+  await supabaseAdmin
+    .from("actor_payout_details")
+    .delete()
+    .eq("profile_id", userId);
+
+  // 2. Delete portfolio images from actor-photos bucket
+  await deletePortfolioStorageFiles(userId);
+
+  // 3. Delete actor_profiles row
+  const { error: actorDeleteErr } = await supabaseAdmin
+    .from("actor_profiles")
+    .delete()
+    .eq("user_id", userId);
+
+  if (actorDeleteErr) {
+    console.error("actor_profiles delete error:", actorDeleteErr);
+    throw actorDeleteErr;
   }
 
-  const accessToken = authHeader.split(" ")[1];
+  await logSecurityAudit("CREATOR_PROFILE_REMOVED", userId, {}, req);
+  return true;
+}
+
+// Endpoint: Remove Public Creator Profile (actor_profiles + portfolio storage only)
+// Preserves login account, general profile, and campaigns.
+app.post("/api/creator/profile/remove", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
   try {
-    // 1. Verify the token and get the user
-    const { data: { user }, error: userError } = await supabaseAdmin.auth.getUser(accessToken);
-    if (userError || !user) {
-      return res.status(401).json({ error: "Invalid or expired session token." });
-    }
+    await deleteCreatorProfile(user.id, req);
+    return res.json({
+      success: true,
+      message: "Public creator profile and portfolio removed. Your account and campaigns remain active.",
+    });
+  } catch (err) {
+    console.error("Error removing creator profile:", err);
+    return res.status(500).json({ error: "Failed to remove creator profile." });
+  }
+});
 
-    const userId = user.id;
-    console.log(`Deleting actor_profiles + storage for user: ${userId}`);
+// Legacy backward-compatible route for profile removal
+app.post("/api/auth/delete-account", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
-    // 2. Helper: delete all files in a given storage folder
-    const clearBucketFolder = async (bucket, folderPath) => {
-      try {
-        const { data: files, error: listErr } = await supabaseAdmin.storage
-          .from(bucket)
-          .list(folderPath);
+  try {
+    await deleteCreatorProfile(user.id, req);
+    return res.json({
+      success: true,
+      message: "Creator profile and all images deleted. Your account is still active.",
+    });
+  } catch (err) {
+    console.error("Unexpected error in delete-account (profile removal):", err);
+    return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
 
-        if (listErr) {
-          console.error(`Error listing files in ${bucket}/${folderPath}:`, listErr.message);
-          return;
-        }
+// ─────────────────────────────────────────────────────────────────────────────
+// PHONE NUMBER CHANGE (TWO-STAGE VERIFICATION)
+// ─────────────────────────────────────────────────────────────────────────────
 
-        if (files && files.length > 0) {
-          const filePaths = files.map((f) => `${folderPath}/${f.name}`);
-          const { error: removeErr } = await supabaseAdmin.storage
-            .from(bucket)
-            .remove(filePaths);
+// STEP 1 & 2: Send OTP to currently registered phone
+app.post("/api/auth/phone/send-current-otp", otpLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
 
-          if (removeErr) {
-            console.error(`Error removing files from ${bucket}/${folderPath}:`, removeErr.message);
-          } else {
-            console.log(`Deleted ${filePaths.length} file(s) from ${bucket}/${folderPath}`);
-          }
-        } else {
-          console.log(`No files found in ${bucket}/${folderPath}`);
-        }
-      } catch (err) {
-        console.error(`Unexpected error clearing ${bucket}/${folderPath}:`, err.message);
-      }
-    };
-
-    // 3. Fetch the user's phone from profiles (needed to delete their OTP records)
-    const { data: profileData } = await supabaseAdmin
+  try {
+    const { data: profile, error: pErr } = await supabaseAdmin
       .from("profiles")
       .select("phone")
-      .eq("id", userId)
+      .eq("id", user.id)
       .maybeSingle();
 
-    // 4. Delete whatsapp_otps for this user's phone number
-    if (profileData?.phone) {
-      const { error: otpDeleteErr } = await supabaseAdmin
-        .from("whatsapp_otps")
-        .delete()
-        .eq("phone", profileData.phone);
-      if (otpDeleteErr) {
-        console.error("whatsapp_otps delete error:", otpDeleteErr.message);
-      } else {
-        console.log(`Deleted whatsapp_otps for phone: ${profileData.phone}`);
+    const rawPhone = profile?.phone || user.phone;
+    if (pErr || !rawPhone) {
+      return res.status(400).json({ error: "No registered phone number found on your account." });
+    }
+
+    const cleanPhone = rawPhone.trim().replace(/\s+/g, "");
+    const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.status).json({ error: rateCheck.error });
+    }
+    await purgeExpiredOtps(cleanPhone);
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+    const codeHash = hashOtpCode(code, "PHONE_CHANGE_CURRENT");
+
+    await supabaseAdmin
+      .from("whatsapp_otps")
+      .update({ verified: true })
+      .eq("phone", cleanPhone)
+      .eq("verified", false);
+
+    const otpRow = {
+      phone: cleanPhone,
+      expires_at: expiresAt,
+      verified: false,
+      user_id: user.id,
+      code_hash: codeHash,
+      purpose: "PHONE_CHANGE_CURRENT",
+    };
+    if (!codeHash) otpRow.code = code;
+
+    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
+    if (isMissingColumnError(insertErr)) {
+      delete otpRow.purpose;
+      if (!codeHash) delete otpRow.code_hash;
+      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+    }
+    if (insertErr) {
+      console.error("Error inserting phone change OTP:", insertErr);
+      return res.status(500).json({ error: "Failed to generate verification code." });
+    }
+
+    if (twilioClient) {
+      try {
+        await twilioClient.messages.create({
+          body: `Your Arishu Films phone change verification code is: ${code}`,
+          from: twilioWhatsAppNumber,
+          to: `whatsapp:${cleanPhone}`,
+        });
+        console.log(`[Security] Current phone OTP sent to ${cleanPhone}`);
+      } catch (twErr) {
+        console.error("Twilio send error:", twErr);
+        return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
+      }
+    } else {
+      console.log(`[MOCK MODE] Current phone OTP: ${code} to ${cleanPhone}`);
+    }
+
+    await logSecurityAudit("PHONE_CHANGE_STARTED", user.id, { maskedPhone: maskPhoneNumber(cleanPhone) }, req);
+
+    return res.json({
+      success: true,
+      message: `We sent a verification code to your registered phone number ending in ${cleanPhone.slice(-4)}.`,
+      maskedPhone: maskPhoneNumber(cleanPhone),
+    });
+  } catch (err) {
+    console.error("Error in send-current-otp:", err);
+    return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
+
+// STEP 2: Verify OTP for currently registered phone
+app.post("/api/auth/phone/verify-current-otp", verifyLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const { otp } = req.body;
+  if (!otp) return res.status(400).json({ error: "Verification code is required." });
+
+  try {
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const rawPhone = profile?.phone || user.phone;
+    if (!rawPhone) {
+      return res.status(400).json({ error: "No registered phone number found." });
+    }
+
+    const cleanPhone = rawPhone.trim().replace(/\s+/g, "");
+
+    const { data: liveRows, error: otpErr } = await supabaseAdmin
+      .from("whatsapp_otps")
+      .select("*")
+      .eq("phone", cleanPhone)
+      .eq("verified", false)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (otpErr || !liveRows || liveRows.length === 0) {
+      return res.status(400).json({ error: "Invalid or expired verification code." });
+    }
+
+    const liveOtp = liveRows[0];
+    const priorAttempts = Number(liveOtp.attempts || 0);
+    if (otpAttemptsColumnAvailable && priorAttempts >= OTP_MAX_ATTEMPTS) {
+      await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+      return res.status(429).json({ error: "Too many incorrect attempts. Please request a new verification code." });
+    }
+
+    const codeMatches = otpCodeMatches(otp, liveOtp, "PHONE_CHANGE_CURRENT");
+    if (!codeMatches) {
+      if (otpAttemptsColumnAvailable) {
+        await supabaseAdmin.from("whatsapp_otps").update({ attempts: priorAttempts + 1 }).eq("id", liveOtp.id);
+      }
+      return res.status(400).json({ error: "Incorrect verification code." });
+    }
+
+    // Mark current phone OTP consumed
+    await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+
+    // Issue cryptographic ticket for changing to new phone
+    const ticket = createSignedTicket({
+      userId: user.id,
+      oldPhone: cleanPhone,
+      purpose: "PHONE_CHANGE_CURRENT_VERIFIED",
+    }, 10 * 60 * 1000);
+
+    await logSecurityAudit("PHONE_CHANGE_VERIFIED", user.id, { step: "current_phone_verified" }, req);
+
+    return res.json({
+      success: true,
+      message: "Current phone verified successfully.",
+      ticket,
+    });
+  } catch (err) {
+    console.error("Error in verify-current-otp:", err);
+    return res.status(500).json({ error: "Verification failed." });
+  }
+});
+
+// STEP 3: Send OTP to new phone number
+app.post("/api/auth/phone/send-new-otp", otpLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const { newPhone, ticket } = req.body;
+  if (!newPhone || !ticket) {
+    return res.status(400).json({ error: "New phone number and verification ticket are required." });
+  }
+
+  const ticketData = verifySignedTicket(ticket);
+  if (!ticketData || ticketData.userId !== user.id || ticketData.purpose !== "PHONE_CHANGE_CURRENT_VERIFIED") {
+    return res.status(403).json({ error: "Session expired or invalid verification state. Please restart phone verification." });
+  }
+
+  const cleanNewPhone = newPhone.trim().replace(/\s+/g, "");
+
+  // Validate E.164 phone format
+  if (!/^\+[1-9]\d{6,14}$/.test(cleanNewPhone)) {
+    return res.status(400).json({ error: "Invalid phone number format. Please include country code (e.g. +91XXXXXXXXXX or +1XXXXXXXXXX)." });
+  }
+
+  if (cleanNewPhone === ticketData.oldPhone) {
+    return res.status(400).json({ error: "The new phone number must be different from your current phone number." });
+  }
+
+  // Check uniqueness across profiles
+  const { data: existingProfile } = await supabaseAdmin
+    .from("profiles")
+    .select("id")
+    .eq("phone", cleanNewPhone)
+    .maybeSingle();
+
+  if (existingProfile && existingProfile.id !== user.id) {
+    return res.status(400).json({ error: "This phone number is already registered to another account." });
+  }
+
+  const rateCheck = await enforceOtpSendRateLimit(cleanNewPhone);
+  if (!rateCheck.allowed) {
+    return res.status(rateCheck.status).json({ error: rateCheck.error });
+  }
+  await purgeExpiredOtps(cleanNewPhone);
+
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+  const codeHash = hashOtpCode(code, "PHONE_CHANGE_NEW");
+
+  await supabaseAdmin
+    .from("whatsapp_otps")
+    .update({ verified: true })
+    .eq("phone", cleanNewPhone)
+    .eq("verified", false);
+
+  const otpRow = {
+    phone: cleanNewPhone,
+    expires_at: expiresAt,
+    verified: false,
+    user_id: user.id,
+    code_hash: codeHash,
+    purpose: "PHONE_CHANGE_NEW",
+  };
+  if (!codeHash) otpRow.code = code;
+
+  let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
+  if (isMissingColumnError(insertErr)) {
+    delete otpRow.purpose;
+    if (!codeHash) delete otpRow.code_hash;
+    ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+  }
+  if (insertErr) {
+    console.error("Error inserting new phone OTP:", insertErr);
+    return res.status(500).json({ error: "Failed to generate verification code." });
+  }
+
+  if (twilioClient) {
+    try {
+      await twilioClient.messages.create({
+        body: `Your Arishu Films new phone verification code is: ${code}`,
+        from: twilioWhatsAppNumber,
+        to: `whatsapp:${cleanNewPhone}`,
+      });
+      console.log(`[Security] New phone OTP sent to ${cleanNewPhone}`);
+    } catch (twErr) {
+      console.error("Twilio send error:", twErr);
+      return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
+    }
+  } else {
+    console.log(`[MOCK MODE] New phone OTP: ${code} to ${cleanNewPhone}`);
+  }
+
+  return res.json({
+    success: true,
+    message: "We sent a verification code to your new phone number.",
+  });
+});
+
+// STEP 4: Verify new phone OTP and update profile
+app.post("/api/auth/phone/verify-new-otp", verifyLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const { newPhone, otp, ticket } = req.body;
+  if (!newPhone || !otp || !ticket) {
+    return res.status(400).json({ error: "New phone number, verification code, and ticket are required." });
+  }
+
+  const ticketData = verifySignedTicket(ticket);
+  if (!ticketData || ticketData.userId !== user.id || ticketData.purpose !== "PHONE_CHANGE_CURRENT_VERIFIED") {
+    return res.status(403).json({ error: "Session expired or invalid verification state. Please restart phone verification." });
+  }
+
+  const cleanNewPhone = newPhone.trim().replace(/\s+/g, "");
+
+  const { data: liveRows, error: otpErr } = await supabaseAdmin
+    .from("whatsapp_otps")
+    .select("*")
+    .eq("phone", cleanNewPhone)
+    .eq("verified", false)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (otpErr || !liveRows || liveRows.length === 0) {
+    return res.status(400).json({ error: "Invalid or expired verification code." });
+  }
+
+  const liveOtp = liveRows[0];
+  const priorAttempts = Number(liveOtp.attempts || 0);
+  if (otpAttemptsColumnAvailable && priorAttempts >= OTP_MAX_ATTEMPTS) {
+    await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+    return res.status(429).json({ error: "Too many incorrect attempts. Please request a new verification code." });
+  }
+
+  const codeMatches = otpCodeMatches(otp, liveOtp, "PHONE_CHANGE_NEW");
+  if (!codeMatches) {
+    if (otpAttemptsColumnAvailable) {
+      await supabaseAdmin.from("whatsapp_otps").update({ attempts: priorAttempts + 1 }).eq("id", liveOtp.id);
+    }
+    return res.status(400).json({ error: "Incorrect verification code." });
+  }
+
+  // Mark OTP verified
+  await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+
+  // Update phone in profiles table
+  const { error: profileUpdErr } = await supabaseAdmin
+    .from("profiles")
+    .update({ phone: cleanNewPhone, updated_at: new Date().toISOString() })
+    .eq("id", user.id);
+
+  if (profileUpdErr) {
+    console.error("Error updating phone in profiles:", profileUpdErr);
+    return res.status(500).json({ error: "Failed to update phone number in profile." });
+  }
+
+  // Sync with Supabase Auth user record
+  try {
+    await supabaseAdmin.auth.admin.updateUserById(user.id, {
+      phone: cleanNewPhone,
+    });
+  } catch (authErr) {
+    console.warn("Non-fatal: could not sync phone to auth.users:", authErr.message);
+  }
+
+  await logSecurityAudit("PHONE_CHANGED", user.id, {
+    oldPhone: maskPhoneNumber(ticketData.oldPhone),
+    newPhone: maskPhoneNumber(cleanNewPhone),
+  }, req);
+
+  return res.json({
+    success: true,
+    message: "Phone number successfully updated.",
+    phone: cleanNewPhone,
+    maskedPhone: maskPhoneNumber(cleanNewPhone),
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ACCOUNT DELETION SYSTEM
+// ─────────────────────────────────────────────────────────────────────────────
+
+// GET /api/account/delete-preview
+// Audits user's campaigns, funds raised, and financial processing eligibility.
+app.get("/api/account/delete-preview", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  try {
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone, full_name, email, stripe_account_id")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cleanPhone = profile?.phone || user.phone || "";
+
+    const { data: campaigns, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, status, raised_amount, backers_count, goal_amount, created_at")
+      .eq("creator_id", user.id);
+
+    if (campErr) throw campErr;
+
+    const detailedCampaigns = [];
+    let hasFundsAny = false;
+    let hasInTransitAny = false;
+
+    for (const camp of (campaigns || [])) {
+      const { count: paymentCount } = await supabaseAdmin
+        .from("payments")
+        .select("id", { count: "exact", head: true })
+        .eq("campaign_id", camp.id);
+
+      const { data: payouts } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("id, status, stripe_transfer_status, net_payout_amount")
+        .eq("campaign_id", camp.id);
+
+      const raised = Number(camp.raised_amount) || 0;
+      const backers = Number(camp.backers_count) || 0;
+      const paymentsTotal = paymentCount || 0;
+
+      const campHasFunds = raised > 0 || backers > 0 || paymentsTotal > 0;
+      const campInTransit = (payouts || []).some(
+        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
+      );
+
+      if (campHasFunds) hasFundsAny = true;
+      if (campInTransit) hasInTransitAny = true;
+
+      let statusNote = "Eligible for deletion";
+      if (campInTransit) {
+        statusNote = "Payout transaction in transit — deletion unavailable";
+      } else if (campHasFunds) {
+        statusNote = `Contributions received ($${raised.toFixed(2)}) — financial records retained`;
+      }
+
+      detailedCampaigns.push({
+        id: camp.id,
+        title: camp.title,
+        status: camp.status,
+        raisedAmount: raised,
+        backersCount: backers,
+        paymentCount: paymentsTotal,
+        hasContributions: campHasFunds,
+        inTransit: campInTransit,
+        statusNote,
+      });
+    }
+
+    let eligible = true;
+    let blockReason = null;
+    let message = "Your account is eligible for permanent deletion.";
+
+    if (hasInTransitAny) {
+      eligible = false;
+      blockReason = "PAYOUT_IN_TRANSIT";
+      message = "Your account cannot currently be deleted because one or more campaign financial operations are still being processed.";
+    } else if (hasFundsAny) {
+      eligible = false;
+      blockReason = "CAMPAIGNS_HAVE_FUNDS";
+      message = "Your account cannot currently be deleted because you have campaigns that have received contributions. Financial and settlement records must remain on record.";
+    }
+
+    return res.json({
+      eligible,
+      blockReason,
+      message,
+      maskedPhone: maskPhoneNumber(cleanPhone),
+      campaigns: detailedCampaigns,
+      stripeConnected: Boolean(profile?.stripe_account_id),
+    });
+  } catch (err) {
+    console.error("Error in delete-preview:", err);
+    return res.status(500).json({ error: "Failed to inspect account status." });
+  }
+});
+
+// POST /api/account/request-delete-otp
+// Sends OTP to user's registered phone for account deletion.
+app.post("/api/account/request-delete-otp", otpLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  try {
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cleanPhone = (profile?.phone || user.phone || "").trim().replace(/\s+/g, "");
+    if (!cleanPhone) {
+      return res.status(400).json({ error: "No registered phone number found on account." });
+    }
+
+    // Safety checks on campaigns
+    const { data: campaigns } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, raised_amount, backers_count")
+      .eq("creator_id", user.id);
+
+    for (const camp of (campaigns || [])) {
+      if ((Number(camp.raised_amount) || 0) > 0 || (Number(camp.backers_count) || 0) > 0) {
+        return res.status(400).json({
+          error: "Account deletion is blocked because you own campaigns with contributions.",
+          blockReason: "CAMPAIGNS_HAVE_FUNDS",
+        });
+      }
+
+      const { data: payouts } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("id, status, stripe_transfer_status")
+        .eq("campaign_id", camp.id);
+
+      const inTransit = (payouts || []).some(
+        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
+      );
+      if (inTransit) {
+        return res.status(400).json({
+          error: "Account deletion is blocked because a financial payout is currently in transit.",
+          blockReason: "PAYOUT_IN_TRANSIT",
+        });
       }
     }
 
-    // 4b. Delete actor_payout_details for this user profile
-    const { error: payoutDeleteErr } = await supabaseAdmin
-      .from("actor_payout_details")
-      .delete()
-      .eq("profile_id", userId);
-    if (payoutDeleteErr) {
-      console.error("actor_payout_details delete error:", payoutDeleteErr.message);
-    } else {
-      console.log(`Deleted actor_payout_details for user: ${userId}`);
+    const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.status).json({ error: rateCheck.error });
+    }
+    await purgeExpiredOtps(cleanPhone);
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+    const codeHash = hashOtpCode(code, "ACCOUNT_DELETE");
+
+    await supabaseAdmin
+      .from("whatsapp_otps")
+      .update({ verified: true })
+      .eq("phone", cleanPhone)
+      .eq("verified", false);
+
+    const otpRow = {
+      phone: cleanPhone,
+      expires_at: expiresAt,
+      verified: false,
+      user_id: user.id,
+      code_hash: codeHash,
+      purpose: "ACCOUNT_DELETE",
+    };
+    if (!codeHash) otpRow.code = code;
+
+    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
+    if (isMissingColumnError(insertErr)) {
+      delete otpRow.purpose;
+      if (!codeHash) delete otpRow.code_hash;
+      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+    }
+    if (insertErr) {
+      console.error("Error inserting account delete OTP:", insertErr);
+      return res.status(500).json({ error: "Failed to generate verification code." });
     }
 
+    if (twilioClient) {
+      try {
+        await twilioClient.messages.create({
+          body: `Your Arishu Films ACCOUNT DELETION verification code is: ${code}. Warning: this will permanently delete your account.`,
+          from: twilioWhatsAppNumber,
+          to: `whatsapp:${cleanPhone}`,
+        });
+        console.log(`[Security] Account delete OTP sent to ${cleanPhone}`);
+      } catch (twErr) {
+        console.error("Twilio send error:", twErr);
+        return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
+      }
+    } else {
+      console.log(`[MOCK MODE] Account delete OTP: ${code} to ${cleanPhone}`);
+    }
 
-    // 5. Delete the PORTFOLIO images from the actor-photos bucket for this user.
-    //
-    //    IMPORTANT: this endpoint deletes the creator/actor profile only — the
-    //    login account and the user's campaigns are deliberately kept. The
-    //    actor-photos bucket is shared: campaign cover images live alongside the
-    //    portfolio at {userId}/campaign-covers/. Enumerating the whole
-    //    {userId}/ root would therefore destroy the artwork of every live
-    //    campaign this user owns and leave campaigns.cover_image_url pointing at
-    //    deleted objects. So only the folders the portfolio actually owns are
-    //    removed — the same set /api/storage/init-user creates.
-    const BUCKET = "actor-photos";
-    const PORTFOLIO_FOLDERS = ["profile", "title-card", "portfolio"];
+    await logSecurityAudit("ACCOUNT_DELETE_REQUESTED", user.id, { maskedPhone: maskPhoneNumber(cleanPhone) }, req);
 
-    const deletePortfolioFiles = async () => {
-      let removedTotal = 0;
-      for (const subfolder of PORTFOLIO_FOLDERS) {
-        const folderPath = `${userId}/${subfolder}`;
+    return res.json({
+      success: true,
+      message: `We sent a verification code to your registered phone number ending in ${cleanPhone.slice(-4)}.`,
+      maskedPhone: maskPhoneNumber(cleanPhone),
+    });
+  } catch (err) {
+    console.error("Error in request-delete-otp:", err);
+    return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
+
+// POST /api/account/delete
+// Permanently deletes account after strict confirmation, OTP verification, and financial safety checks.
+app.post("/api/account/delete", verifyLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const { confirmation, otp } = req.body;
+  if (!confirmation || confirmation.trim() !== "CONFIRM") {
+    return res.status(400).json({ error: "You must type CONFIRM exactly to proceed with account deletion." });
+  }
+  if (!otp) {
+    return res.status(400).json({ error: "Verification code is required." });
+  }
+
+  try {
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone, stripe_account_id")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cleanPhone = (profile?.phone || user.phone || "").trim().replace(/\s+/g, "");
+
+    // Verify OTP
+    const { data: liveRows, error: otpErr } = await supabaseAdmin
+      .from("whatsapp_otps")
+      .select("*")
+      .eq("phone", cleanPhone)
+      .eq("verified", false)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (otpErr || !liveRows || liveRows.length === 0) {
+      return res.status(400).json({ error: "Invalid or expired verification code." });
+    }
+
+    const liveOtp = liveRows[0];
+    const priorAttempts = Number(liveOtp.attempts || 0);
+    if (otpAttemptsColumnAvailable && priorAttempts >= OTP_MAX_ATTEMPTS) {
+      await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+      return res.status(429).json({ error: "Too many incorrect attempts. Please request a new verification code." });
+    }
+
+    const codeMatches = otpCodeMatches(otp, liveOtp, "ACCOUNT_DELETE");
+    if (!codeMatches) {
+      if (otpAttemptsColumnAvailable) {
+        await supabaseAdmin.from("whatsapp_otps").update({ attempts: priorAttempts + 1 }).eq("id", liveOtp.id);
+      }
+      return res.status(400).json({ error: "Incorrect verification code." });
+    }
+
+    // Mark OTP verified
+    await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+
+    await logSecurityAudit("ACCOUNT_DELETE_VERIFIED", user.id, {}, req);
+
+    // Strict Backend Financial Safety Check
+    const { data: userCampaigns } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, raised_amount, backers_count, cover_image_url")
+      .eq("creator_id", user.id);
+
+    for (const camp of (userCampaigns || [])) {
+      const raised = Number(camp.raised_amount) || 0;
+      const backers = Number(camp.backers_count) || 0;
+      const { count: payCount } = await supabaseAdmin
+        .from("payments")
+        .select("id", { count: "exact", head: true })
+        .eq("campaign_id", camp.id);
+
+      if (raised > 0 || backers > 0 || (payCount || 0) > 0) {
+        return res.status(400).json({
+          error: `Account deletion cannot proceed: campaign "${camp.title}" has received contributions. Financial transaction and settlement records must be preserved.`,
+          blockReason: "CAMPAIGNS_HAVE_FUNDS",
+        });
+      }
+
+      const { data: payouts } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("id, status, stripe_transfer_status")
+        .eq("campaign_id", camp.id);
+
+      const inTransit = (payouts || []).some(
+        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
+      );
+      if (inTransit) {
+        return res.status(400).json({
+          error: `Account deletion cannot proceed: a payout for campaign "${camp.title}" is currently in progress.`,
+          blockReason: "PAYOUT_IN_TRANSIT",
+        });
+      }
+    }
+
+    // Safe Deletion Execution:
+    // 1. Delete all $0 campaigns and their cover photos from storage
+    for (const camp of (userCampaigns || [])) {
+      if (camp.cover_image_url) {
         try {
-          const { data: subFiles, error: subErr } = await supabaseAdmin.storage
-            .from(BUCKET)
-            .list(folderPath);
-
-          if (subErr) {
-            console.error(`Error listing ${BUCKET}/${folderPath}:`, subErr.message);
-            continue;
+          const marker = "/public/actor-photos/";
+          const idx = camp.cover_image_url.indexOf(marker);
+          if (idx !== -1) {
+            const filePath = decodeURIComponent(camp.cover_image_url.substring(idx + marker.length));
+            await supabaseAdmin.storage.from(BUCKET_ACTOR_PHOTOS).remove([filePath]);
           }
-
-          if (!subFiles || subFiles.length === 0) continue;
-
-          const subPaths = subFiles.map((f) => `${folderPath}/${f.name}`);
-          const { error: removeErr } = await supabaseAdmin.storage
-            .from(BUCKET)
-            .remove(subPaths);
-
-          if (removeErr) {
-            console.error(`Error removing files from ${BUCKET}/${folderPath}:`, removeErr.message);
-          } else {
-            removedTotal += subPaths.length;
-            console.log(`Removed ${subPaths.length} file(s) from ${BUCKET}/${folderPath}`);
-          }
-        } catch (err) {
-          console.error(`Unexpected error clearing ${BUCKET}/${folderPath}:`, err.message);
+        } catch (storageErr) {
+          console.warn("Could not remove campaign cover file:", storageErr.message);
         }
       }
-      console.log(
-        `Portfolio storage cleanup done for ${userId}: ${removedTotal} file(s) removed. ` +
-        `Campaign covers under ${userId}/campaign-covers/ were intentionally preserved.`
-      );
-    };
-
-    await deletePortfolioFiles();
-
-    // 4. Delete ONLY the actor_profiles row (bypasses RLS with service role)
-    //    The profiles table (login account) and auth user are kept intact
-    const { error: actorDeleteErr } = await supabaseAdmin
-      .from("actor_profiles")
-      .delete()
-      .eq("user_id", userId);
-
-    if (actorDeleteErr) {
-      console.error("actor_profiles delete error:", actorDeleteErr);
-      return res.status(500).json({ error: "Failed to delete creator profile." });
+      await supabaseAdmin.from("campaigns").delete().eq("id", camp.id).eq("creator_id", user.id);
     }
 
-    console.log(`Creator profile + all storage files deleted for user: ${userId} — login account kept intact.`);
-    return res.json({ success: true, message: "Creator profile and all images deleted. Your account is still active." });
+    // 2. Clean up creator portfolio storage and actor profiles
+    await deleteCreatorProfile(user.id, req);
 
+    // 3. Disconnect Stripe Connect Standard account if present
+    if (profile?.stripe_account_id) {
+      console.log(`[Account Delete] De-authorizing Stripe Connect account ${profile.stripe_account_id}`);
+      try {
+        if (stripe && process.env.STRIPE_CLIENT_ID) {
+          await stripe.oauth.deauthorize({
+            client_id: process.env.STRIPE_CLIENT_ID,
+            stripe_user_id: profile.stripe_account_id,
+          });
+        }
+      } catch (stripeDeauthErr) {
+        console.warn("Non-fatal Stripe deauthorize notice:", stripeDeauthErr.message);
+      }
+    }
+
+    // 4. Delete user profile and Supabase Auth user record
+    await supabaseAdmin.from("profiles").delete().eq("id", user.id);
+    const { error: delAuthErr } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    if (delAuthErr) {
+      console.warn("Non-fatal: Could not delete Supabase Auth user:", delAuthErr.message);
+    }
+
+    await logSecurityAudit("ACCOUNT_DELETED", user.id, { email: user.email }, req);
+
+    return res.json({
+      success: true,
+      message: "Your Arishu Films account and associated creator data have been permanently deleted.",
+    });
   } catch (err) {
-    console.error("Unexpected error in delete-account:", err);
+    console.error("Error executing account deletion:", err);
+    return res.status(500).json({ error: "Failed to complete account deletion." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CAMPAIGN DELETION SYSTEM
+// ─────────────────────────────────────────────────────────────────────────────
+
+// POST /api/creator/campaigns/:id/request-delete-otp
+// Sends OTP to creator's registered phone for campaign deletion.
+app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, raised_amount, backers_count")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "Unauthorized. You can only delete your own campaigns." });
+    }
+
+    // Check payouts
+    const { data: payouts } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("id, status, stripe_transfer_status")
+      .eq("campaign_id", campaign.id);
+
+    const inTransit = (payouts || []).some(
+      (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
+    );
+    if (inTransit) {
+      return res.status(400).json({
+        error: "This campaign cannot currently be deleted because a financial transaction is still being processed.",
+        blockReason: "PAYOUT_IN_TRANSIT",
+      });
+    }
+
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cleanPhone = (profile?.phone || user.phone || "").trim().replace(/\s+/g, "");
+    if (!cleanPhone) {
+      return res.status(400).json({ error: "No registered phone number found on account." });
+    }
+
+    const hasFunds = (Number(campaign.raised_amount) || 0) > 0 || (Number(campaign.backers_count) || 0) > 0;
+
+    const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.status).json({ error: rateCheck.error });
+    }
+    await purgeExpiredOtps(cleanPhone);
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+    const codeHash = hashOtpCode(code, "CAMPAIGN_DELETE");
+
+    await supabaseAdmin
+      .from("whatsapp_otps")
+      .update({ verified: true })
+      .eq("phone", cleanPhone)
+      .eq("verified", false);
+
+    const otpRow = {
+      phone: cleanPhone,
+      expires_at: expiresAt,
+      verified: false,
+      user_id: user.id,
+      code_hash: codeHash,
+      purpose: "CAMPAIGN_DELETE",
+    };
+    if (!codeHash) otpRow.code = code;
+
+    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
+    if (isMissingColumnError(insertErr)) {
+      delete otpRow.purpose;
+      if (!codeHash) delete otpRow.code_hash;
+      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+    }
+    if (insertErr) {
+      console.error("Error inserting campaign delete OTP:", insertErr);
+      return res.status(500).json({ error: "Failed to generate verification code." });
+    }
+
+    if (twilioClient) {
+      try {
+        await twilioClient.messages.create({
+          body: `Your Arishu Films CAMPAIGN DELETION verification code is: ${code}`,
+          from: twilioWhatsAppNumber,
+          to: `whatsapp:${cleanPhone}`,
+        });
+        console.log(`[Security] Campaign delete OTP sent to ${cleanPhone}`);
+      } catch (twErr) {
+        console.error("Twilio send error:", twErr);
+        return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
+      }
+    } else {
+      console.log(`[MOCK MODE] Campaign delete OTP: ${code} to ${cleanPhone}`);
+    }
+
+    await logSecurityAudit("CAMPAIGN_DELETE_REQUESTED", user.id, { campaignId: campaign.id, hasFunds }, req);
+
+    return res.json({
+      success: true,
+      message: `We sent a verification code to your registered phone number ending in ${cleanPhone.slice(-4)}.`,
+      maskedPhone: maskPhoneNumber(cleanPhone),
+      hasContributions: hasFunds,
+      raisedAmount: Number(campaign.raised_amount) || 0,
+    });
+  } catch (err) {
+    console.error("Error in request-delete-otp for campaign:", err);
     return res.status(500).json({ error: "An unexpected error occurred." });
+  }
+});
+
+// POST /api/creator/campaigns/:id/delete
+// Verifies OTP and permanently deletes an unfunded campaign.
+// Funded campaigns are strictly rejected per platform accounting requirements.
+app.post("/api/creator/campaigns/:id/delete", verifyLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  const campaignId = req.params.id;
+  const { otp } = req.body;
+  if (!otp) return res.status(400).json({ error: "Verification code is required." });
+
+  try {
+    const { data: campaign, error: campErr } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, creator_id, raised_amount, backers_count, cover_image_url")
+      .eq("id", campaignId)
+      .maybeSingle();
+
+    if (campErr) throw campErr;
+    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
+
+    if (campaign.creator_id !== user.id) {
+      return res.status(403).json({ error: "Unauthorized. You can only delete your own campaigns." });
+    }
+
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cleanPhone = (profile?.phone || user.phone || "").trim().replace(/\s+/g, "");
+
+    // Verify OTP
+    const { data: liveRows, error: otpErr } = await supabaseAdmin
+      .from("whatsapp_otps")
+      .select("*")
+      .eq("phone", cleanPhone)
+      .eq("verified", false)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (otpErr || !liveRows || liveRows.length === 0) {
+      return res.status(400).json({ error: "Invalid or expired verification code." });
+    }
+
+    const liveOtp = liveRows[0];
+    const priorAttempts = Number(liveOtp.attempts || 0);
+    if (otpAttemptsColumnAvailable && priorAttempts >= OTP_MAX_ATTEMPTS) {
+      await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+      return res.status(429).json({ error: "Too many incorrect attempts. Please request a new verification code." });
+    }
+
+    const codeMatches = otpCodeMatches(otp, liveOtp, "CAMPAIGN_DELETE");
+    if (!codeMatches) {
+      if (otpAttemptsColumnAvailable) {
+        await supabaseAdmin.from("whatsapp_otps").update({ attempts: priorAttempts + 1 }).eq("id", liveOtp.id);
+      }
+      return res.status(400).json({ error: "Incorrect verification code." });
+    }
+
+    // Mark OTP verified
+    await supabaseAdmin.from("whatsapp_otps").update({ verified: true }).eq("id", liveOtp.id);
+
+    await logSecurityAudit("CAMPAIGN_DELETE_VERIFIED", user.id, { campaignId: campaign.id }, req);
+
+    // Strict Financial Guard
+    const raised = Number(campaign.raised_amount) || 0;
+    const backers = Number(campaign.backers_count) || 0;
+    const { count: paymentCount } = await supabaseAdmin
+      .from("payments")
+      .select("id", { count: "exact", head: true })
+      .eq("campaign_id", campaign.id);
+
+    if (raised > 0 || backers > 0 || (paymentCount || 0) > 0) {
+      return res.status(400).json({
+        error: "This campaign has received contributions and cannot be deleted. Close it instead — the record is needed for payment and settlement history.",
+        blockReason: "CAMPAIGN_HAS_CONTRIBUTIONS",
+      });
+    }
+
+    // Check payouts
+    const { data: payouts } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("id, status, stripe_transfer_status")
+      .eq("campaign_id", campaign.id);
+
+    const inTransit = (payouts || []).some(
+      (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
+    );
+    if (inTransit) {
+      return res.status(400).json({
+        error: "This campaign cannot currently be deleted because a financial transaction is still being processed.",
+        blockReason: "PAYOUT_IN_TRANSIT",
+      });
+    }
+
+    // Delete cover image from storage
+    if (campaign.cover_image_url) {
+      try {
+        const marker = "/public/actor-photos/";
+        const idx = campaign.cover_image_url.indexOf(marker);
+        if (idx !== -1) {
+          const filePath = decodeURIComponent(campaign.cover_image_url.substring(idx + marker.length));
+          await supabaseAdmin.storage.from(BUCKET_ACTOR_PHOTOS).remove([filePath]);
+        }
+      } catch (storageErr) {
+        console.warn("Could not remove campaign cover file:", storageErr.message);
+      }
+    }
+
+    // Delete campaign row
+    const { error: delErr } = await supabaseAdmin
+      .from("campaigns")
+      .delete()
+      .eq("id", campaign.id)
+      .eq("creator_id", user.id);
+
+    if (delErr) {
+      console.error("Error deleting campaign row:", delErr);
+      return res.status(500).json({ error: "Failed to delete campaign: " + delErr.message });
+    }
+
+    await logSecurityAudit("CAMPAIGN_DELETED", user.id, { campaignId: campaign.id, title: campaign.title }, req);
+
+    return res.json({
+      success: true,
+      message: "Campaign deleted successfully.",
+    });
+  } catch (err) {
+    console.error("Error deleting campaign:", err);
+    return res.status(500).json({ error: "Failed to delete campaign." });
   }
 });
 

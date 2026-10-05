@@ -147,6 +147,18 @@ export default function Navbar() {
       {/* 2. Menu Actions */}
       <div className="p-1 space-y-0.5">
         <Link
+          href="/settings"
+          onClick={() => setDropdownOpen(false)}
+          role="menuitem"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-all group"
+        >
+          <span className="material-symbols-outlined text-[18px] text-primary/80 group-hover:text-primary transition-colors">
+            settings
+          </span>
+          <span className="font-semibold">Settings</span>
+        </Link>
+
+        <Link
           href="/creator"
           onClick={() => setDropdownOpen(false)}
           role="menuitem"
@@ -327,6 +339,14 @@ export default function Navbar() {
                   )}
                 </div>
               </div>
+              <Link
+                href="/settings"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px] text-primary/80">settings</span>
+                <span className="font-semibold">Settings</span>
+              </Link>
               <Link
                 href="/creator"
                 onClick={() => setMobileOpen(false)}
