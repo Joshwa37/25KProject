@@ -15,6 +15,7 @@ export default function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [userName, setUserName] = useState<string>("");
   const [userEmail, setUserEmail] = useState<string>("");
+  const [userRole, setUserRole] = useState<string>("");
 
   const desktopDropdownRef = useRef<HTMLDivElement>(null);
   const mobileDropdownRef = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export default function Navbar() {
 
       supabase
         .from("profiles")
-        .select("full_name, email")
+        .select("full_name, email, role")
         .eq("id", sessionUser.id)
         .maybeSingle()
         .then(({ data }) => {
@@ -43,10 +44,14 @@ export default function Navbar() {
           if (data?.email) {
             setUserEmail(data.email);
           }
+          if (data?.role) {
+            setUserRole(data.role);
+          }
         });
     } else {
       setUserName("");
       setUserEmail("");
+      setUserRole("");
     }
   };
 
@@ -113,7 +118,6 @@ export default function Navbar() {
     { name: "Events", href: "/festival" },
     { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
-    { name: "Membership", href: "/membership" },
   ];
 
   const renderDropdownMenu = () => (
@@ -130,9 +134,16 @@ export default function Navbar() {
           className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
         />
         <div className="flex flex-col min-w-0 flex-1">
-          <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
-            {userName || "User"}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+              {userName || "User"}
+            </span>
+            {userRole && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 shrink-0">
+                {userRole}
+              </span>
+            )}
+          </div>
           {userEmail && (
             <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
               {userEmail}
@@ -187,47 +198,48 @@ export default function Navbar() {
   );
 
   return (
-    <nav className="bg-surface/85 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10">
-      <div className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 w-full max-w-container-max mx-auto">
+    <header className="bg-surface/90 backdrop-blur-xl fixed top-0 left-0 right-0 w-full z-50 border-b border-white/10 transition-colors">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/arishu-logo.png"
-            alt=""
-            aria-hidden="true"
-            className="h-8 md:h-9 w-auto shrink-0"
-          />
-          <span className="font-headline-sm text-lg md:text-xl font-black text-primary tracking-wider uppercase transition-colors">
-            Arishu Films
-          </span>
-          <span className="hidden xl:inline-block px-2 py-0.5 rounded text-[9px] font-label-caps font-bold tracking-widest uppercase bg-white/[0.04] text-white/50 border border-white/10">
-            Studio
-          </span>
-        </Link>
+        <div className="flex items-center shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/arishu-logo.png"
+              alt="Arishu Films"
+              className="h-8 md:h-9 w-auto shrink-0 object-contain"
+            />
+            <span className="font-headline-sm text-lg md:text-xl font-black text-primary tracking-wider uppercase transition-colors whitespace-nowrap">
+              Arishu Films
+            </span>
+            <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded text-[9px] font-label-caps font-bold tracking-widest uppercase bg-white/[0.04] text-white/50 border border-white/10">
+              Studio
+            </span>
+          </Link>
+        </div>
 
-        {/* Navigation Links (Desktop/Tablet) */}
-        <div className="hidden md:flex items-center space-x-3 lg:space-x-5 xl:space-x-7">
+        {/* Navigation Links (Desktop) */}
+        <nav className="hidden md:flex items-center gap-6 lg:gap-8 xl:gap-10">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
               <Link
                 key={link.name + link.href}
                 href={link.href}
-                className={`relative py-1 transition-all duration-200 font-body-md text-sm xl:text-[15px] tracking-wide ${
+                className={`relative py-1.5 transition-all duration-200 font-body-md text-sm xl:text-[15px] tracking-wide whitespace-nowrap ${
                   isActive
                     ? "text-primary font-bold after:content-[''] after:absolute after:-bottom-1 after:left-0 after:w-full after:h-[2px] after:bg-primary after:rounded-full after:shadow-[0_0_10px_rgba(242,202,80,0.85)]"
-                    : "text-white/70 hover:text-primary"
+                    : "text-white/75 hover:text-primary font-medium"
                 }`}
               >
                 {link.name}
               </Link>
             );
           })}
-        </div>
+        </nav>
 
         {/* Actions & Profile Avatar (Desktop) */}
-        <div className="hidden md:flex items-center space-x-4">
+        <div className="hidden md:flex items-center shrink-0">
           {user ? (
             <div ref={desktopDropdownRef} className="relative">
               <button
@@ -250,7 +262,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-transform duration-200 font-button-text text-button-text px-6 py-2.5 rounded"
+              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all duration-200 font-button-text text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm"
             >
               Login / Sign Up
             </Link>
@@ -258,7 +270,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Actions & Hamburger */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2.5 md:hidden shrink-0">
           {user && (
             <div ref={mobileDropdownRef} className="relative">
               <button
@@ -289,9 +301,9 @@ export default function Navbar() {
               setDropdownOpen(false);
             }}
             aria-label="Toggle navigation menu"
-            className="text-on-surface focus:outline-none p-1"
+            className="text-on-surface focus:outline-none p-1.5 rounded-lg hover:bg-white/5 transition-colors"
           >
-            <span className="material-symbols-outlined text-[28px]">
+            <span className="material-symbols-outlined text-[26px]">
               {mobileOpen ? "close" : "menu"}
             </span>
           </button>
@@ -300,7 +312,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-surface border-b border-white/10 px-margin-mobile py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
+        <div className="md:hidden bg-surface border-b border-white/10 px-4 sm:px-6 py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
@@ -329,9 +341,16 @@ export default function Navbar() {
                   className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
                 />
                 <div className="flex flex-col min-w-0 flex-1">
-                  <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
-                    {userName || "User"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+                      {userName || "User"}
+                    </span>
+                    {userRole && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 shrink-0">
+                        {userRole}
+                      </span>
+                    )}
+                  </div>
                   {userEmail && (
                     <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
                       {userEmail}
@@ -370,13 +389,13 @@ export default function Navbar() {
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}
-              className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text text-button-text py-3 rounded"
+              className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text font-semibold py-3 rounded-lg"
             >
               Login / Sign Up
             </Link>
           )}
         </div>
       )}
-    </nav>
+    </header>
   );
 }

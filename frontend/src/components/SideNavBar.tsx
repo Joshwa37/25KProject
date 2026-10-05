@@ -27,7 +27,6 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
     { name: "Analytics", href: "/creator/analytics", icon: "monitoring" },
     // Anyone can back a project, creators included, so this is always available.
     { name: "My Contributions", href: "/dashboard", icon: "volunteer_activism", alwaysUnlocked: true },
-    { name: "Membership", href: "/membership", icon: "workspace_premium" },
   ];
 
   return (
@@ -136,13 +135,6 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
 
       {/* Footer Links */}
       <div className="mt-auto flex flex-col gap-1 border-t border-white/5 pt-4">
-        <Link
-          href="/settings"
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
-        >
-          <span className="material-symbols-outlined">settings</span>
-          <span className="font-button-text text-button-text">Settings</span>
-        </Link>
         <Link
           href="/help"
           className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"

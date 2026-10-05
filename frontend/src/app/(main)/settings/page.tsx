@@ -381,7 +381,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2 text-[11px] text-amber-400/90 pt-1">
                 <span className="material-symbols-outlined text-sm">info</span>
                 <span>
-                  Campaigns with funds and regulatory accounting records are subject to strict financial retention rules.
+                  Campaigns with contributions and associated financial records may be retained for applicable record-keeping requirements.
                 </span>
               </div>
             </div>
@@ -1073,7 +1073,7 @@ function DeleteAccountModal({ registeredPhone, onClose }: DeleteAccountModalProp
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-on-surface-variant space-y-1.5 leading-relaxed">
               <p className="font-semibold text-white">Why is deletion blocked?</p>
               <p>
-                In compliance with regulatory accounting and UK tax law (HMRC 6-year retention standard), all payment transactions, backer contributions, and settlement records must remain on permanent record. Campaigns that have taken contributions cannot be erased. You may close your campaigns to stop further funding.
+                Campaigns that have received contributions cannot currently be deleted through self-service account deletion because their payment, settlement and transaction history must remain available for financial processing and record keeping. You may close your campaigns to conclude fundraising.
               </p>
             </div>
 
@@ -1102,9 +1102,9 @@ function DeleteAccountModal({ registeredPhone, onClose }: DeleteAccountModalProp
             </div>
 
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-on-surface-variant leading-relaxed space-y-1">
-              <p className="font-semibold text-white">Financial & Compliance Records Notice:</p>
+              <p className="font-semibold text-white">Record-Keeping Notice:</p>
               <p>
-                Past contribution transaction records (if any) are retained anonymously where legally required for accounting, tax reporting, fraud prevention, and audit compliance.
+                Personal profile and portfolio information will be removed according to the account-deletion process, while certain transaction, payment, campaign, payout and accounting records may need to be retained where necessary for accounting, tax, fraud prevention, dispute resolution, regulatory, legal, or other legitimate record-keeping requirements.
               </p>
             </div>
 

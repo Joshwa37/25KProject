@@ -181,7 +181,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         items: [
           "Account and profile information is kept while your account is active.",
           "Phone verification codes (WhatsApp OTP) are short-lived (5-minute expiry) and are purged automatically within 24 hours.",
-          "Records of contributions, settlements, and Stripe processor metadata are retained for as long as required for financial, accounting, tax, and fraud-prevention compliance, which is normally at least six years under UK statutory requirements.",
+          "Certain transaction, payment, campaign, payout and accounting records may be retained after account deletion where necessary for accounting, tax, fraud prevention, dispute resolution, regulatory, legal, or other legitimate record-keeping requirements.",
           "Campaign records and review decisions are kept as a permanent record of what was published and approved on the Platform.",
           "Server security and audit logs are kept for a limited period for security, fraud investigation, and troubleshooting.",
         ],
@@ -198,9 +198,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         items: [
           "Removing Public Creator Profile: In Settings → Creator Profile, you may choose to remove your public talent profile. This removes your listing from the public Talent directory and deletes your portfolio showreels, headshots, and media. Your login account, credentials, campaigns, and contribution history remain fully active.",
           "Changing Your Phone Number: In Settings → Security, you can update your registered phone number through a secure two-stage verification process. An OTP is first sent to your current registered number to verify ownership, followed by a second verification code to your new number before any change is recorded.",
-          "Deleting Your Account: In Settings → Account Management, you can request permanent account deletion. This process is protected by multiple confirmation layers: a summary of consequences, typing CONFIRM, and entering an OTP sent to your registered phone. Account deletion permanently destroys your authentication credentials, profile data, creator portfolio, and unfunded campaigns ($0).",
-          "Campaigns with Contributions: If a campaign has received contributions from backers, it cannot be deleted. Deleting a funded campaign would destroy the payment audit trail and backer receipt history. Creators may close funded campaigns to stop fundraising, but the record of funds collected and settled must remain on file.",
-          "Account Deletion Financial Blockers: If you own campaigns that have received contributions, or if a Stripe payout transfer is in transit, account deletion cannot proceed until the financial state is resolved. Financial transaction ledgers and accounting records are retained for statutory compliance and cannot be erased upon request.",
+          "Deleting Your Account: In Settings → Account Management, you can request permanent account deletion. This process is protected by multiple confirmation layers: a summary of consequences, typing CONFIRM, and entering an OTP sent to your registered phone. Personal profile and portfolio information will be removed according to the account-deletion process, while records associated with financial transactions may need to be retained for applicable record-keeping requirements.",
+          "Campaigns with Contributions: Campaigns that have received contributions cannot currently be deleted through self-service account deletion because their payment, settlement and transaction history must remain available for financial processing and record keeping. Creators may close active campaigns to conclude fundraising, while past contribution and settlement history remains on record.",
+          "Account Deletion Financial Blockers: If you own campaigns that have received contributions, or if a Stripe payout transfer is in transit, self-service account deletion cannot proceed until the financial state is resolved. Certain transaction, payment, campaign, payout and accounting records may be retained after account deletion where necessary for accounting, tax, fraud prevention, dispute resolution, regulatory, legal, or other legitimate record-keeping requirements.",
           "Stripe Connect Disconnection: When an eligible creator account is deleted, the platform authorization link to Stripe Connect is revoked. Your independent Stripe account remains subject to Stripe's own terms and retention policies.",
         ],
       },
@@ -224,7 +224,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         ],
       },
       { type: "p", text: "You can exercise your account management rights directly in your Account Settings (/settings). For specific data requests or questions, contact us using the details below. We will respond within one month." },
-      { type: "p", text: "Please note that we cannot delete records of completed contributions or settled campaigns, because we are legally obligated to maintain accurate financial and tax accounting records (minimum 6 years) and because supporters are entitled to an immutable record of what they backed." },
+      { type: "p", text: "Please note that records associated with financial transactions, completed contributions, and settled campaigns may need to be retained for accounting, tax, dispute resolution, regulatory, legal, or other legitimate record-keeping requirements, and cannot be expunged upon request." },
     ],
   },
 

@@ -1489,7 +1489,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2">
               <p className="font-semibold text-white">This campaign cannot be deleted.</p>
               <p className="leading-relaxed text-on-surface-variant">
-                This campaign has received contributions from supporters. Under regulatory accounting and UK law, payment and settlement records must remain on permanent record.
+                Campaigns that have received contributions cannot currently be deleted because their payment, settlement and transaction history must remain available for financial processing and record keeping.
               </p>
               <div className="pt-1 border-t border-white/5 space-y-1 text-white">
                 <p>• Total Raised: <strong>${(Number(campaign.raised_amount) || 0).toFixed(2)}</strong></p>

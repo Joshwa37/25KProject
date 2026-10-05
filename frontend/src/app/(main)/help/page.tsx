@@ -68,7 +68,7 @@ const FAQ_GROUPS: {
         a: [
           "In Account Settings (/settings) under Account Management, click Delete Account.",
           "You will review what will be deleted, type CONFIRM, and verify the action with a code sent to your registered phone.",
-          "Note: If you own campaigns that have received contributions or have payouts in transit, account deletion is blocked until financial processing is resolved.",
+          "Note: Campaigns that have received contributions cannot currently be deleted through self-service account deletion because their payment, settlement and transaction history must remain available for financial processing and record keeping.",
         ],
         link: { label: "Data retention details", href: "/privacy#account-deletion,-profile-removal-&-campaign-retention" },
       },
@@ -103,7 +103,7 @@ const FAQ_GROUPS: {
         q: "How do I delete my profile?",
         a: [
           "You can remove your creator profile in Account Settings (/settings) or on the portfolio page. That removes your portfolio media and talent directory listing but keeps your login account active.",
-          "Campaigns you have created and their financial records are kept, because contributors are entitled to an immutable record of what they supported.",
+          "Campaigns you have created and associated financial records are retained as required for financial processing and record keeping.",
         ],
       },
     ],
@@ -143,7 +143,7 @@ const FAQ_GROUPS: {
       {
         q: "Can I delete a campaign that has received contributions?",
         a: [
-          "No. A campaign that has received contributions from supporters cannot be deleted. The database enforces this strictly: payment, contributor receipt, and settlement records must remain on permanent record for accounting and audit compliance.",
+          "Campaigns that have received contributions cannot currently be deleted through self-service account deletion because their payment, settlement and transaction history must remain available for financial processing and record keeping.",
           "If you wish to stop receiving contributions, you can close the campaign instead. Campaigns with $0 raised and no contributions can be deleted permanently via phone verification.",
         ],
       },
