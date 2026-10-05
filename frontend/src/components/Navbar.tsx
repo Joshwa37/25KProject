@@ -114,7 +114,6 @@ export default function Navbar() {
     { name: "Talent", href: "/talent" },
     { name: "Campaigns", href: "/campaigns" },
     { name: "Membership", href: "/membership" },
-    { name: "Creator Portal", href: "/creator" },
   ];
 
   const renderDropdownMenu = () => (
@@ -328,6 +327,14 @@ export default function Navbar() {
                   )}
                 </div>
               </div>
+              <Link
+                href="/creator"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px] text-primary/80">palette</span>
+                <span className="font-semibold">Creator Portal</span>
+              </Link>
               <button
                 onClick={() => {
                   handleSignOut();
