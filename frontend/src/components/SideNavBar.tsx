@@ -13,12 +13,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
   const pathname = usePathname();
 
   // Determine which dashboard is active to make the link context-aware
-  let dashboardHref = "/dashboard";
-  if (pathname.startsWith("/creator")) {
-    dashboardHref = "/creator";
-  } else if (pathname.startsWith("/admin")) {
-    dashboardHref = "/admin";
-  }
+  const dashboardHref = pathname.startsWith("/admin") ? "/admin" : "/creator";
 
   const sidebarLinks = [
     { name: "Dashboard", href: dashboardHref, icon: "dashboard", fillIcon: true },
@@ -28,6 +23,20 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
     // Anyone can back a project, creators included, so this is always available.
     { name: "My Contributions", href: "/dashboard", icon: "volunteer_activism", alwaysUnlocked: true },
   ];
+
+  const supportLink = { name: "Support", href: "/help" };
+
+  // Determine which navigation item is active using most-specific matching.
+  // This guarantees that exactly ONE navigation item is ever highlighted simultaneously.
+  const allNavItems = [...sidebarLinks, supportLink];
+  const matchingItems = allNavItems.filter(
+    (item) => pathname === item.href || pathname.startsWith(item.href + "/")
+  );
+  // Sort descending by href length so more specific child routes win over any parent route
+  matchingItems.sort((a, b) => b.href.length - a.href.length);
+  const activeHref = matchingItems[0]?.href ?? null;
+
+  const isSupportActive = supportLink.href === activeHref;
 
   return (
     <nav className={`h-screen w-64 fixed left-0 top-0 z-40 bg-surface-container/90 backdrop-blur-2xl border-r border-white/5 shadow-xl flex flex-col py-8 px-4 gap-4 overflow-y-auto transition-transform duration-300 ${
@@ -58,7 +67,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
       {/* Navigation Links */}
       <div className="flex-1 flex flex-col gap-1">
         {sidebarLinks.map((link) => {
-          const isActive = pathname === link.href;
+          const isActive = link.href === activeHref;
           
           // Contribution history does not depend on having a creator profile,
           // so it stays reachable during onboarding.
@@ -86,6 +95,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
             <Link
               key={link.name}
               href={link.href}
+              onClick={onClose}
               className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all border ${
                 isActive
                   ? "text-primary bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-primary/60 font-bold shadow-[inset_0_0_8px_rgba(242,202,80,0.1)]"
@@ -124,6 +134,7 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
       ) : (
         <Link
           href="/creator/portfolio"
+          onClick={onClose}
           className="mt-4 mb-4 border border-primary/50 text-primary hover:text-primary hover:border-primary hover:bg-primary/5 font-button-text text-button-text py-3 px-4 rounded-lg active:scale-95 transition-all flex items-center justify-center gap-2"
         >
           <span className="material-symbols-outlined text-primary" style={{ fontSize: "18px" }}>
@@ -137,7 +148,12 @@ export default function SideNavBar({ isOpen, onClose, isProfileSetupRequired = f
       <div className="mt-auto flex flex-col gap-1 border-t border-white/5 pt-4">
         <Link
           href="/help"
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer"
+          onClick={onClose}
+          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all border ${
+            isSupportActive
+              ? "text-primary bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-primary/60 font-bold shadow-[inset_0_0_8px_rgba(242,202,80,0.1)]"
+              : "text-on-surface-variant border-transparent hover:bg-white/5 hover:text-on-surface"
+          } cursor-pointer`}
         >
           <span className="material-symbols-outlined">help_center</span>
           <span className="font-button-text text-button-text">Support</span>

@@ -15,6 +15,7 @@ import { getStatesForCountry } from "@/lib/constants";
 import { BACKEND_URL, apiFetch, authHeaders, getFreshAccessToken, ApiError, type StripeConnectStatus } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import InfoTooltip from "@/components/InfoTooltip";
+import Toast from "@/components/Toast";
 import {
   validateFields,
   summariseErrors,
@@ -804,11 +805,13 @@ export default function CreatorCampaignsPage() {
           <span className="material-symbols-outlined text-base">error</span>{error}
         </div>
       )}
-      {success && (
-        <div className="mb-4 p-4 bg-primary/10 border border-primary/30 text-primary text-sm rounded-lg flex items-center gap-2">
-          <span className="material-symbols-outlined text-base">check_circle</span>{success}
-        </div>
-      )}
+      {/* Toast Notification (Overlay, Auto-dismissing in 5s) */}
+      <Toast
+        message={success || null}
+        onClose={() => setSuccess("")}
+        duration={5000}
+        type="success"
+      />
 
       {archivedFinished.length > 0 && (
         <div className="mt-8 text-center">

@@ -199,9 +199,9 @@ export default function Navbar() {
 
   return (
     <header className="bg-surface/90 backdrop-blur-xl fixed top-0 left-0 right-0 w-full z-50 border-b border-white/10 transition-colors">
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Brand */}
-        <div className="flex items-center shrink-0">
+      <div className="relative w-full h-20 px-6 md:px-margin-desktop flex items-center justify-between">
+        {/* Zone 1: Brand / Logo (Left-aligned) */}
+        <div className="flex items-center shrink-0 z-10">
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -218,8 +218,8 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Navigation Links (Desktop) */}
-        <nav className="hidden md:flex items-center gap-6 lg:gap-8 xl:gap-10">
+        {/* Zone 2: Navigation Links (Desktop - Centered Relative to Entire Viewport) */}
+        <nav className="hidden lg:flex items-center gap-7 xl:gap-9 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
@@ -238,8 +238,8 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Actions & Profile Avatar (Desktop) */}
-        <div className="hidden md:flex items-center shrink-0">
+        {/* Zone 3: Actions & Profile Avatar (Desktop - Right-aligned) */}
+        <div className="hidden lg:flex items-center shrink-0 z-10">
           {user ? (
             <div ref={desktopDropdownRef} className="relative">
               <button
@@ -269,8 +269,8 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Actions & Hamburger */}
-        <div className="flex items-center gap-2.5 md:hidden shrink-0">
+        {/* Mobile / Tablet Actions & Hamburger (< 1024px) */}
+        <div className="flex items-center gap-2.5 lg:hidden shrink-0 z-10">
           {user && (
             <div ref={mobileDropdownRef} className="relative">
               <button
@@ -312,7 +312,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-surface border-b border-white/10 px-4 sm:px-6 py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
+        <div className="lg:hidden bg-surface border-b border-white/10 px-4 sm:px-6 py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
