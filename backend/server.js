@@ -1437,6 +1437,310 @@ app.post("/api/auth/phone/verify-new-otp", verifyLimiter, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// CAMPAIGN FINANCIAL INTEGRITY & DELETION VERIFICATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Authoritative Backend Verification for Campaign Self-Service Deletion Eligibility.
+ * 
+ * Enforces strict financial, accounting, settlement, and ownership criteria:
+ * 1. raised_amount = 0 (and backers_count = 0)
+ * 2. No successful contributions exist (checks payments & payment_transactions)
+ * 3. No pending payment exists (checks in-flight payments & payment_transactions)
+ * 4. No unresolved refund exists (checks refunded/partially refunded payments & transactions)
+ * 5. No settlement exists that requires preservation (checks campaign_payouts records)
+ * 6. No Stripe transfer exists/in transit (checks campaign_payouts transfer IDs & transferring status)
+ * 7. No creator payout is pending (checks campaign_payouts pending/approved status)
+ * 8. Authenticated user owns the campaign (checks campaigns.creator_id === userId)
+ */
+async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrides = null) {
+  let campaign = campaignOrId;
+
+  if (typeof campaignOrId === "string" || !campaignOrId?.creator_id) {
+    const cid = typeof campaignOrId === "string" ? campaignOrId : campaignOrId?.id;
+    const { data, error } = await supabaseAdmin
+      .from("campaigns")
+      .select("id, title, status, creator_id, raised_amount, backers_count, cover_image_url")
+      .eq("id", cid)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) {
+      return {
+        eligible: false,
+        error: "Campaign not found.",
+        statusCode: 404,
+        blockReason: "CAMPAIGN_NOT_FOUND",
+        campaign: null,
+      };
+    }
+    campaign = data;
+  }
+
+  // 8. The authenticated user owns the campaign
+  if (campaign.creator_id !== userId) {
+    return {
+      eligible: false,
+      error: "Unauthorized. You can only delete your own campaigns.",
+      statusCode: 403,
+      blockReason: "NOT_CAMPAIGN_OWNER",
+      campaign,
+    };
+  }
+
+  const raised = Number(campaign.raised_amount) || 0;
+  const backers = Number(campaign.backers_count) || 0;
+
+  let safePayments = [];
+  let safeTransactions = [];
+  let safePayouts = [];
+
+  if (dbOverrides) {
+    safePayments = dbOverrides.payments || [];
+    safeTransactions = dbOverrides.transactions || [];
+    safePayouts = dbOverrides.payouts || [];
+  } else {
+    // Query actual underlying financial tables in parallel
+    const [
+      { data: payments, error: payErr },
+      { data: transactions, error: txnErr },
+      { data: payouts, error: payoutErr },
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("payments")
+        .select("id, status, amount, refunded_amount")
+        .eq("campaign_id", campaign.id),
+      supabaseAdmin
+        .from("payment_transactions")
+        .select("id, status, amount, refunded_accounting_amount, webhook_verified")
+        .eq("campaign_id", campaign.id),
+      supabaseAdmin
+        .from("campaign_payouts")
+        .select("id, status, stripe_transfer_id, stripe_transfer_status, net_payout_amount, gross_amount")
+        .eq("campaign_id", campaign.id),
+    ]);
+
+    if (payErr) console.warn(`[Financial Audit] Payments query warning for ${campaign.id}:`, payErr.message);
+    if (txnErr) console.warn(`[Financial Audit] Transactions query warning for ${campaign.id}:`, txnErr.message);
+    if (payoutErr) console.warn(`[Financial Audit] Payouts query warning for ${campaign.id}:`, payoutErr.message);
+
+    safePayments = payments || [];
+    safeTransactions = transactions || [];
+    safePayouts = payouts || [];
+  }
+
+  // 1. raised_amount = 0 (and backers_count = 0)
+  const hasFundsOnCampaign = raised > 0 || backers > 0;
+
+  // 2. No successful contributions exist
+  // Check payments: any successful contribution or recorded payment
+  const successfulPayments = safePayments.filter(
+    (p) => p.status === "success" || (!p.status && Number(p.amount) > 0)
+  );
+  // Check payment_transactions: any captured, completed, or verified transaction
+  const successfulTransactions = safeTransactions.filter(
+    (t) => t.status === "captured" || t.status === "completed" || t.status === "success" || t.webhook_verified === true
+  );
+  const hasSuccessfulContributions = successfulPayments.length > 0 || successfulTransactions.length > 0;
+
+  // 3. No pending payment exists
+  const pendingPayments = safePayments.filter(
+    (p) => p.status === "pending" || p.status === "processing"
+  );
+  const pendingTransactions = safeTransactions.filter(
+    (t) =>
+      t.status === "pending" ||
+      t.status === "authorized" ||
+      t.status === "processing" ||
+      t.status === "requires_action" ||
+      t.status === "requires_capture"
+  );
+  const hasPendingPayments = pendingPayments.length > 0 || pendingTransactions.length > 0;
+
+  // 4. No unresolved refund exists (or historical refund records requiring preservation)
+  const refundPayments = safePayments.filter(
+    (p) =>
+      p.status === "refunded" ||
+      p.status === "partially_refunded" ||
+      p.status === "pending_refund" ||
+      (Number(p.refunded_amount) || 0) > 0
+  );
+  const refundTransactions = safeTransactions.filter(
+    (t) =>
+      t.status === "refunded" ||
+      t.status === "pending_refund" ||
+      t.status === "refund_pending" ||
+      (Number(t.refunded_accounting_amount) || 0) > 0
+  );
+  const hasRefunds = refundPayments.length > 0 || refundTransactions.length > 0;
+
+  // 6. No Stripe transfer exists/in transit
+  const stripeTransfersInTransit = safePayouts.filter(
+    (p) =>
+      p.status === "in_transit" ||
+      p.stripe_transfer_status === "transferring" ||
+      p.stripe_transfer_status === "in_transit"
+  );
+  const stripeTransfersExisting = safePayouts.filter(
+    (p) =>
+      Boolean(p.stripe_transfer_id) ||
+      p.stripe_transfer_status === "transferred"
+  );
+  const hasStripeTransfers = stripeTransfersInTransit.length > 0 || stripeTransfersExisting.length > 0;
+
+  // 7. No creator payout is pending
+  const pendingPayouts = safePayouts.filter(
+    (p) =>
+      p.status === "pending" ||
+      p.status === "approved" ||
+      p.status === "in_transit" ||
+      p.stripe_transfer_status === "transferring"
+  );
+  const hasPendingPayouts = pendingPayouts.length > 0;
+
+  // 5. No settlement exists that requires preservation
+  const settlementsPreserved = safePayouts.filter(
+    (p) =>
+      p.status === "paid" ||
+      p.status === "approved" ||
+      Boolean(p.stripe_transfer_id) ||
+      (Number(p.net_payout_amount) || 0) > 0 ||
+      (Number(p.gross_amount) || 0) > 0
+  );
+  const hasSettlements = settlementsPreserved.length > 0;
+
+  // Evaluate conditions in priority order:
+  let eligible = true;
+  let blockReason = null;
+  let error = null;
+  let statusNote = "Eligible for deletion";
+
+  if (stripeTransfersInTransit.length > 0 || hasPendingPayouts) {
+    eligible = false;
+    blockReason = "PAYOUT_IN_TRANSIT";
+    error = "This campaign cannot currently be deleted because a creator payout or Stripe transfer is in progress.";
+    statusNote = "Payout transaction in transit — deletion unavailable";
+  } else if (hasPendingPayments) {
+    eligible = false;
+    blockReason = "PENDING_PAYMENT_EXISTS";
+    error = "This campaign has an in-flight pending payment transaction and cannot be deleted.";
+    statusNote = "Pending payment in progress — deletion unavailable";
+  } else if (hasFundsOnCampaign || hasSuccessfulContributions) {
+    eligible = false;
+    blockReason = "CAMPAIGN_HAS_CONTRIBUTIONS";
+    error = "This campaign has received contributions and cannot be deleted. Close it instead — financial records must remain intact.";
+    statusNote = `Contributions received ($${raised.toFixed(2)}) — financial records retained`;
+  } else if (hasRefunds) {
+    eligible = false;
+    blockReason = "UNRESOLVED_REFUND_EXISTS";
+    error = "This campaign contains refund transaction records that must be preserved for financial auditing.";
+    statusNote = "Refund transaction history on record — campaign must be preserved";
+  } else if (hasSettlements || stripeTransfersExisting.length > 0) {
+    eligible = false;
+    blockReason = "SETTLEMENT_EXISTS";
+    error = "Financial settlement records exist for this campaign and must be preserved for platform accounting.";
+    statusNote = "Settlement records on record — campaign must be preserved";
+  }
+
+  return {
+    eligible,
+    campaign,
+    blockReason,
+    error,
+    statusCode: eligible ? 200 : 400,
+    raised,
+    backers,
+    paymentCount: safePayments.length,
+    transactionCount: safeTransactions.length,
+    payoutCount: safePayouts.length,
+    hasFinancialHistory:
+      hasFundsOnCampaign ||
+      hasSuccessfulContributions ||
+      hasPendingPayments ||
+      hasRefunds ||
+      hasSettlements ||
+      hasStripeTransfers,
+    inTransit: stripeTransfersInTransit.length > 0 || hasPendingPayouts || hasPendingPayments,
+    statusNote,
+    financialSummary: {
+      raisedAmount: raised,
+      backersCount: backers,
+      paymentsCount: safePayments.length,
+      transactionsCount: safeTransactions.length,
+      payoutsCount: safePayouts.length,
+      successfulPayments: successfulPayments.length,
+      successfulTransactions: successfulTransactions.length,
+      pendingPayments: pendingPayments.length,
+      pendingTransactions: pendingTransactions.length,
+      refundPayments: refundPayments.length,
+      refundTransactions: refundTransactions.length,
+      stripeTransfersInTransit: stripeTransfersInTransit.length,
+      stripeTransfersExisting: stripeTransfersExisting.length,
+      pendingPayouts: pendingPayouts.length,
+      settlementsPreserved: settlementsPreserved.length,
+    },
+  };
+}
+
+/**
+ * Authoritative Evaluation of Full Account Deletion Eligibility across all user campaigns.
+ * Shared between GET /api/account/delete-preview, OTP verification, and automated tests.
+ */
+async function auditAccountDeletionState(campaigns, userId, overridesMap = null) {
+  const detailedCampaigns = [];
+  let hasFundsAny = false;
+  let hasInTransitAny = false;
+  let firstBlockedAudit = null;
+
+  for (const camp of (campaigns || [])) {
+    const overrides = overridesMap ? overridesMap[camp.id] : null;
+    const audit = await verifyCampaignDeletionEligibility(camp, userId, overrides);
+
+    if (audit.hasFinancialHistory) hasFundsAny = true;
+    if (audit.inTransit) hasInTransitAny = true;
+    if (!audit.eligible && !firstBlockedAudit) {
+      firstBlockedAudit = audit;
+    }
+
+    detailedCampaigns.push({
+      id: camp.id,
+      title: camp.title,
+      status: camp.status,
+      raisedAmount: audit.raised,
+      backersCount: audit.backers,
+      paymentCount: audit.paymentCount,
+      hasContributions: audit.hasFinancialHistory,
+      inTransit: audit.inTransit,
+      statusNote: audit.statusNote,
+    });
+  }
+
+  let eligible = true;
+  let blockReason = null;
+  let message = "Your account is eligible for permanent deletion.";
+
+  if (hasInTransitAny) {
+    eligible = false;
+    blockReason = "PAYOUT_IN_TRANSIT";
+    message = "Your account cannot currently be deleted because one or more campaign financial operations are still being processed.";
+  } else if (hasFundsAny) {
+    eligible = false;
+    blockReason = "CAMPAIGNS_HAVE_FUNDS";
+    message = "Your account cannot currently be deleted because you have campaigns that have received contributions or financial records that must be preserved.";
+  }
+
+  return {
+    eligible,
+    blockReason,
+    message,
+    campaigns: detailedCampaigns,
+    firstBlockedAudit,
+    canRequestOtp: eligible,
+    canDelete: eligible,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // ACCOUNT DELETION SYSTEM
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1457,78 +1761,19 @@ app.get("/api/account/delete-preview", async (req, res) => {
 
     const { data: campaigns, error: campErr } = await supabaseAdmin
       .from("campaigns")
-      .select("id, title, status, raised_amount, backers_count, goal_amount, created_at")
+      .select("id, title, status, creator_id, raised_amount, backers_count, goal_amount, created_at")
       .eq("creator_id", user.id);
 
     if (campErr) throw campErr;
 
-    const detailedCampaigns = [];
-    let hasFundsAny = false;
-    let hasInTransitAny = false;
-
-    for (const camp of (campaigns || [])) {
-      const { count: paymentCount } = await supabaseAdmin
-        .from("payments")
-        .select("id", { count: "exact", head: true })
-        .eq("campaign_id", camp.id);
-
-      const { data: payouts } = await supabaseAdmin
-        .from("campaign_payouts")
-        .select("id, status, stripe_transfer_status, net_payout_amount")
-        .eq("campaign_id", camp.id);
-
-      const raised = Number(camp.raised_amount) || 0;
-      const backers = Number(camp.backers_count) || 0;
-      const paymentsTotal = paymentCount || 0;
-
-      const campHasFunds = raised > 0 || backers > 0 || paymentsTotal > 0;
-      const campInTransit = (payouts || []).some(
-        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
-      );
-
-      if (campHasFunds) hasFundsAny = true;
-      if (campInTransit) hasInTransitAny = true;
-
-      let statusNote = "Eligible for deletion";
-      if (campInTransit) {
-        statusNote = "Payout transaction in transit — deletion unavailable";
-      } else if (campHasFunds) {
-        statusNote = `Contributions received ($${raised.toFixed(2)}) — financial records retained`;
-      }
-
-      detailedCampaigns.push({
-        id: camp.id,
-        title: camp.title,
-        status: camp.status,
-        raisedAmount: raised,
-        backersCount: backers,
-        paymentCount: paymentsTotal,
-        hasContributions: campHasFunds,
-        inTransit: campInTransit,
-        statusNote,
-      });
-    }
-
-    let eligible = true;
-    let blockReason = null;
-    let message = "Your account is eligible for permanent deletion.";
-
-    if (hasInTransitAny) {
-      eligible = false;
-      blockReason = "PAYOUT_IN_TRANSIT";
-      message = "Your account cannot currently be deleted because one or more campaign financial operations are still being processed.";
-    } else if (hasFundsAny) {
-      eligible = false;
-      blockReason = "CAMPAIGNS_HAVE_FUNDS";
-      message = "Your account cannot currently be deleted because you have campaigns that have received contributions. Financial and settlement records must remain on record.";
-    }
+    const auditState = await auditAccountDeletionState(campaigns || [], user.id);
 
     return res.json({
-      eligible,
-      blockReason,
-      message,
+      eligible: auditState.eligible,
+      blockReason: auditState.blockReason,
+      message: auditState.message,
       maskedPhone: maskPhoneNumber(cleanPhone),
-      campaigns: detailedCampaigns,
+      campaigns: auditState.campaigns,
       stripeConnected: Boolean(profile?.stripe_account_id),
     });
   } catch (err) {
@@ -1555,32 +1800,18 @@ app.post("/api/account/request-delete-otp", otpLimiter, async (req, res) => {
       return res.status(400).json({ error: "No registered phone number found on account." });
     }
 
-    // Safety checks on campaigns
+    // Safety checks on all campaigns
     const { data: campaigns } = await supabaseAdmin
       .from("campaigns")
-      .select("id, raised_amount, backers_count")
+      .select("id, title, status, creator_id, raised_amount, backers_count")
       .eq("creator_id", user.id);
 
     for (const camp of (campaigns || [])) {
-      if ((Number(camp.raised_amount) || 0) > 0 || (Number(camp.backers_count) || 0) > 0) {
+      const audit = await verifyCampaignDeletionEligibility(camp, user.id);
+      if (!audit.eligible) {
         return res.status(400).json({
-          error: "Account deletion is blocked because you own campaigns with contributions.",
-          blockReason: "CAMPAIGNS_HAVE_FUNDS",
-        });
-      }
-
-      const { data: payouts } = await supabaseAdmin
-        .from("campaign_payouts")
-        .select("id, status, stripe_transfer_status")
-        .eq("campaign_id", camp.id);
-
-      const inTransit = (payouts || []).some(
-        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
-      );
-      if (inTransit) {
-        return res.status(400).json({
-          error: "Account deletion is blocked because a financial payout is currently in transit.",
-          blockReason: "PAYOUT_IN_TRANSIT",
+          error: audit.error || "Account deletion is blocked because you own campaigns with financial records.",
+          blockReason: audit.blockReason || "CAMPAIGNS_HAVE_FUNDS",
         });
       }
     }
@@ -1708,39 +1939,18 @@ app.post("/api/account/delete", verifyLimiter, async (req, res) => {
 
     await logSecurityAudit("ACCOUNT_DELETE_VERIFIED", user.id, {}, req);
 
-    // Strict Backend Financial Safety Check
+    // Strict Backend Financial Safety Check on all campaigns
     const { data: userCampaigns } = await supabaseAdmin
       .from("campaigns")
-      .select("id, title, raised_amount, backers_count, cover_image_url")
+      .select("id, title, status, creator_id, raised_amount, backers_count, cover_image_url")
       .eq("creator_id", user.id);
 
     for (const camp of (userCampaigns || [])) {
-      const raised = Number(camp.raised_amount) || 0;
-      const backers = Number(camp.backers_count) || 0;
-      const { count: payCount } = await supabaseAdmin
-        .from("payments")
-        .select("id", { count: "exact", head: true })
-        .eq("campaign_id", camp.id);
-
-      if (raised > 0 || backers > 0 || (payCount || 0) > 0) {
+      const audit = await verifyCampaignDeletionEligibility(camp, user.id);
+      if (!audit.eligible) {
         return res.status(400).json({
-          error: `Account deletion cannot proceed: campaign "${camp.title}" has received contributions. Financial transaction and settlement records must be preserved.`,
-          blockReason: "CAMPAIGNS_HAVE_FUNDS",
-        });
-      }
-
-      const { data: payouts } = await supabaseAdmin
-        .from("campaign_payouts")
-        .select("id, status, stripe_transfer_status")
-        .eq("campaign_id", camp.id);
-
-      const inTransit = (payouts || []).some(
-        (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
-      );
-      if (inTransit) {
-        return res.status(400).json({
-          error: `Account deletion cannot proceed: a payout for campaign "${camp.title}" is currently in progress.`,
-          blockReason: "PAYOUT_IN_TRANSIT",
+          error: `Account deletion cannot proceed: campaign "${camp.title}" cannot be deleted (${audit.error}). Financial transaction and settlement records must be preserved.`,
+          blockReason: audit.blockReason || "CAMPAIGNS_HAVE_FUNDS",
         });
       }
     }
@@ -1805,7 +2015,7 @@ app.post("/api/account/delete", verifyLimiter, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // POST /api/creator/campaigns/:id/request-delete-otp
-// Sends OTP to creator's registered phone for campaign deletion.
+// Sends OTP to creator's registered phone for campaign deletion after verifying eligibility.
 app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
@@ -1813,32 +2023,11 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
   const campaignId = req.params.id;
 
   try {
-    const { data: campaign, error: campErr } = await supabaseAdmin
-      .from("campaigns")
-      .select("id, title, creator_id, raised_amount, backers_count")
-      .eq("id", campaignId)
-      .maybeSingle();
-
-    if (campErr) throw campErr;
-    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
-
-    if (campaign.creator_id !== user.id) {
-      return res.status(403).json({ error: "Unauthorized. You can only delete your own campaigns." });
-    }
-
-    // Check payouts
-    const { data: payouts } = await supabaseAdmin
-      .from("campaign_payouts")
-      .select("id, status, stripe_transfer_status")
-      .eq("campaign_id", campaign.id);
-
-    const inTransit = (payouts || []).some(
-      (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
-    );
-    if (inTransit) {
-      return res.status(400).json({
-        error: "This campaign cannot currently be deleted because a financial transaction is still being processed.",
-        blockReason: "PAYOUT_IN_TRANSIT",
+    const audit = await verifyCampaignDeletionEligibility(campaignId, user.id);
+    if (!audit.eligible) {
+      return res.status(audit.statusCode || 400).json({
+        error: audit.error,
+        blockReason: audit.blockReason,
       });
     }
 
@@ -1852,8 +2041,6 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
     if (!cleanPhone) {
       return res.status(400).json({ error: "No registered phone number found on account." });
     }
-
-    const hasFunds = (Number(campaign.raised_amount) || 0) > 0 || (Number(campaign.backers_count) || 0) > 0;
 
     const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
     if (!rateCheck.allowed) {
@@ -1908,14 +2095,14 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
       console.log(`[MOCK MODE] Campaign delete OTP: ${code} to ${cleanPhone}`);
     }
 
-    await logSecurityAudit("CAMPAIGN_DELETE_REQUESTED", user.id, { campaignId: campaign.id, hasFunds }, req);
+    await logSecurityAudit("CAMPAIGN_DELETE_REQUESTED", user.id, { campaignId: audit.campaign.id }, req);
 
     return res.json({
       success: true,
       message: `We sent a verification code to your registered phone number ending in ${cleanPhone.slice(-4)}.`,
       maskedPhone: maskPhoneNumber(cleanPhone),
-      hasContributions: hasFunds,
-      raisedAmount: Number(campaign.raised_amount) || 0,
+      hasContributions: false,
+      raisedAmount: 0,
     });
   } catch (err) {
     console.error("Error in request-delete-otp for campaign:", err);
@@ -1925,7 +2112,7 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
 
 // POST /api/creator/campaigns/:id/delete
 // Verifies OTP and permanently deletes an unfunded campaign.
-// Funded campaigns are strictly rejected per platform accounting requirements.
+// Funded campaigns and campaigns with financial records are strictly rejected per platform accounting requirements.
 app.post("/api/creator/campaigns/:id/delete", verifyLimiter, async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
@@ -1935,18 +2122,15 @@ app.post("/api/creator/campaigns/:id/delete", verifyLimiter, async (req, res) =>
   if (!otp) return res.status(400).json({ error: "Verification code is required." });
 
   try {
-    const { data: campaign, error: campErr } = await supabaseAdmin
-      .from("campaigns")
-      .select("id, title, creator_id, raised_amount, backers_count, cover_image_url")
-      .eq("id", campaignId)
-      .maybeSingle();
-
-    if (campErr) throw campErr;
-    if (!campaign) return res.status(404).json({ error: "Campaign not found." });
-
-    if (campaign.creator_id !== user.id) {
-      return res.status(403).json({ error: "Unauthorized. You can only delete your own campaigns." });
+    const audit = await verifyCampaignDeletionEligibility(campaignId, user.id);
+    if (!audit.eligible) {
+      return res.status(audit.statusCode || 400).json({
+        error: audit.error,
+        blockReason: audit.blockReason,
+      });
     }
+
+    const campaign = audit.campaign;
 
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -1990,34 +2174,12 @@ app.post("/api/creator/campaigns/:id/delete", verifyLimiter, async (req, res) =>
 
     await logSecurityAudit("CAMPAIGN_DELETE_VERIFIED", user.id, { campaignId: campaign.id }, req);
 
-    // Strict Financial Guard
-    const raised = Number(campaign.raised_amount) || 0;
-    const backers = Number(campaign.backers_count) || 0;
-    const { count: paymentCount } = await supabaseAdmin
-      .from("payments")
-      .select("id", { count: "exact", head: true })
-      .eq("campaign_id", campaign.id);
-
-    if (raised > 0 || backers > 0 || (paymentCount || 0) > 0) {
-      return res.status(400).json({
-        error: "This campaign has received contributions and cannot be deleted. Close it instead — the record is needed for payment and settlement history.",
-        blockReason: "CAMPAIGN_HAS_CONTRIBUTIONS",
-      });
-    }
-
-    // Check payouts
-    const { data: payouts } = await supabaseAdmin
-      .from("campaign_payouts")
-      .select("id, status, stripe_transfer_status")
-      .eq("campaign_id", campaign.id);
-
-    const inTransit = (payouts || []).some(
-      (p) => p.status === "in_transit" || p.stripe_transfer_status === "transferring" || p.status === "pending"
-    );
-    if (inTransit) {
-      return res.status(400).json({
-        error: "This campaign cannot currently be deleted because a financial transaction is still being processed.",
-        blockReason: "PAYOUT_IN_TRANSIT",
+    // Re-verify eligibility immediately prior to execution
+    const recheck = await verifyCampaignDeletionEligibility(campaignId, user.id);
+    if (!recheck.eligible) {
+      return res.status(recheck.statusCode || 400).json({
+        error: recheck.error,
+        blockReason: recheck.blockReason,
       });
     }
 
@@ -2051,7 +2213,7 @@ app.post("/api/creator/campaigns/:id/delete", verifyLimiter, async (req, res) =>
 
     return res.json({
       success: true,
-      message: "Campaign deleted successfully.",
+      message: `Campaign "${campaign.title}" has been permanently deleted.`,
     });
   } catch (err) {
     console.error("Error deleting campaign:", err);
@@ -5421,6 +5583,8 @@ if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
 }
 
 app.checkCampaignDeadlines = checkCampaignDeadlines;
+app.verifyCampaignDeletionEligibility = verifyCampaignDeletionEligibility;
+app.auditAccountDeletionState = auditAccountDeletionState;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {

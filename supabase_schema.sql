@@ -38,6 +38,10 @@ CREATE TABLE public.whatsapp_otps (
   -- HMAC-SHA256(code, SERVER_SECRET), hex. A bare hash of six digits would be
   -- trivially reversed, so the key is what actually protects this.
   code_hash TEXT,
+  -- Cryptographic purpose isolation ('AUTH' | 'PHONE_CHANGE_CURRENT' | 'PHONE_CHANGE_NEW' | 'ACCOUNT_DELETE' | 'CAMPAIGN_DELETE')
+  purpose TEXT DEFAULT 'AUTH',
+  -- Failed verification attempts limiter
+  attempts INTEGER DEFAULT 0,
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
   verified BOOLEAN DEFAULT false NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
@@ -49,8 +53,23 @@ ALTER TABLE public.whatsapp_otps ENABLE ROW LEVEL SECURITY;
 -- No public policies needed since backend uses service_role key to bypass RLS.
 -- This ensures only your backend can query or insert OTP codes.
 
--- Index for phone queries
-CREATE INDEX whatsapp_otps_phone_idx ON public.whatsapp_otps (phone);
+-- Indexes for phone and purpose queries
+CREATE INDEX IF NOT EXISTS whatsapp_otps_phone_idx ON public.whatsapp_otps (phone);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_otps_phone_purpose ON public.whatsapp_otps (phone, purpose, created_at DESC);
+
+-- Security Audit Logs Table
+CREATE TABLE IF NOT EXISTS public.security_audit_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  event TEXT NOT NULL,
+  details JSONB DEFAULT '{}'::jsonb,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.security_audit_logs ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS idx_security_audit_logs_user_id ON public.security_audit_logs (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_security_audit_logs_event ON public.security_audit_logs (event, created_at DESC);
 
 -- 3. Actor Profiles Table
 CREATE TABLE public.actor_profiles (
