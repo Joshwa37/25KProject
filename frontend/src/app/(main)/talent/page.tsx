@@ -313,36 +313,36 @@ export default function TalentDiscoveryPage() {
   ].filter(Boolean).length;
 
   return (
-    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
+    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-16 sm:pb-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full text-left">
       {/* Search & Hero Section */}
-      <section className="mb-6 sm:mb-8 flex flex-col items-center text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-          <span className="text-primary font-label-caps tracking-[0.25em] uppercase text-xs font-bold">
-            Arishu Creator Hub • Arish Through
+      <section className="mb-8 sm:mb-10 flex flex-col items-center text-center">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 mb-4">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+          <span className="text-primary font-label-caps tracking-wider uppercase text-xs font-semibold">
+            Arishu Creative Roster
           </span>
         </div>
-        <h1 className="font-display-lg text-3xl sm:text-4xl md:text-5xl text-white uppercase font-extrabold tracking-tight mb-3">
-          Discover Extraordinary <span className="text-gold-accent">Talent</span>
+        <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface uppercase font-bold tracking-tight mb-2">
+          Discover Extraordinary <span className="text-primary">Artists</span>
         </h1>
-        <p className="text-on-surface-variant/80 text-sm sm:text-base max-w-xl mb-6 font-body-md">
-          Connect directly with verified actors, directors, screenwriters, and creative visionaries within the Arishu Creator Hub ecosystem.
+        <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mb-6 font-body-md leading-relaxed">
+          Connect directly with verified actors, directors, screenwriters, and cinematographers ready for bold independent casting.
         </p>
-        <div className="w-full max-w-3xl relative">
+        <div className="w-full max-w-2xl relative">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, role, skills, or language..."
-            className="w-full bg-surface border border-white/10 rounded-xl py-4 pl-12 pr-4 text-on-surface focus:border-primary outline-none text-base shadow-xl"
+            placeholder="Search artists by name, creative role, craft, or language..."
+            className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-3 pl-11 pr-4 text-on-surface focus:border-primary outline-none text-xs sm:text-sm"
           />
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">
+          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-lg">
             search
           </span>
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-sm"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-on-surface text-xs"
             >
               ✕
             </button>
@@ -351,17 +351,17 @@ export default function TalentDiscoveryPage() {
       </section>
 
       {/* Top Filter Bar: [ Filters ] button + Count + Active Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-surface-container/20 border border-white/5 rounded-2xl p-4 md:p-5 backdrop-blur-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-[#0F1115] border border-white/[0.08] rounded-xl p-4">
         <div className="flex items-center gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => setIsFilterDrawerOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all text-sm font-bold shadow-lg shadow-primary/20 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-[#08090B] hover:bg-gold-hover transition-colors text-xs font-semibold cursor-pointer"
           >
-            <span className="material-symbols-outlined text-lg">tune</span>
-            <span>Filters</span>
+            <span className="material-symbols-outlined text-base">tune</span>
+            <span>Filter Roster</span>
             {activeFilterCount > 0 && (
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-[#0F1115] text-primary font-black">
+              <span className="ml-1 px-1.5 py-0.2 rounded bg-[#08090B] text-primary text-[10px] font-bold">
                 {activeFilterCount}
               </span>
             )}
@@ -371,15 +371,15 @@ export default function TalentDiscoveryPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-xs text-on-surface-variant hover:text-primary transition-colors cursor-pointer underline ml-2"
+              className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer underline ml-2"
             >
               Reset all filters ({activeFilterCount})
             </button>
           )}
         </div>
 
-        <p className="text-on-surface-variant font-body-md text-sm">
-          Showing <span className="text-on-surface font-semibold">{filteredTalents.length}</span> elite professionals
+        <p className="text-text-muted font-body-md text-xs">
+          Showing <span className="text-on-surface font-semibold">{filteredTalents.length}</span> verified creators
         </p>
       </div>
 
@@ -389,23 +389,23 @@ export default function TalentDiscoveryPage() {
           {/* Backdrop */}
           <div
             onClick={() => setIsFilterDrawerOpen(false)}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-md bg-[#12141A] border-l border-white/10 shadow-2xl flex flex-col justify-between">
+            <div className="w-screen max-w-md bg-[#121419] border-l border-white/10 shadow-2xl flex flex-col justify-between">
               {/* Drawer Header */}
-              <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-surface/50">
+              <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between bg-[#0F1115]">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-2xl">tune</span>
-                  <h2 id="slide-over-title" className="text-lg font-bold text-white uppercase tracking-wider">
-                    Talent Filters
+                  <span className="material-symbols-outlined text-primary text-xl">tune</span>
+                  <h2 id="slide-over-title" className="text-sm font-semibold text-on-surface uppercase tracking-wider font-label-caps">
+                    Filter Roster
                   </h2>
                   <InfoTooltip
                     content="Filter actors and creatives by primary role, demographic specs, spoken languages, and professional skillsets."
                   />
                   {activeFilterCount > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] rounded-full bg-primary/20 text-primary border border-primary/30 font-bold ml-1">
+                    <span className="px-2 py-0.5 text-[10px] rounded bg-white/[0.04] text-primary border border-white/10 font-semibold ml-1">
                       {activeFilterCount} active
                     </span>
                   )}
@@ -415,7 +415,7 @@ export default function TalentDiscoveryPage() {
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="text-xs text-primary/80 hover:text-primary transition-colors mr-2 cursor-pointer"
+                      className="text-xs text-text-muted hover:text-primary transition-colors mr-2 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -423,10 +423,10 @@ export default function TalentDiscoveryPage() {
                   <button
                     type="button"
                     onClick={() => setIsFilterDrawerOpen(false)}
-                    className="p-1.5 text-on-surface-variant hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+                    className="p-1.5 text-text-muted hover:text-on-surface rounded-md hover:bg-white/5 transition-colors cursor-pointer"
                     aria-label="Close filters"
                   >
-                    <span className="material-symbols-outlined text-2xl">close</span>
+                    <span className="material-symbols-outlined text-xl">close</span>
                   </button>
                 </div>
               </div>
@@ -789,18 +789,18 @@ export default function TalentDiscoveryPage() {
               </div>
 
               {/* Drawer Footer */}
-              <div className="p-5 border-t border-white/10 bg-surface/80 flex items-center gap-3">
+              <div className="p-5 border-t border-white/[0.08] bg-[#0F1115] flex items-center gap-3">
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="flex-1 py-2.5 px-4 rounded-lg border border-white/10 text-on-surface-variant hover:text-white hover:border-white/20 text-xs font-bold uppercase tracking-wider transition-colors"
+                  className="flex-1 py-2.5 px-4 rounded-md border border-white/10 text-text-secondary hover:text-on-surface hover:border-white/20 text-xs font-semibold uppercase tracking-wider transition-colors"
                 >
                   Clear All
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="flex-1 py-2.5 px-4 rounded-lg bg-primary text-[#0F1115] hover:bg-surface-tint text-xs font-bold uppercase tracking-wider transition-all shadow-md"
+                  className="flex-1 py-2.5 px-4 rounded-md bg-primary text-[#08090B] hover:bg-gold-hover text-xs font-semibold uppercase tracking-wider transition-colors shadow-sm"
                 >
                   Show {filteredTalents.length} Results
                 </button>
@@ -818,50 +818,43 @@ export default function TalentDiscoveryPage() {
               <Link
                 key={talent.id}
                 href={`/talent/${talent.id}`}
-                className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-primary/30 transition-colors duration-300"
+                className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/[0.08] hover:border-white/20 transition-colors bg-[#0F1115]"
               >
-
-                {/* A background-image cannot fall back, so an empty photo_url
-                    produced a blank tile. Avatar renders the person's initials
-                    instead — previously every such profile shared one
-                    AI-generated headshot, so four people looked identical. */}
                 <Avatar
                   src={talent.image}
                   name={talent.name}
                   size="lg"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/60 to-transparent opacity-90"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/60 to-transparent pointer-events-none"></div>
 
-
-                <div className="absolute bottom-0 w-full p-5 flex flex-col gap-1">
+                <div className="absolute bottom-0 w-full p-5 flex flex-col gap-1 z-10">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold truncate max-w-[180px]">
+                      <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold truncate max-w-[200px] group-hover:text-primary transition-colors">
                         {talent.name}
                       </h3>
-                      <p className="font-label-caps text-label-caps text-primary tracking-widest mt-1 capitalize">
+                      <p className="font-label-caps text-xs text-primary font-medium tracking-wider mt-0.5 capitalize">
                         {talent.role}
                       </p>
                     </div>
-                    <div className="bg-surface/50 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1 border border-white/10">
-                      <span className="material-symbols-outlined text-primary text-sm">
-                        star
+                    {talent.is_subscribed && (
+                      <span className="bg-white/[0.04] text-primary border border-white/10 px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider">
+                        Verified
                       </span>
-                      <span className="font-button-text text-sm font-bold text-on-surface">
-                        {talent.rating}
-                      </span>
-                    </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-4 mt-3 text-on-surface-variant text-sm">
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">location_on</span>{" "}
+                  <div className="flex items-center gap-3 mt-3 text-text-muted text-xs font-label-caps">
+                    <span className="flex items-center gap-1 truncate">
+                      <span className="material-symbols-outlined text-xs text-primary">location_on</span>
                       {talent.location}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">work_history</span>{" "}
-                      {talent.experience_years} yrs
-                    </span>
+                    {talent.experience_years > 0 && (
+                      <span className="flex items-center gap-1 shrink-0">
+                        <span className="material-symbols-outlined text-xs text-primary">history_edu</span>
+                        {talent.experience_years} yrs
+                      </span>
+                    )}
                   </div>
                 </div>
               </Link>
@@ -870,25 +863,25 @@ export default function TalentDiscoveryPage() {
 
           {/* Empty state */}
           {!loading && dbTalents.length === 0 && (
-            <div className="text-center py-24 bg-surface-container/20 rounded-xl border border-white/5">
-              <span className="material-symbols-outlined text-5xl text-on-surface-variant mb-4 block">person_search</span>
-              <h3 className="font-headline-sm text-on-surface mb-2">No Profiles Yet</h3>
-              <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-6">
+            <div className="text-center py-20 bg-[#0F1115] rounded-xl border border-white/[0.08] p-8 max-w-lg mx-auto">
+              <span className="material-symbols-outlined text-4xl text-text-muted mb-3 block">person_search</span>
+              <h3 className="font-headline-sm text-on-surface text-base font-semibold mb-2">No Profiles Yet</h3>
+              <p className="text-xs text-text-secondary max-w-sm mx-auto mb-6 leading-relaxed">
                 Be the first to join! Create your creator profile and get discovered by filmmakers worldwide.
               </p>
-              <Link href={user ? "/creator" : "/login?redirectTo=/creator"} className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-2.5 rounded hover:bg-surface-tint transition-all inline-block">
+              <Link href={user ? "/creator" : "/login?redirectTo=/creator"} className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors inline-block">
                 Join as a Creator
               </Link>
             </div>
           )}
 
           {!loading && dbTalents.length > 0 && filteredTalents.length === 0 && (
-            <div className="text-center py-20 bg-surface-container/20 rounded-xl border border-white/5">
-              <span className="material-symbols-outlined text-4xl text-on-surface-variant mb-2">search_off</span>
-              <p className="text-sm text-on-surface-variant mb-4">No talents match the chosen filter configuration.</p>
+            <div className="text-center py-16 bg-[#0F1115] rounded-xl border border-white/[0.08] p-8 max-w-lg mx-auto">
+              <span className="material-symbols-outlined text-3xl text-text-muted mb-2">search_off</span>
+              <p className="text-xs text-text-secondary mb-4">No talents match the chosen filter configuration.</p>
               <button
                 onClick={handleResetFilters}
-                className="text-xs text-primary font-bold uppercase tracking-wider hover:underline"
+                className="text-xs text-primary font-semibold uppercase tracking-wider hover:underline cursor-pointer"
               >
                 Reset Filters
               </button>

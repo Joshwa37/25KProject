@@ -123,8 +123,8 @@ export default function CreatorAnalyticsPage() {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center w-full relative z-10 py-40">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4" />
-        <p className="font-body-md text-on-surface-variant">Loading workspace analytics...</p>
+        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary mb-4" />
+        <p className="text-xs font-mono uppercase tracking-wider text-[#9DA3AE]">Loading production analytics...</p>
       </div>
     );
   }
@@ -132,14 +132,17 @@ export default function CreatorAnalyticsPage() {
   return (
     <div className="space-y-8 animate-fade-in text-left">
       {/* Header */}
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-2">
-            Workspace: {profile?.role?.toUpperCase()} ({profile?.full_name})
+          <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">
+            Studio Accounting · {profile?.role ? profile.role.toUpperCase() : "CREATOR"} ({profile?.full_name || "Profile"})
           </p>
-          <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">
             Audience & Payout Analytics
           </h1>
+          <p className="text-xs text-[#9DA3AE] mt-1.5">
+            Production contributions, donor velocity, and global supporter breakdown.
+          </p>
         </div>
       </header>
 
@@ -148,47 +151,45 @@ export default function CreatorAnalyticsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            icon: "monetization_on",
-            label: "Total Funds Raised",
+            icon: "payments",
+            label: "Total Raised",
             value: format(totalFunds),
-            sub: `${payments.length} payment${payments.length !== 1 ? "s" : ""}`,
+            sub: `${payments.length} pledge${payments.length !== 1 ? "s" : ""}`,
           },
           {
             icon: "group",
             label: "Total Backers",
             value: totalBackers.toString(),
-            sub: "unique supporters",
+            sub: "unique patrons",
           },
           {
             icon: "avg_pace",
-            label: "Avg Donation",
+            label: "Avg Contribution",
             value: avgDonation > 0 ? format(avgDonation) : "—",
             sub: "per backer",
           },
           {
-            icon: "emoji_events",
-            label: "Largest Donation",
+            icon: "star",
+            label: "Largest Pledge",
             value: maxDonation > 0 ? format(maxDonation) : "—",
-            sub: "single contribution",
+            sub: "single pledge",
           },
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-6 flex flex-col gap-3 relative overflow-hidden group hover:border-primary/20 transition-all duration-300"
+            className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-white/20 transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="material-symbols-outlined text-[18px] text-primary">{kpi.icon}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors" />
+              <span className="material-symbols-outlined text-primary text-xl">{kpi.icon}</span>
+              <span className="font-mono text-[10px] uppercase text-[#6B7280]">USD</span>
             </div>
             <div>
-              <p className="font-label-caps text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">
+              <p className="font-mono text-[11px] text-[#9DA3AE] uppercase tracking-wider mb-1">
                 {kpi.label}
               </p>
-              <p className="text-2xl font-bold text-on-surface tracking-tight">{kpi.value}</p>
-              <p className="text-[11px] text-on-surface-variant/60 mt-0.5">{kpi.sub}</p>
+              <p className="text-xl sm:text-2xl font-bold font-mono text-[#F0F0F3] tracking-tight">{kpi.value}</p>
+              <p className="text-[11px] text-[#6B7280] mt-0.5">{kpi.sub}</p>
             </div>
-            {/* Subtle glow */}
-            <div className="absolute -bottom-4 -right-4 w-16 h-16 bg-primary/5 rounded-full blur-xl pointer-events-none" />
           </div>
         ))}
       </div>
@@ -196,24 +197,26 @@ export default function CreatorAnalyticsPage() {
 
 
       {/* ── Velocity Chart + Demographics ────────────────────────────────── */}
-      <div className="grid grid-cols-12 gap-gutter">
+      <div className="grid grid-cols-12 gap-6">
 
         {/* Velocity Chart */}
-        <div className="col-span-12 lg:col-span-8 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col min-h-[280px]">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-primary">show_chart</span>
-              Donation Velocity
-            </h3>
-            <div className="flex gap-1">
+        <div className="col-span-12 lg:col-span-8 bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 sm:p-7 flex flex-col min-h-[300px]">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/[0.08]">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-lg">show_chart</span>
+              <h3 className="text-sm font-semibold text-[#F0F0F3]">
+                Pledge Velocity
+              </h3>
+            </div>
+            <div className="flex gap-1.5">
               {(["7D", "30D", "ALL"] as VelocityRange[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setVelocityRange(r)}
-                  className={`font-label-caps text-[10px] px-2.5 py-1 rounded transition-all ${
+                  className={`font-mono text-xs px-3 py-1 rounded-md transition-all cursor-pointer ${
                     velocityRange === r
-                      ? "text-primary border border-primary/50 bg-primary/5"
-                      : "text-on-surface-variant hover:text-primary"
+                      ? "bg-primary text-[#08090B] font-semibold"
+                      : "border border-white/10 text-[#9DA3AE] hover:text-[#F0F0F3] bg-white/[0.02]"
                   }`}
                 >
                   {r}
@@ -223,14 +226,14 @@ export default function CreatorAnalyticsPage() {
           </div>
 
           {chartDays.every((d) => d.total === 0) ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center">
-              <span className="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-2">bar_chart</span>
-              <p className="text-sm text-on-surface-variant/50">No donations yet in this period.</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+              <span className="material-symbols-outlined text-4xl text-white/10 mb-2">bar_chart</span>
+              <p className="text-xs text-[#6B7280]">No pledges recorded for this timeframe.</p>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col justify-end">
+            <div className="flex-1 flex flex-col justify-end pt-4">
               {/* Bar chart */}
-              <div className="relative flex items-end gap-0.5" style={{ height: "120px" }}>
+              <div className="relative flex items-end gap-1" style={{ height: "130px" }}>
                 {chartDays.map((day, i) => {
                   const heightPct = maxBarValue > 0 ? (day.total / maxBarValue) * 100 : 0;
                   const barH = day.total > 0 ? Math.max(Math.round(heightPct), 6) : 2;
@@ -238,14 +241,14 @@ export default function CreatorAnalyticsPage() {
                     <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group relative">
                       {/* Hover tooltip */}
                       {day.total > 0 && (
-                        <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-surface-container border border-white/10 rounded px-2 py-1 text-[10px] text-primary font-bold whitespace-nowrap shadow-lg z-10">
+                        <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex bg-[#121419] border border-white/15 rounded-md px-2.5 py-1 text-[11px] text-primary font-mono font-semibold whitespace-nowrap shadow-xl z-10">
                           {format(day.total)}
                         </div>
                       )}
                       <div
-                        className={`w-full rounded-t transition-all duration-500 ${
+                        className={`w-full rounded-t transition-colors ${
                           day.total > 0
-                            ? "bg-gradient-to-t from-primary/50 to-primary"
+                            ? "bg-primary hover:bg-gold-hover cursor-pointer"
                             : "bg-white/5"
                         }`}
                         style={{ height: `${barH}%` }}
@@ -255,7 +258,7 @@ export default function CreatorAnalyticsPage() {
                 })}
               </div>
               {/* X-axis labels */}
-              <div className="flex justify-between text-[9px] text-on-surface-variant/50 font-label-caps mt-2">
+              <div className="flex justify-between text-[10px] text-[#6B7280] font-mono mt-3 pt-2 border-t border-white/[0.04]">
                 {chartDays.length <= 14 ? (
                   chartDays.map((d, i) => (
                     <span key={i} className="flex-1 text-center truncate">{d.label}</span>
@@ -273,37 +276,39 @@ export default function CreatorAnalyticsPage() {
         </div>
 
         {/* Demographics */}
-        <div className="col-span-12 lg:col-span-4 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-8 flex flex-col min-h-[280px]">
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2 mb-6">
-            <span className="material-symbols-outlined text-[18px] text-primary">public</span>
-            Backer Demographics
-          </h3>
+        <div className="col-span-12 lg:col-span-4 bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 sm:p-7 flex flex-col min-h-[300px]">
+          <div className="flex items-center gap-2 mb-6 pb-4 border-b border-white/[0.08]">
+            <span className="material-symbols-outlined text-primary text-lg">public</span>
+            <h3 className="text-sm font-semibold text-[#F0F0F3]">
+              Backer Demographics
+            </h3>
+          </div>
 
           {topCountries.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center">
-              <span className="material-symbols-outlined text-4xl text-on-surface-variant/20 mb-2">bar_chart</span>
-              <p className="text-sm text-on-surface-variant/50 max-w-[160px]">
-                Demographics will appear once your campaign receives backers.
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+              <span className="material-symbols-outlined text-4xl text-white/10 mb-2">public</span>
+              <p className="text-xs text-[#6B7280] max-w-[180px]">
+                Regional data will appear as contributions are received.
               </p>
             </div>
           ) : (
-            <div className="space-y-3 flex-1">
-              {topCountries.map(([country, amount], i) => (
+            <div className="space-y-4 flex-1">
+              {topCountries.map(([country, amount]) => (
                 <div key={country}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-on-surface font-medium">{country}</span>
-                    <span className="text-primary font-bold">{format(amount)}</span>
+                  <div className="flex justify-between text-xs mb-1.5">
+                    <span className="text-[#F0F0F3] font-medium">{country}</span>
+                    <span className="text-primary font-mono font-semibold">{format(amount)}</span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full transition-all duration-700"
+                      className="h-full bg-primary rounded-full transition-all duration-700"
                       style={{ width: `${(amount / maxCountryAmount) * 100}%` }}
                     />
                   </div>
                 </div>
               ))}
-              <p className="text-[10px] text-on-surface-variant/40 pt-2">
-                Top {topCountries.length} countries by amount donated
+              <p className="text-[11px] text-[#6B7280] pt-2">
+                Top {topCountries.length} countries by contribution amount
               </p>
             </div>
           )}
@@ -311,71 +316,73 @@ export default function CreatorAnalyticsPage() {
       </div>
 
       {/* ── Recent Supporters Table ──────────────────────────────────────── */}
-      <div className="col-span-12 bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl flex flex-col overflow-hidden">
-        <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
-            Recent Supporter Pledges
-          </h3>
-          <span className="text-[11px] font-label-caps text-on-surface-variant">
-            Total Backers: {totalBackers}
+      <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl flex flex-col overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-white/[0.08] flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-lg">receipt_long</span>
+            <h3 className="text-sm font-semibold text-[#F0F0F3]">
+              Recent Supporter Pledges
+            </h3>
+          </div>
+          <span className="text-xs font-mono text-[#9DA3AE]">
+            Total Backers: <strong className="text-[#F0F0F3]">{totalBackers}</strong>
           </span>
         </div>
 
         <div className="overflow-x-auto">
           {recentPayments.length === 0 ? (
             <div className="text-center py-16">
-              <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-3 block">inbox</span>
-              <p className="text-sm text-on-surface-variant/60">
-                No backers yet. Share your campaign to get your first supporter!
+              <span className="material-symbols-outlined text-4xl text-white/10 mb-2 block">inbox</span>
+              <p className="text-xs text-[#6B7280]">
+                No backers recorded yet. Share your campaign to receive your first pledge.
               </p>
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/5 bg-white/[0.01]">
-                  <th className="p-4 pl-6 font-label-caps text-[10px] text-on-surface-variant font-medium">Backer</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Amount</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Location</th>
-                  <th className="p-4 font-label-caps text-[10px] text-on-surface-variant font-medium">Message</th>
-                  <th className="p-4 pr-6 font-label-caps text-[10px] text-on-surface-variant font-medium text-right">Date</th>
+                <tr className="border-b border-white/[0.06] bg-[#0C0E12]">
+                  <th className="py-3 px-5 font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] font-medium">Backer</th>
+                  <th className="py-3 px-5 font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] font-medium">Amount</th>
+                  <th className="py-3 px-5 font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] font-medium">Location</th>
+                  <th className="py-3 px-5 font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] font-medium">Message</th>
+                  <th className="py-3 px-5 font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] font-medium text-right">Date</th>
                 </tr>
               </thead>
-              <tbody className="font-body-md text-sm">
+              <tbody className="text-xs">
                 {recentPayments.map((tx, idx) => (
                   <tr
                     key={idx}
-                    className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.01] transition-colors group"
+                    className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors"
                   >
-                    <td className="p-4 pl-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-on-surface bg-white/5 text-[10px] font-bold font-label-caps uppercase">
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-md border border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-[#F0F0F3] bg-white/5 text-[10px] font-mono uppercase">
                           {(tx.anonymous ? "AN" : (tx.donor_name || "?").substring(0, 2))}
                         </div>
                         <div>
-                          <span className="text-on-surface group-hover:text-primary font-semibold transition-colors block">
-                            {tx.anonymous ? "Anonymous" : (tx.donor_name || "Anonymous")}
+                          <span className="text-[#F0F0F3] font-medium block">
+                            {tx.anonymous ? "Anonymous Patron" : (tx.donor_name || "Anonymous")}
                           </span>
                           {tx.donor_email && !tx.anonymous && (
-                            <span className="text-[10px] text-on-surface-variant/50">{tx.donor_email}</span>
+                            <span className="text-[10px] text-[#6B7280]">{tx.donor_email}</span>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="p-4">
-                      <span className="text-on-surface font-bold">{formatMoney(tx.amount || 0, 0)}</span>
+                    <td className="py-3.5 px-5">
+                      <span className="font-mono font-semibold text-[#F0F0F3]">{formatMoney(tx.amount || 0, 0)}</span>
                     </td>
-                    <td className="p-4 text-on-surface-variant text-xs">
+                    <td className="py-3.5 px-5 text-[#9DA3AE]">
                       {[tx.donor_state, tx.donor_country].filter(Boolean).join(", ") || "—"}
                     </td>
-                    <td className="p-4 text-on-surface-variant text-xs max-w-[180px]">
+                    <td className="py-3.5 px-5 text-[#9DA3AE] max-w-[200px]">
                       {tx.supporter_message ? (
-                        <span className="line-clamp-1 italic">&ldquo;{tx.supporter_message}&rdquo;</span>
+                        <span className="line-clamp-1 italic text-white/80">&ldquo;{tx.supporter_message}&rdquo;</span>
                       ) : (
-                        <span className="text-on-surface-variant/30">—</span>
+                        <span className="text-[#6B7280]">—</span>
                       )}
                     </td>
-                    <td className="p-4 pr-6 text-on-surface-variant text-right text-xs whitespace-nowrap">
+                    <td className="py-3.5 px-5 text-[#9DA3AE] text-right font-mono text-[11px] whitespace-nowrap">
                       {tx.created_at
                         ? new Date(tx.created_at).toLocaleDateString(LOCALE, {
                             day: "numeric",

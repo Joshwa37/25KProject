@@ -419,7 +419,7 @@ export default function TalentProfilePage() {
                 <div className="pl-4 border-l border-white/10 relative space-y-4 pb-2">
                   {actorProfile.previous_work_links.map((link: string, idx: number) => (
                     <div key={idx} className="relative pl-6">
-                      <div className="absolute w-2 h-2 bg-primary rounded-full -left-[5px] top-2 shadow-[0_0_8px_rgba(242,202,80,0.5)]"></div>
+                      <div className="absolute w-2 h-2 bg-primary rounded-full -left-[5px] top-2"></div>
                       <a
                         href={link}
                         target="_blank"

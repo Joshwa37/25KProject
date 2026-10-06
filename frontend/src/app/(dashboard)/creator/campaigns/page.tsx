@@ -724,11 +724,11 @@ export default function CreatorCampaignsPage() {
   return (
     <div className="w-full pb-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/5 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/[0.08] pb-5">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-1 uppercase tracking-widest text-xs">Creator Hub</p>
-          <h1 className="font-headline-md text-headline-md text-primary font-bold">My Campaigns</h1>
-          <p className="text-sm text-on-surface-variant/70 mt-1">Create and manage your funding campaigns. They appear on the public Campaigns page.</p>
+          <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">Creator Studio</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">My Campaigns</h1>
+          <p className="text-sm text-[#9DA3AE] mt-1">Create and manage your funding campaigns. They appear on the public Campaigns directory.</p>
         </div>
         <button
           onClick={openCreate}
@@ -740,7 +740,7 @@ export default function CreatorCampaignsPage() {
                 ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
                 : "Start a new campaign"
           }
-          className="bg-primary text-[#0F1115] font-bold font-button-text text-button-text px-6 py-3 rounded-lg hover:brightness-110 transition-all flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
           New Campaign
@@ -748,13 +748,13 @@ export default function CreatorCampaignsPage() {
       </div>
 
       {stripeReady === false && (
-        <div className="mb-6 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mb-6 rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary text-[22px] shrink-0" aria-hidden="true">
               verified_user
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <p className="text-sm text-on-surface font-semibold">
+              <p className="text-sm text-[#F0F0F3] font-semibold">
                 Stripe identity verification required to launch campaigns
               </p>
               <InfoTooltip
@@ -766,7 +766,7 @@ export default function CreatorCampaignsPage() {
           </div>
           <Link
             href="/creator"
-            className="shrink-0 bg-primary text-[#0F1115] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg hover:brightness-110 transition-all text-center"
+            className="shrink-0 bg-primary text-[#08090B] font-semibold text-xs px-4 py-2 rounded-md hover:bg-gold-hover transition-colors text-center"
           >
             Verify with Stripe
           </Link>
@@ -775,18 +775,18 @@ export default function CreatorCampaignsPage() {
 
       {/* Active-campaign quota */}
       <div
-        className={`mb-6 rounded-lg border px-4 py-2.5 flex items-center justify-between gap-3 text-sm ${
+        className={`mb-6 rounded-xl border px-4 py-3 flex items-center justify-between gap-3 text-sm ${
           atActiveLimit
-            ? "border-orange-400/30 bg-orange-400/5 text-orange-300"
-            : "border-white/10 bg-surface-container/30 text-on-surface-variant"
+            ? "border-amber-500/25 bg-amber-500/5 text-amber-300"
+            : "border-white/[0.08] bg-[#0F1115] text-[#9DA3AE]"
         }`}
       >
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">
             {atActiveLimit ? "info" : "campaign"}
           </span>
-          <span>
-            Active Campaigns: <strong className="text-on-surface">{activeCampaigns.length} of {MAX_ACTIVE_CAMPAIGNS}</strong> in use
+          <span className="text-xs">
+            Active Campaigns: <strong className="text-[#F0F0F3]">{activeCampaigns.length} of {MAX_ACTIVE_CAMPAIGNS}</strong> slots in use
           </span>
           <InfoTooltip
             content={`Creators may run up to ${MAX_ACTIVE_CAMPAIGNS} active campaigns concurrently. Finished or closed campaigns do not count toward this limit. Closing a campaign is immediate, frees a slot right away, and permanently preserves all financial records.`}
@@ -795,13 +795,13 @@ export default function CreatorCampaignsPage() {
           />
         </div>
         {atActiveLimit && (
-          <span className="text-xs text-orange-300/90 font-medium">Slot limit reached</span>
+          <span className="text-xs text-amber-300 font-medium">Slot limit reached</span>
         )}
       </div>
 
       {/* Feedback */}
       {error && (
-        <div className="mb-4 p-4 bg-error/10 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
+        <div className="mb-4 p-3.5 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-center gap-2">
           <span className="material-symbols-outlined text-base">error</span>{error}
         </div>
       )}
@@ -818,9 +818,9 @@ export default function CreatorCampaignsPage() {
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/10 text-sm text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-white/10 text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] hover:border-white/20 transition-all cursor-pointer bg-white/[0.02]"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {showArchived ? "expand_less" : "inventory_2"}
             </span>
             {showArchived
@@ -828,7 +828,7 @@ export default function CreatorCampaignsPage() {
               : `Show ${archivedFinished.length} older campaign${archivedFinished.length === 1 ? "" : "s"}`}
           </button>
           {!showArchived && (
-            <p className="text-xs text-on-surface-variant/50 mt-2">
+            <p className="text-[11px] text-[#6B7280] mt-1.5">
               Finished campaigns stay on record permanently — this only tidies the list.
             </p>
           )}
@@ -837,13 +837,16 @@ export default function CreatorCampaignsPage() {
 
       {/* Campaign Form Modal */}
       {showForm && mounted && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl my-auto relative text-left">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-[#121419] border border-white/[0.08] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl my-auto relative text-left">
 
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
-                {editingId ? "Edit Campaign" : "Create New Campaign"}
-              </h2>
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/[0.08]">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">Production Details</p>
+                <h2 className="text-xl font-bold text-[#F0F0F3] tracking-tight">
+                  {editingId ? "Edit Campaign" : "Create New Campaign"}
+                </h2>
+              </div>
               <button
                 onClick={() => {
                   setShowForm(false);
@@ -851,17 +854,15 @@ export default function CreatorCampaignsPage() {
                   setEditingId(null);
                   setError("");
                 }}
-                className="text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
+                className="text-[#9DA3AE] hover:text-primary transition-colors cursor-pointer p-1 rounded-md"
               >
-                <span className="material-symbols-outlined">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
             </div>
 
-            {/* The page-level banner sits behind this portal's fixed overlay, so
-                a save failure was completely invisible — the modal simply stayed
-                open. Errors have to be repeated inside the modal to be seen. */}
+            {/* Errors repeated inside modal */}
             {error && (
-              <div className="mb-5 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-start gap-2">
+              <div className="mb-5 p-3.5 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-start gap-2">
                 <span className="material-symbols-outlined text-base shrink-0">error</span>
                 <span>{error}</span>
               </div>
@@ -870,13 +871,13 @@ export default function CreatorCampaignsPage() {
             <form onSubmit={handleSubmit} className="space-y-5" onInput={() => setFieldErrors({})}>
               {/* Title */}
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="c-title" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Campaign Title</FieldLabel>
+                <FieldLabel htmlFor="c-title" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block" required>Campaign Title</FieldLabel>
                 <input
                   id="c-title"
                   type="text" required value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="e.g. Neon Horizon — A Sci-Fi Short"
-                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" + invalidRing(fieldErrors.title)}
+                  className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" + invalidRing(fieldErrors.title)}
                   {...fieldStateProps("title", fieldErrors.title)}
                 />
                 <FieldError name="title" message={fieldErrors.title} />
@@ -884,44 +885,44 @@ export default function CreatorCampaignsPage() {
 
               {/* Project Type */}
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="c-type" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Project Type</FieldLabel>
+                <FieldLabel htmlFor="c-type" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block" required>Project Type</FieldLabel>
                 <select
                   id="c-type"
                   required value={form.project_type}
                   onChange={(e) => setForm((f) => ({ ...f, project_type: e.target.value }))}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                  className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all cursor-pointer"
                 >
                   {PROJECT_TYPES.map((t) => (
-                    <option key={t} value={t} className="bg-[#15171c]">{t}</option>
+                    <option key={t} value={t} className="bg-[#0F1115]">{t}</option>
                   ))}
                 </select>
               </div>
 
               {/* Short Description */}
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="c-desc" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Short Description</FieldLabel>
+                <FieldLabel htmlFor="c-desc" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block" required>Short Description</FieldLabel>
                 <textarea
                   id="c-desc"
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder="A brief summary shown on the campaign card..."
                   rows={2}
-                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-none" + invalidRing(fieldErrors.description)}
+                  className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary outline-none transition-all resize-none" + invalidRing(fieldErrors.description)}
                   {...fieldStateProps("description", fieldErrors.description)}
                 />
-                <p className="text-[11px] text-on-surface-variant/50">{form.description.trim().length}/300 — shown on the campaign card.</p>
+                <p className="text-[11px] text-[#6B7280]">{form.description.trim().length}/300 — shown on the campaign card.</p>
                 <FieldError name="description" message={fieldErrors.description} />
               </div>
 
               {/* Long Description */}
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="c-long" className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Full Description</FieldLabel>
+                <FieldLabel htmlFor="c-long" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block">Full Description</FieldLabel>
                 <textarea
                   value={form.long_description}
                   onChange={(e) => setForm((f) => ({ ...f, long_description: e.target.value }))}
                   placeholder="Tell the full story of your project — vision, cast, production plan..."
                   rows={5}
-                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all resize-y" + invalidRing(fieldErrors.long_description)}
+                  className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary outline-none transition-all resize-y" + invalidRing(fieldErrors.long_description)}
                   {...fieldStateProps("long_description", fieldErrors.long_description)}
                 />
                 <FieldError name="long_description" message={fieldErrors.long_description} />
@@ -930,9 +931,9 @@ export default function CreatorCampaignsPage() {
               {/* Goal Amount + Status + Duration */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <div className="flex items-center">
-                    <FieldLabel htmlFor="c-goal" className="font-label-caps text-label-caps text-on-surface-variant text-xs" required>
-                      Funding Goal (USD $)
+                  <div className="flex items-center gap-1">
+                    <FieldLabel htmlFor="c-goal" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE]" required>
+                      Goal (USD $)
                     </FieldLabel>
                     <InfoTooltip
                       content="Campaign accounting and backer contributions are processed in USD. A 1% platform fee is deducted upon campaign closure and payout settlement."
@@ -945,19 +946,19 @@ export default function CreatorCampaignsPage() {
                     type="number" min="1" step="0.01" required value={form.goal_amount}
                     onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value }))}
                     placeholder="e.g. 40000"
-                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all font-mono" + invalidRing(fieldErrors.goal_amount)}
+                    className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary outline-none transition-all font-mono" + invalidRing(fieldErrors.goal_amount)}
                     {...fieldStateProps("goal_amount", fieldErrors.goal_amount)}
                   />
                   <FieldError name="goal_amount" message={fieldErrors.goal_amount} />
                   {form.goal_amount && !isNaN(parseFloat(form.goal_amount)) && currency !== "USD" && (
-                    <p className="text-[11px] text-primary/80 font-label-caps">
-                      ≈ {formatMoney(parseFloat(form.goal_amount), 0, currency)} (approx. display estimate)
+                    <p className="text-[11px] text-primary/80 font-mono">
+                      ≈ {formatMoney(parseFloat(form.goal_amount), 0, currency)} (approx. display)
                     </p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <div className="flex items-center">
-                    <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant text-xs">Status</FieldLabel>
+                  <div className="flex items-center gap-1">
+                    <FieldLabel className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE]">Status</FieldLabel>
                     <InfoTooltip
                       content="Draft campaigns remain private to you. Funding Live submits your campaign for review and publishes it to the public directory."
                       learnMoreHref="/how-it-works"
@@ -967,16 +968,16 @@ export default function CreatorCampaignsPage() {
                   <select
                     value={form.status}
                     onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                    className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all cursor-pointer"
                   >
                     {CREATOR_STATUS_OPTIONS.map((s) => (
-                      <option key={s.value} value={s.value} className="bg-[#15171c]">{s.label}</option>
+                      <option key={s.value} value={s.value} className="bg-[#0F1115]">{s.label}</option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <div className="flex items-center">
-                    <FieldLabel htmlFor="c-days" className="font-label-caps text-label-caps text-on-surface-variant text-xs" required>Duration (Days)</FieldLabel>
+                  <div className="flex items-center gap-1">
+                    <FieldLabel htmlFor="c-days" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE]" required>Duration (Days)</FieldLabel>
                     <InfoTooltip
                       content="Choose between 1 and 365 days. Active campaigns can also be extended before the deadline expires."
                     />
@@ -986,7 +987,7 @@ export default function CreatorCampaignsPage() {
                     type="number" min="1" max="365" required value={form.days_left}
                     onChange={(e) => setForm((f) => ({ ...f, days_left: e.target.value }))}
                     placeholder="e.g. 30"
-                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all" + invalidRing(fieldErrors.days_left)}
+                    className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary outline-none transition-all" + invalidRing(fieldErrors.days_left)}
                     {...fieldStateProps("days_left", fieldErrors.days_left)}
                   />
                   <FieldError name="days_left" message={fieldErrors.days_left} />
@@ -997,14 +998,14 @@ export default function CreatorCampaignsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Country */}
                 <div className="space-y-1.5">
-                  <FieldLabel htmlFor="c-country" className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Country</FieldLabel>
+                  <FieldLabel htmlFor="c-country" className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block" required>Country</FieldLabel>
                   <select
                     value={form.country}
                     onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                    className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all cursor-pointer"
                   >
                     {COUNTRIES_LIST.map((c) => (
-                      <option key={c} value={c} className="bg-[#15171c]">{c}</option>
+                      <option key={c} value={c} className="bg-[#0F1115]">{c}</option>
                     ))}
                   </select>
                   {form.country === "Others" && (
@@ -1013,7 +1014,7 @@ export default function CreatorCampaignsPage() {
                       value={form.customCountry}
                       onChange={(e) => setForm((f) => ({ ...f, customCountry: e.target.value }))}
                       placeholder="Specify country..."
-                      className={"w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none" + invalidRing(fieldErrors.customCountry)}
+                      className={"w-full mt-1.5 bg-[#0C0E12] border border-white/10 rounded-md py-2 px-3 text-xs text-[#F0F0F3] focus:border-primary outline-none" + invalidRing(fieldErrors.customCountry)}
                       {...fieldStateProps("customCountry", fieldErrors.customCountry)}
                     />
                   )}
@@ -1023,19 +1024,16 @@ export default function CreatorCampaignsPage() {
 
                 {/* State */}
                 <div className="space-y-1.5">
-                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">State / Region</FieldLabel>
-                  {/* Countries with a known region list get a dropdown; anywhere
-                      else falls back to free text. Driven by the shared
-                      country -> region map so no country is special-cased. */}
+                  <FieldLabel className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block">State / Region</FieldLabel>
                   {formStateOptions.length > 1 ? (
                     <>
                       <select
                         value={form.state}
                         onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                        className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all cursor-pointer"
+                        className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all cursor-pointer"
                       >
                         {formStateOptions.map((s) => (
-                          <option key={s} value={s} className="bg-[#15171c]">{s}</option>
+                          <option key={s} value={s} className="bg-[#0F1115]">{s}</option>
                         ))}
                       </select>
                       {form.state === "Others" && (
@@ -1044,7 +1042,7 @@ export default function CreatorCampaignsPage() {
                           value={form.customState}
                           onChange={(e) => setForm((f) => ({ ...f, customState: e.target.value }))}
                           placeholder="Specify region..."
-                          className="w-full mt-1 bg-surface border border-white/10 rounded-lg py-2 px-3 text-xs text-on-surface focus:border-primary outline-none"
+                          className="w-full mt-1.5 bg-[#0C0E12] border border-white/10 rounded-md py-2 px-3 text-xs text-[#F0F0F3] focus:border-primary outline-none"
                         />
                       )}
                     </>
@@ -1054,36 +1052,36 @@ export default function CreatorCampaignsPage() {
                       value={form.state}
                       onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
                       placeholder="e.g. Greater London, Ontario"
-                      className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                      className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all"
                     />
                   )}
                 </div>
 
                 {/* City / District */}
                 <div className="space-y-1.5">
-                  <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">City / Town</FieldLabel>
+                  <FieldLabel className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block">City / Town</FieldLabel>
                   <input
                     type="text"
                     value={form.city}
                     onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
                     placeholder="e.g. Chennai, Los Angeles"
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-3 text-sm text-on-surface focus:border-primary outline-none transition-all"
+                    className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Genre */}
               <div className="space-y-2">
-                <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs" required>Genre (select one or more)</FieldLabel>
+                <FieldLabel className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block" required>Genre (select one or more)</FieldLabel>
                 <div className="flex flex-wrap gap-2">
                   {GENRE_OPTIONS.map((g) => (
                     <button
                       key={g} type="button"
                       onClick={() => toggleGenre(g)}
-                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                         form.genre.includes(g)
-                          ? "bg-primary text-[#0F1115] border-primary"
-                          : "border-white/10 text-on-surface-variant hover:border-primary/40"
+                          ? "bg-primary text-[#08090B] border-primary font-semibold"
+                          : "border-white/10 text-[#9DA3AE] hover:border-white/25 bg-white/[0.02]"
                       }`}
                     >
                       {g}
@@ -1095,12 +1093,12 @@ export default function CreatorCampaignsPage() {
 
               {/* Cover Image */}
               <div className="space-y-2">
-                <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block text-xs">Cover Image</FieldLabel>
+                <FieldLabel className="font-mono text-xs uppercase tracking-wider text-[#9DA3AE] block">Cover Image</FieldLabel>
                 {form.cover_image_url && (
-                  <img src={form.cover_image_url} alt="Cover" className="w-full h-32 object-cover rounded-lg mb-2 border border-white/10" />
+                  <img src={form.cover_image_url} alt="Cover" className="w-full h-36 object-cover rounded-md mb-2 border border-white/10" />
                 )}
-                <label className="flex items-center gap-2 cursor-pointer px-4 py-2.5 rounded-lg border border-white/10 hover:border-primary/40 transition-all text-sm text-on-surface-variant hover:text-on-surface w-fit">
-                  <span className="material-symbols-outlined text-[18px]">{uploadingCover ? "hourglass_empty" : "upload"}</span>
+                <label className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-md border border-white/10 hover:border-white/25 transition-all text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] w-fit bg-white/[0.02]">
+                  <span className="material-symbols-outlined text-[16px]">{uploadingCover ? "hourglass_empty" : "upload"}</span>
                   {uploadingCover ? "Uploading..." : "Upload Cover"}
                   <input type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} disabled={uploadingCover} />
                 </label>
@@ -1113,7 +1111,7 @@ export default function CreatorCampaignsPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit" disabled={saving}
-                  className="flex-1 bg-primary text-[#0F1115] font-bold py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
+                  className="flex-1 bg-primary text-[#08090B] font-semibold text-xs py-3 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? "Saving..." : editingId ? "Update Campaign" : "Publish Campaign"}
                 </button>
@@ -1125,7 +1123,7 @@ export default function CreatorCampaignsPage() {
                     setEditingId(null);
                     setError("");
                   }}
-                  className="px-5 py-3 rounded-lg border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-md border border-white/10 text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] hover:border-white/20 transition-colors cursor-pointer bg-white/[0.02]"
                 >
                   Cancel
                 </button>
@@ -1138,26 +1136,29 @@ export default function CreatorCampaignsPage() {
 
       {/* Extend Deadline Modal */}
       {showExtend && extendingCampaign && mounted && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#14171F] border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl my-auto relative text-left">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-headline-sm text-on-surface font-bold">Extend Deadline</h2>
-              <button onClick={() => setShowExtend(false)} className="text-on-surface-variant hover:text-primary cursor-pointer">
-                <span className="material-symbols-outlined">close</span>
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-[#121419] border border-white/[0.08] rounded-2xl w-full max-w-sm p-6 shadow-2xl my-auto relative text-left">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.08]">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">Production Timeline</p>
+                <h2 className="text-lg font-bold text-[#F0F0F3]">Extend Deadline</h2>
+              </div>
+              <button onClick={() => setShowExtend(false)} className="text-[#9DA3AE] hover:text-primary cursor-pointer p-1">
+                <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
-            <p className="text-sm text-on-surface-variant mb-4">
-              Extending <strong className="text-on-surface">{extendingCampaign.title}</strong>.
-              Current days left: <strong className="text-primary">{getDaysLeft(extendingCampaign)}</strong>
+            <p className="text-xs text-[#9DA3AE] mb-4">
+              Extending <strong className="text-[#F0F0F3]">{extendingCampaign.title}</strong>.
+              Current days left: <strong className="text-primary font-mono">{getDaysLeft(extendingCampaign)}</strong>
             </p>
-            <FieldLabel htmlFor="extendDays" className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-1.5" required>
+            <FieldLabel htmlFor="extendDays" className="block text-xs font-mono uppercase tracking-wider text-[#9DA3AE] mb-1.5" required>
               Add how many days?
             </FieldLabel>
             <input
               id="extendDays"
               type="number" min="1" max="365" value={extendDays}
               onChange={(e) => { setExtendDays(e.target.value); setExtendFieldError(""); }}
-              className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-sm text-on-surface focus:border-primary outline-none transition-all" + invalidRing(extendFieldError)}
+              className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary outline-none transition-all" + invalidRing(extendFieldError)}
               {...fieldStateProps("extendDays", extendFieldError)}
             />
             <div className="mb-4">
@@ -1167,7 +1168,7 @@ export default function CreatorCampaignsPage() {
               <button
                 onClick={handleExtend}
                 disabled={extendSaving}
-                className="flex-1 bg-primary text-[#0F1115] font-bold py-2.5 rounded-lg hover:brightness-110 transition-all disabled:opacity-50 cursor-pointer"
+                className="flex-1 bg-primary text-[#08090B] font-semibold text-xs py-2.5 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {extendSaving
                   ? "Saving…"
@@ -1177,7 +1178,7 @@ export default function CreatorCampaignsPage() {
               </button>
               <button
                 onClick={() => setShowExtend(false)}
-                className="px-4 py-2.5 border border-white/10 rounded-lg text-on-surface-variant hover:border-white/20 transition-all cursor-pointer"
+                className="px-4 py-2.5 border border-white/10 rounded-md text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] hover:border-white/20 transition-colors cursor-pointer bg-white/[0.02]"
               >
                 Cancel
               </button>
@@ -1192,163 +1193,165 @@ export default function CreatorCampaignsPage() {
 
       {/* Campaign List */}
       {campaigns.length === 0 ? (
-        <div className="text-center py-24 border border-white/5 rounded-2xl bg-surface-container/20">
-          <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4 block">campaign</span>
-          <p className="text-on-surface-variant font-body-lg">No campaigns yet.</p>
-          <p className="text-sm text-on-surface-variant/60 mt-1 mb-6">Create your first campaign to start raising funds.</p>
-          <button onClick={openCreate} disabled={atActiveLimit || stripeReady === false} className="bg-primary text-[#0F1115] font-bold px-6 py-3 rounded-lg hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        <div className="text-center py-20 border border-white/[0.08] rounded-xl bg-[#0F1115]">
+          <span className="material-symbols-outlined text-5xl text-primary/40 mb-3 block">campaign</span>
+          <p className="text-base font-semibold text-[#F0F0F3]">No campaigns yet.</p>
+          <p className="text-xs text-[#9DA3AE] mt-1 mb-6">Create your first film campaign to start raising production funds.</p>
+          <button onClick={openCreate} disabled={atActiveLimit || stripeReady === false} className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
             Create Campaign
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {visibleCampaigns.map((c) => (
-            <div key={c.id} className="bg-surface-container/40 border border-white/10 rounded-xl overflow-hidden hover:border-white/20 transition-all group">
+            <div key={c.id} className="bg-[#0F1115] border border-white/[0.08] rounded-xl overflow-hidden hover:border-white/20 transition-all group flex flex-col">
               {/* Cover */}
-              <div className="h-40 bg-surface-container-low relative overflow-hidden">
+              <div className="h-44 bg-[#08090B] relative overflow-hidden">
                 {c.cover_image_url ? (
                   <img src={c.cover_image_url} alt={c.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="flex items-center justify-center h-full">
-                    <span className="material-symbols-outlined text-4xl text-on-surface-variant/20">movie</span>
+                    <span className="material-symbols-outlined text-4xl text-white/10">movie</span>
                   </div>
                 )}
                 {/* Type badge */}
-                <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-primary/30">
+                <span className="absolute top-3 left-3 bg-[#08090B]/85 backdrop-blur-sm text-primary text-[10px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border border-primary/25">
                   {c.project_type}
                 </span>
               </div>
 
-              <div className="p-4">
-                <h3 className="font-semibold text-on-surface text-sm mb-1 line-clamp-1">{c.title}</h3>
-                <p className="text-xs text-on-surface-variant/70 line-clamp-2 mb-3">{c.description || "No description."}</p>
+              <div className="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-semibold text-[#F0F0F3] text-sm mb-1.5 line-clamp-1">{c.title}</h3>
+                  <p className="text-xs text-[#9DA3AE] line-clamp-2 mb-3 leading-relaxed">{c.description || "No description."}</p>
 
-                {/* Goal */}
-                <div className="flex items-center justify-between text-xs mb-3">
-                  <span className="text-on-surface-variant">Goal (USD)</span>
-                  <div className="text-right">
-                    <span className="text-primary font-bold">{formatCampaignGoal(c.goal_amount, currency).authoritative}</span>
-                    {currency !== "USD" && (
-                      <span className="block text-[10px] text-on-surface-variant/70">
-                        {formatCampaignGoal(c.goal_amount, currency).displayEstimate}
-                      </span>
-                    )}
+                  {/* Goal */}
+                  <div className="flex items-center justify-between text-xs mb-3 pb-3 border-b border-white/[0.05]">
+                    <span className="text-[#6B7280]">Goal (USD)</span>
+                    <div className="text-right font-mono">
+                      <span className="text-primary font-semibold">{formatCampaignGoal(c.goal_amount, currency).authoritative}</span>
+                      {currency !== "USD" && (
+                        <span className="block text-[10px] text-[#6B7280]">
+                          {formatCampaignGoal(c.goal_amount, currency).displayEstimate}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Reviewer feedback — the creator needs to see why a campaign
-                    was declined, otherwise a rejection is a dead end. */}
-                {c.status === "Rejected" && c.review_note && (
-                  <div className="mb-3 p-3 rounded-lg bg-error/10 border border-error/25">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-error mb-1">
-                      Changes requested
-                    </p>
-                    <p className="text-xs text-on-surface-variant leading-relaxed">{c.review_note}</p>
-                  </div>
-                )}
+                <div>
+                  {/* Reviewer feedback */}
+                  {c.status === "Rejected" && c.review_note && (
+                    <div className="mb-3 p-3 rounded-md bg-error/10 border border-error/25">
+                      <p className="text-[10px] font-mono font-semibold uppercase tracking-wider text-error mb-1">
+                        Changes requested
+                      </p>
+                      <p className="text-xs text-[#9DA3AE] leading-relaxed">{c.review_note}</p>
+                    </div>
+                  )}
 
-                {/* Days left + Status row — Defensively handles expired deadlines as Closed */}
-                {(() => {
-                  const isClosed = c.status === "Closed" || getDaysLeft(c) === 0;
-                  return (
-                    <>
-                      <div className="flex items-center justify-between text-xs mb-3">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                            isClosed
-                              ? "bg-error/20 text-error"
-                              : (STATUS_PRESENTATION[c.status ?? ""]?.className ?? "bg-white/5 text-on-surface-variant")
-                          }`}>
-                            {isClosed ? "Closed" : (STATUS_PRESENTATION[c.status ?? ""]?.label ?? c.status)}
-                          </span>
-                          {(c.genre?.length ?? 0) > 0 && (
-                            <span className="text-[10px] text-on-surface-variant/60">{(c.genre ?? []).slice(0, 2).join(", ")}</span>
-                          )}
-                        </div>
-                        <span className={`font-bold text-xs ${isClosed ? "text-error" : "text-on-surface-variant"}`}>
-                          {isClosed ? "Ended" : `${getDaysLeft(c)}d left`}
-                        </span>
-                      </div>
-
-                      {/* Actions: Closed vs Active Campaign */}
-                      {isClosed ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Link
-                            href={`/campaigns/${c.id}`}
-                            target="_blank"
-                            className="py-2 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">visibility</span>
-                            View
-                          </Link>
-                          <button
-                            onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
-                            disabled={downloadingInvoiceId === c.id}
-                            className="py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-primary text-[#0F1115] hover:brightness-110 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
-                            title="Direct PDF Download — Settlement Invoice"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">
-                              {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
+                  {/* Days left + Status row */}
+                  {(() => {
+                    const isClosed = c.status === "Closed" || getDaysLeft(c) === 0;
+                    return (
+                      <>
+                        <div className="flex items-center justify-between text-xs mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                              isClosed
+                                ? "bg-error/10 text-error border border-error/20"
+                                : (STATUS_PRESENTATION[c.status ?? ""]?.className ?? "bg-white/5 text-[#9DA3AE]")
+                            }`}>
+                              {isClosed ? "Closed" : (STATUS_PRESENTATION[c.status ?? ""]?.label ?? c.status)}
                             </span>
-                            {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
-                          </button>
-                          {/* Deletion action handled via secure verification modal */}
-                          {!hasContributions(c) && (
-                            <button
-                              onClick={() => handleDelete(c)}
-                              title="Delete this campaign permanently"
-                              className="mt-2 w-full py-2 text-xs font-bold uppercase tracking-wider rounded-lg border border-error/30 text-error hover:bg-error/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                              <span className="material-symbols-outlined text-[14px]">delete</span>
-                              Delete
-                            </button>
-                          )}
+                            {(c.genre?.length ?? 0) > 0 && (
+                              <span className="text-[10px] text-[#6B7280]">{(c.genre ?? []).slice(0, 2).join(", ")}</span>
+                            )}
+                          </div>
+                          <span className={`font-mono text-xs font-medium ${isClosed ? "text-error" : "text-[#9DA3AE]"}`}>
+                            {isClosed ? "Ended" : `${getDaysLeft(c)}d left`}
+                          </span>
                         </div>
-                      ) : (
-                        <div>
-                          {c.status !== "Funding Live" && (
-                            <button
-                              onClick={() => handleGoLive(c)}
-                              disabled={activatingId === c.id}
-                              className="w-full mb-2.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-green-500/10 border border-green-500/40 text-green-400 hover:bg-green-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
-                            >
-                              <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
-                              {activatingId === c.id ? "Publishing..." : "Publish / Go Live"}
-                            </button>
-                          )}
-                          <div className="grid grid-cols-3 gap-2 mt-1">
+
+                        {/* Actions */}
+                        {isClosed ? (
+                          <div className="grid grid-cols-2 gap-2">
                             <Link
                               href={`/campaigns/${c.id}`}
                               target="_blank"
-                              className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider"
+                              className="py-2 text-center text-xs font-semibold border border-white/10 rounded-md text-[#9DA3AE] hover:border-white/25 hover:text-primary transition-colors flex items-center justify-center gap-1 uppercase tracking-wider"
                             >
-                              <span className="material-symbols-outlined text-[14px]">visibility</span>
+                              <span className="material-symbols-outlined text-[15px]">visibility</span>
                               View
                             </Link>
                             <button
-                              onClick={() => openEdit(c)}
-                              className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-lg text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
+                              onClick={() => handleDownloadCreatorInvoice(c.id, c.title)}
+                              disabled={downloadingInvoiceId === c.id}
+                              className="py-2 text-xs font-semibold uppercase tracking-wider rounded-md bg-primary text-[#08090B] hover:bg-gold-hover transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              title="Direct PDF Download — Settlement Invoice"
                             >
-                              <span className="material-symbols-outlined text-[14px]">edit</span>
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleClose(c)}
-                              disabled={closingId === c.id}
-                              title="Close this campaign"
-                              className="py-2 px-1 text-center text-xs font-semibold border border-orange-400/30 text-orange-400 hover:bg-orange-400/10 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
-                            >
-                              <span className="material-symbols-outlined text-[14px]">
-                                {closingId === c.id ? "hourglass_empty" : "stop_circle"}
+                              <span className="material-symbols-outlined text-[16px]">
+                                {downloadingInvoiceId === c.id ? "hourglass_empty" : "download"}
                               </span>
-                              {closingId === c.id ? "Closing..." : "Close"}
+                              {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                             </button>
+                            {!hasContributions(c) && (
+                              <button
+                                onClick={() => handleDelete(c)}
+                                title="Delete this campaign permanently"
+                                className="col-span-2 mt-1 w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-md border border-error/30 text-error hover:bg-error/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">delete</span>
+                                Delete
+                              </button>
+                            )}
                           </div>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
+                        ) : (
+                          <div>
+                            {c.status !== "Funding Live" && (
+                              <button
+                                onClick={() => handleGoLive(c)}
+                                disabled={activatingId === c.id}
+                                className="w-full mb-2.5 py-2 text-xs font-semibold uppercase tracking-wider rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <span className="material-symbols-outlined text-[15px]">rocket_launch</span>
+                                {activatingId === c.id ? "Publishing..." : "Publish / Go Live"}
+                              </button>
+                            )}
+                            <div className="grid grid-cols-3 gap-2">
+                              <Link
+                                href={`/campaigns/${c.id}`}
+                                target="_blank"
+                                className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-md text-[#9DA3AE] hover:border-white/25 hover:text-primary transition-colors flex items-center justify-center gap-1 uppercase tracking-wider"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">visibility</span>
+                                View
+                              </Link>
+                              <button
+                                onClick={() => openEdit(c)}
+                                className="py-2 px-1 text-center text-xs font-semibold border border-white/10 rounded-md text-[#9DA3AE] hover:border-white/25 hover:text-primary transition-colors flex items-center justify-center gap-1 uppercase tracking-wider cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleClose(c)}
+                                disabled={closingId === c.id}
+                                title="Close this campaign"
+                                className="py-2 px-1 text-center text-xs font-semibold border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 rounded-md transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">
+                                  {closingId === c.id ? "hourglass_empty" : "stop_circle"}
+                                </span>
+                                {closingId === c.id ? "Closing..." : "Close"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
               </div>
             </div>
           ))}
@@ -1457,30 +1460,30 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in text-left">
-      <div className="bg-[#120E10] border border-red-500/30 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in text-left">
+      <div className="bg-[#121419] border border-error/25 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative">
         <button
           onClick={onClose}
           disabled={loading}
-          className="absolute top-5 right-5 text-on-surface-variant hover:text-white transition-colors cursor-pointer"
+          className="absolute top-5 right-5 text-[#9DA3AE] hover:text-[#F0F0F3] transition-colors cursor-pointer p-1"
         >
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
-            <span className="material-symbols-outlined text-2xl">delete_forever</span>
+          <div className="w-10 h-10 rounded-full bg-error/10 border border-error/25 flex items-center justify-center text-error shrink-0">
+            <span className="material-symbols-outlined text-xl">delete_forever</span>
           </div>
           <div>
-            <h2 className="text-lg font-bold font-headline-sm text-red-300">
-              {hasFunds ? "Campaign Has Received Contributions" : "Delete Campaign"}
+            <h2 className="text-base sm:text-lg font-bold text-[#F0F0F3]">
+              {hasFunds ? "Campaign Has Contributions" : "Delete Campaign"}
             </h2>
-            <p className="text-xs text-on-surface-variant font-mono truncate max-w-xs">{campaign.title}</p>
+            <p className="text-xs text-[#9DA3AE] font-mono truncate max-w-xs">{campaign.title}</p>
           </div>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+          <div className="p-3.5 rounded-md bg-error/10 border border-error/25 text-error text-xs flex items-center gap-2">
             <span className="material-symbols-outlined text-base">error</span>
             <span>{error}</span>
           </div>
@@ -1489,19 +1492,19 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
         {hasFunds ? (
           /* CAMPAIGN HAS CONTRIBUTIONS -> BLOCKED FROM DELETION */
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2">
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 space-y-2">
               <p className="font-semibold text-white">This campaign cannot be deleted.</p>
-              <p className="leading-relaxed text-on-surface-variant">
-                Campaigns that have received contributions cannot currently be deleted because their payment, settlement and transaction history must remain available for financial processing and record keeping.
+              <p className="leading-relaxed text-[#9DA3AE]">
+                Campaigns that have received contributions cannot be deleted because their payment, settlement and transaction history must remain available for financial processing and record keeping.
               </p>
-              <div className="pt-1 border-t border-white/5 space-y-1 text-white">
+              <div className="pt-2 border-t border-white/[0.08] space-y-1 text-white font-mono text-xs">
                 <p>• Total Raised: <strong>${(Number(campaign.raised_amount) || 0).toFixed(2)}</strong></p>
                 <p>• Backers: <strong>{campaign.backers_count || 0}</strong></p>
                 <p>• Status: <strong>{campaign.status}</strong></p>
               </div>
             </div>
 
-            <p className="text-xs text-on-surface-variant leading-relaxed">
+            <p className="text-xs text-[#9DA3AE] leading-relaxed">
               If you wish to end fundraising, you can <strong>close the campaign</strong> instead. Closing frees your active campaign slot while safely preserving the financial history.
             </p>
 
@@ -1509,7 +1512,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+                className="px-4 py-2 rounded-md text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 transition-colors"
               >
                 Cancel
               </button>
@@ -1517,7 +1520,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 <button
                   type="button"
                   onClick={() => onCloseCampaign(campaign)}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-black hover:bg-amber-400 transition-all cursor-pointer shadow-md"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 transition-colors cursor-pointer"
                 >
                   Close Campaign Instead
                 </button>
@@ -1527,11 +1530,11 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
         ) : step === 1 ? (
           /* $0 CAMPAIGN -> STEP 1 CONFIRMATION */
           <div className="space-y-4">
-            <p className="text-xs text-on-surface-variant leading-relaxed">
+            <p className="text-xs text-[#9DA3AE] leading-relaxed">
               Are you sure you want to permanently delete <strong>&quot;{campaign.title}&quot;</strong>? This campaign has received zero contributions and will be permanently erased along with its artwork.
             </p>
 
-            <p className="text-[11px] text-amber-400/90 bg-amber-500/10 p-3 rounded-lg border border-amber-500/20">
+            <p className="text-xs text-amber-300 bg-amber-500/10 p-3 rounded-md border border-amber-500/20">
               For security, a verification code will be sent to your registered phone number.
             </p>
 
@@ -1540,7 +1543,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+                className="px-4 py-2 rounded-md text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 transition-colors"
               >
                 Keep Campaign
               </button>
@@ -1548,7 +1551,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 type="button"
                 disabled={loading}
                 onClick={handleRequestOtp}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white transition-all cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-md text-xs font-semibold uppercase tracking-wider bg-error hover:bg-error/90 text-white transition-colors cursor-pointer"
               >
                 {loading ? "Sending Code..." : "Send Verification Code"}
               </button>
@@ -1557,14 +1560,14 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
         ) : (
           /* $0 CAMPAIGN -> STEP 2 OTP VERIFICATION */
           <form onSubmit={handleConfirmDelete} className="space-y-4">
-            <p className="text-xs text-on-surface-variant leading-relaxed">
+            <p className="text-xs text-[#9DA3AE] leading-relaxed">
               We sent a verification code to your registered phone number ending in{" "}
-              <strong className="text-white">{maskedPhone.slice(-4) || "your registered number"}</strong>.
+              <strong className="text-white font-mono">{maskedPhone.slice(-4) || "your registered number"}</strong>.
             </p>
 
             <div>
-              <label htmlFor="camp-del-otp" className="block text-xs font-semibold text-white mb-1.5">
-                Verification Code <span className="text-red-500">*</span>
+              <label htmlFor="camp-del-otp" className="block text-xs font-mono uppercase tracking-wider text-[#9DA3AE] mb-1.5">
+                Verification Code <span className="text-error">*</span>
               </label>
               <input
                 id="camp-del-otp"
@@ -1574,7 +1577,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 placeholder="6-digit code"
                 autoFocus
-                className="w-full bg-[#181114] border border-red-500/30 focus:border-red-500 rounded-xl px-4 py-3 text-center text-lg font-mono tracking-widest text-white outline-none transition-colors"
+                className="w-full bg-[#0C0E12] border border-error/30 focus:border-error rounded-md px-4 py-2.5 text-center text-lg font-mono tracking-widest text-[#F0F0F3] outline-none transition-colors"
               />
             </div>
 
@@ -1583,7 +1586,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 type="button"
                 disabled={cooldown > 0 || loading}
                 onClick={handleRequestOtp}
-                className="text-primary hover:underline disabled:text-on-surface-variant/40 disabled:no-underline cursor-pointer"
+                className="text-primary hover:underline disabled:text-[#6B7280] disabled:no-underline cursor-pointer"
               >
                 {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
               </button>
@@ -1594,14 +1597,14 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+                className="px-4 py-2 rounded-md text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white disabled:opacity-40 transition-all cursor-pointer shadow-lg hover:shadow-red-600/30"
+                className="px-4 py-2 rounded-md text-xs font-semibold uppercase tracking-wider bg-error hover:bg-error/90 text-white disabled:opacity-40 transition-colors cursor-pointer"
               >
                 {loading ? "Deleting..." : "Delete Campaign Permanently"}
               </button>
@@ -1612,3 +1615,5 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
     </div>
   );
 }
+
+

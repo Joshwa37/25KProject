@@ -296,23 +296,24 @@ export default function CreatorDashboardPage() {
     <div className="flex-grow w-full max-w-container-max mx-auto relative z-10 py-4 sm:py-6">
       {isProfileSetupRequired ? (
         /* Create Profile Onboarding View */
-        <div className="max-w-2xl mx-auto bg-surface-container/60 backdrop-blur-2xl border border-white/10 rounded-xl p-8 md:p-10 shadow-2xl relative animate-fade-in text-left">
+        <div className="max-w-2xl mx-auto bg-[#0F1115] border border-white/[0.08] rounded-xl p-8 md:p-10 relative animate-fade-in text-left">
           <div className="mb-8">
-            <h1 className="font-headline-md text-headline-md text-primary mb-2">Set Up Your Creator Workspace</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant">
+            <p className="font-mono text-xs uppercase tracking-wider text-primary mb-2">Onboarding</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] mb-2 tracking-tight">Set Up Your Creator Workspace</h1>
+            <p className="text-sm text-[#9DA3AE]">
               Initialize your creative workspace and role to unlock your dashboard and portfolio.
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-center gap-2">
+            <div className="mb-6 p-3.5 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-center gap-2">
               <span className="material-symbols-outlined text-base">error</span>
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="mb-6 p-4 bg-primary/10 border border-primary/30 text-primary text-sm rounded-lg flex items-center gap-2">
+            <div className="mb-6 p-3.5 bg-primary/10 border border-primary/25 text-primary text-xs rounded-md flex items-center gap-2">
               <span className="material-symbols-outlined text-base">check_circle</span>
               <span>{success}</span>
             </div>
@@ -326,7 +327,7 @@ export default function CreatorDashboardPage() {
                   id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
+                  className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
                   placeholder="Stanley Kubrick"
                   type="text"
                   required
@@ -347,12 +348,12 @@ export default function CreatorDashboardPage() {
                       setIsActorProfile(true);
                     }
                   }}
-                  className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-on-surface"
+                  className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer"
                   required
                   disabled={saving}
                 >
                   {roles.map((r) => (
-                    <option key={r.value} value={r.value} className="bg-surface-container text-on-surface">
+                    <option key={r.value} value={r.value} className="bg-[#0F1115] text-[#F0F0F3]">
                       {r.label}
                     </option>
                   ))}
@@ -361,7 +362,7 @@ export default function CreatorDashboardPage() {
             </div>
 
             {selectedRole === "specify" && (
-              <div className="space-y-4 animate-fade-in p-4 bg-white/[0.02] border border-white/5 rounded-lg">
+              <div className="space-y-4 animate-fade-in p-4 bg-white/[0.02] border border-white/[0.08] rounded-md">
                 <div className="space-y-1.5">
                   <FieldLabel htmlFor="customRole" required>Specify Custom Role</FieldLabel>
                   <input
@@ -370,7 +371,7 @@ export default function CreatorDashboardPage() {
                     value={customRole}
                     onChange={(e) => setCustomRole(e.target.value)}
                     placeholder="e.g. Voice Actor, Colorist, Foley Artist"
-                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.customRole)}
+                    className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.customRole)}
                     required
                     disabled={saving}
                     {...fieldStateProps("customRole", fieldErrors.customRole)}
@@ -382,9 +383,9 @@ export default function CreatorDashboardPage() {
                     type="checkbox"
                     checked={isActorProfile}
                     onChange={(e) => setIsActorProfile(e.target.checked)}
-                    className="form-checkbox rounded bg-surface border-white/10 text-primary focus:ring-primary focus:ring-offset-background h-5 w-5 cursor-pointer"
+                    className="form-checkbox rounded bg-[#0C0E12] border-white/10 text-primary focus:ring-primary focus:ring-offset-background h-4 w-4 cursor-pointer"
                   />
-                  <span className="text-sm text-on-surface-variant hover:text-on-surface transition-colors">
+                  <span className="text-xs text-[#9DA3AE] hover:text-[#F0F0F3] transition-colors">
                     This is an Actor Profile (for casting details, specs, and showreels)
                   </span>
                 </label>
@@ -399,7 +400,7 @@ export default function CreatorDashboardPage() {
                     id="projectName"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
-                    className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.projectName)}
+                    className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.projectName)}
                     placeholder="e.g. Neon Horizon"
                     type="text"
                     required
@@ -415,7 +416,7 @@ export default function CreatorDashboardPage() {
                     id="bio"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    className="w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px] resize-y"
+                    className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-sm text-[#F0F0F3] placeholder:text-[#6B7280] focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none min-h-[100px] resize-y"
                     placeholder="Describe your creative journey or venture goals..."
                     disabled={saving}
                     {...fieldStateProps("bio", fieldErrors.bio)}
@@ -428,7 +429,7 @@ export default function CreatorDashboardPage() {
             <RequiredLegend />
 
             <button
-              className="w-full bg-primary text-[#0F1115] font-button-text text-button-text py-3.5 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-[0.98] disabled:opacity-50 font-bold cursor-pointer"
+              className="w-full bg-primary text-[#08090B] font-semibold text-xs py-3 rounded-md hover:bg-gold-hover transition-colors duration-200 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
               type="submit"
               disabled={saving}
             >
@@ -440,23 +441,23 @@ export default function CreatorDashboardPage() {
         /* Full Dashboard View */
         <div className="space-y-8 animate-fade-in text-left">
           {/* Header Area */}
-          <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
+          <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
             <div>
-              <p className="font-label-caps text-label-caps text-primary mb-2">
+              <p className="font-mono text-xs uppercase tracking-wider text-primary mb-2">
                 Role: {profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : "Creator"} ({profile?.full_name})
               </p>
-              <h1 className="font-headline-md text-headline-md text-primary font-bold tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">
                 My Creative Workspace
               </h1>
               {profile?.project_name && (
-                <p className="text-sm text-on-surface-variant/80 mt-1">
-                  Project: <span className="text-on-surface font-semibold">{profile.project_name}</span>
+                <p className="text-xs text-[#9DA3AE] mt-1.5">
+                  Project: <span className="text-[#F0F0F3] font-medium">{profile.project_name}</span>
                 </p>
               )}
             </div>
             <Link
               href="/creator/portfolio"
-              className="bg-primary text-[#0F1115] hover:bg-primary-container transition-all duration-200 font-button-text text-button-text px-6 py-3 rounded flex items-center gap-2 group font-bold shrink-0"
+              className="bg-primary text-[#08090B] hover:bg-gold-hover transition-colors font-semibold text-xs px-5 py-2.5 rounded-md flex items-center gap-2 group shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]">folder_open</span>
               My Creative Workspace
@@ -467,11 +468,11 @@ export default function CreatorDashboardPage() {
               nothing about Stripe unless they already run a campaign, have begun
               verification, or Stripe is waiting on them. */}
           {(hasCampaigns || stripeStatus !== "not_connected") && (
-            <div className="bg-[#1C1F26]/60 backdrop-blur-[20px] border border-white/10 rounded-xl p-5 sm:p-6 shadow-2xl relative">
+            <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 relative">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="material-symbols-outlined text-primary text-2xl">account_balance</span>
-                  <h3 className="font-headline-sm text-base sm:text-lg font-bold text-primary">Stripe Creator Payouts</h3>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="material-symbols-outlined text-primary text-xl">account_balance</span>
+                  <h3 className="text-base font-semibold text-[#F0F0F3]">Stripe Creator Payouts</h3>
                   <InfoTooltip
                     content={
                       stripeStatus === "connected"
@@ -484,15 +485,15 @@ export default function CreatorDashboardPage() {
                     learnMoreText="How payouts work"
                   />
                   {stripeStatus === "connected" ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">verified</span> Connected
                     </span>
                   ) : stripeStatus === "action_required" ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20">
                       Action Required
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-on-surface-variant border border-white/10">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/5 text-[#9DA3AE] border border-white/10">
                       Not Connected
                     </span>
                   )}
@@ -503,7 +504,7 @@ export default function CreatorDashboardPage() {
                     <button
                       onClick={handleConnectStripe}
                       disabled={stripeConnecting}
-                      className="w-full sm:w-auto px-5 py-2.5 border border-white/10 hover:border-white/20 bg-white/5 text-on-surface font-button-text text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-4 py-2 border border-white/10 hover:border-white/20 bg-white/[0.02] hover:bg-white/[0.06] text-[#F0F0F3] text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {stripeConnecting ? (
                         <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
@@ -516,7 +517,7 @@ export default function CreatorDashboardPage() {
                     <button
                       onClick={handleConnectStripe}
                       disabled={stripeConnecting}
-                      className="w-full sm:w-auto px-6 py-2.5 bg-amber-500 text-black hover:bg-amber-400 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-amber-500 text-black hover:bg-amber-400 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {stripeConnecting ? (
                         <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
@@ -529,7 +530,7 @@ export default function CreatorDashboardPage() {
                     <button
                       onClick={handleConnectStripe}
                       disabled={stripeConnecting}
-                      className="w-full sm:w-auto px-6 py-2.5 bg-primary text-[#0F1115] hover:brightness-110 font-button-text text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-primary text-[#08090B] hover:bg-gold-hover text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {stripeConnecting ? (
                         <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
@@ -543,7 +544,7 @@ export default function CreatorDashboardPage() {
               </div>
 
               {stripeError && (
-                <div className="mt-3 p-3 bg-error/10 border border-error/30 text-error text-xs rounded-lg flex items-center gap-2">
+                <div className="mt-3 p-3 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-center gap-2">
                   <span className="material-symbols-outlined text-sm">error</span>
                   <span>{stripeError}</span>
                 </div>
@@ -552,10 +553,10 @@ export default function CreatorDashboardPage() {
           )}
 
           {/* Minimalist Dashboard Actions */}
-          <div className="max-w-2xl bg-[#1C1F26]/40 backdrop-blur-[20px] border border-white/5 rounded-xl p-6 sm:p-7 shadow-2xl">
-            <div className="flex items-center gap-2 mb-5">
+          <div className="max-w-2xl bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 mb-5">
               <span className="material-symbols-outlined text-primary text-xl">dashboard</span>
-              <h3 className="font-headline-sm text-base sm:text-lg font-bold text-primary">
+              <h3 className="text-base sm:text-lg font-bold text-[#F0F0F3]">
                 Creator Studio Dashboard
               </h3>
               <InfoTooltip
@@ -565,21 +566,21 @@ export default function CreatorDashboardPage() {
             <div className="flex flex-wrap gap-3 sm:gap-4">
               <Link
                 href="/creator/portfolio"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="border border-white/10 hover:border-white/25 hover:text-primary bg-white/[0.02] hover:bg-white/[0.05] text-[#9DA3AE] transition-all text-xs font-semibold px-4 py-2.5 rounded-md flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">edit_note</span>
                 Edit Portfolio
               </Link>
               <Link
                 href="/creator/campaigns"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="border border-white/10 hover:border-white/25 hover:text-primary bg-white/[0.02] hover:bg-white/[0.05] text-[#9DA3AE] transition-all text-xs font-semibold px-4 py-2.5 rounded-md flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">campaign</span>
                 My Campaigns
               </Link>
               <Link
                 href="/creator/analytics"
-                className="bg-transparent border border-white/10 hover:border-primary hover:text-primary transition-all duration-200 font-button-text text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-lg flex items-center gap-2"
+                className="border border-white/10 hover:border-white/25 hover:text-primary bg-white/[0.02] hover:bg-white/[0.05] text-[#9DA3AE] transition-all text-xs font-semibold px-4 py-2.5 rounded-md flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">monitoring</span>
                 View Analytics

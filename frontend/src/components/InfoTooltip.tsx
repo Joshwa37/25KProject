@@ -193,7 +193,7 @@ export default function InfoTooltip({
               left: `${coords.left}px`,
               zIndex: 99999,
             }}
-            className="w-[280px] sm:w-[320px] max-w-[calc(100vw-24px)] bg-[#12141A]/95 backdrop-blur-xl border border-primary/35 shadow-[0_12px_36px_rgba(0,0,0,0.85)] rounded-xl p-3.5 text-xs text-on-surface leading-relaxed animate-fade-in pointer-events-auto"
+            className="w-[280px] sm:w-[320px] max-w-[calc(100vw-24px)] bg-[#171A21] border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,0.7)] rounded-lg p-3 text-xs text-on-surface leading-relaxed animate-fade-in pointer-events-auto"
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >

@@ -364,35 +364,32 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
   // Roles array removed
 
   return (
-    <div className="flex-grow flex items-center justify-center relative py-8 sm:py-12 md:py-16">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center relative py-12 px-4">
       {/* Cinematic Background Image Overlay */}
       <div className="fixed inset-0 z-0">
         <div
-          className="w-full h-full bg-cover bg-center opacity-60"
+          className="w-full h-full bg-cover bg-center opacity-40"
           style={{
-            // Local, owned asset — this was an AI-generated image served
-            // from a googleusercontent URL.
             backgroundImage: "url('/hero-bg.png')",
           }}
-        ></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/80 to-background/95 backdrop-blur-[4px]"></div>
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#08090B]/90 via-[#08090B]/85 to-[#08090B] backdrop-blur-[2px]" />
       </div>
 
       {/* Auth Container */}
-      <div className="w-full max-w-md bg-surface-container/80 backdrop-blur-2xl border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col relative z-10 mx-margin-mobile">
-        
+      <div className="w-full max-w-md bg-[#0F1115] border border-white/[0.08] rounded-xl shadow-2xl overflow-hidden flex flex-col relative z-10">
         {/* Tab Navigation */}
         {!otpStep && (
-          <div className="flex border-b border-white/5">
+          <div className="flex border-b border-white/[0.08]">
             <button
               onClick={() => {
                 setActiveTab("signin");
                 clearMessages();
               }}
-              className={`flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 border-b-2 ${
+              className={`flex-1 py-4 text-center text-xs font-semibold uppercase tracking-wider transition-colors duration-200 border-b-2 ${
                 activeTab === "signin"
-                  ? "text-primary border-primary bg-primary/5 font-bold"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-white/5 border-transparent"
+                  ? "text-primary border-primary bg-primary/[0.03]"
+                  : "text-[#9DA3AE] hover:text-[#F0F0F3] hover:bg-white/[0.02] border-transparent"
               }`}
             >
               Sign In
@@ -405,10 +402,10 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                   setShowAgreementModal(true);
                 }
               }}
-              className={`flex-1 py-4 text-center font-button-text text-button-text transition-colors duration-200 border-b-2 ${
+              className={`flex-1 py-4 text-center text-xs font-semibold uppercase tracking-wider transition-colors duration-200 border-b-2 ${
                 activeTab === "register"
-                  ? "text-primary border-primary bg-primary/5 font-bold"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-white/5 border-transparent"
+                  ? "text-primary border-primary bg-primary/[0.03]"
+                  : "text-[#9DA3AE] hover:text-[#F0F0F3] hover:bg-white/[0.02] border-transparent"
               }`}
             >
               Register
@@ -416,27 +413,27 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
           </div>
         )}
 
-        <div className="p-8">
+        <div className="p-6 sm:p-8">
           {/* Status Messages */}
           {errorMessage && (
-            <div className="mb-6 p-4 bg-error/15 border border-error/30 text-error text-sm rounded-lg flex items-start gap-2">
-              <span className="material-symbols-outlined text-base mt-0.5">error</span>
-              <span>{errorMessage}</span>
+            <div className="mb-6 p-3 rounded-md bg-error/10 border border-error/25 text-error text-xs flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
+              <span className="leading-relaxed">{errorMessage}</span>
             </div>
           )}
           {successMessage && (
-            <div className="mb-6 p-4 bg-primary/10 border border-primary/30 text-primary text-sm rounded-lg flex items-start gap-2">
-              <span className="material-symbols-outlined text-base mt-0.5">check_circle</span>
-              <span>{successMessage}</span>
+            <div className="mb-6 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">check_circle</span>
+              <span className="leading-relaxed">{successMessage}</span>
             </div>
           )}
 
           {/* OTP Verification Step Screen */}
           {otpStep ? (
             <div className="animate-fade-in">
-              <div className="mb-8">
+              <div className="mb-6">
                 <button
-                  className="mb-6 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 font-button-text text-sm"
+                  className="mb-4 text-[#9DA3AE] hover:text-primary transition-colors flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
                   onClick={() => {
                     setOtpStep(false);
                     clearMessages();
@@ -446,20 +443,20 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                   <span className="material-symbols-outlined text-sm">arrow_back</span>
                   Back to {activeTab === "register" ? "Register" : "Sign In"}
                 </button>
-                <h1 className="font-headline-md text-headline-md text-on-surface mb-2">WhatsApp OTP</h1>
-                <p className="font-body-md text-body-md text-on-surface-variant">
-                  We&rsquo;ve sent a 6-digit code to <strong>{otpTargetPhone}</strong> on WhatsApp.
+                <h1 className="text-xl sm:text-2xl font-bold text-[#F0F0F3] tracking-tight mb-1.5">WhatsApp Verification</h1>
+                <p className="text-xs text-[#9DA3AE] leading-relaxed">
+                  We&rsquo;ve sent a 6-digit verification code to <strong className="text-[#F0F0F3] font-mono">{otpTargetPhone}</strong> on WhatsApp.
                 </p>
-                <p className="text-xs text-primary-container mt-2">
-                  ℹ️ Ensure you have joined the Twilio Sandbox on WhatsApp (send <code>join &lt;sandbox-keyword&gt;</code> to <code>+1 415 523 8886</code>).
-                </p>
+                <div className="mt-3 p-3 rounded-md bg-white/[0.02] border border-white/[0.08] text-[11px] text-[#9DA3AE] leading-relaxed">
+                  ℹ️ Ensure you have joined the Twilio Sandbox on WhatsApp (send <code className="text-primary font-mono font-semibold">join &lt;sandbox-keyword&gt;</code> to <code className="text-primary font-mono font-semibold">+1 415 523 8886</code>).
+                </div>
               </div>
 
               <form className="space-y-5" onSubmit={handleVerifyOtp}>
                 <div className="space-y-1.5">
-                  <FieldLabel htmlFor="otpCode" className="font-label-caps text-label-caps text-on-surface-variant block" required>Verification Code</FieldLabel>
+                  <FieldLabel htmlFor="otpCode" className="block text-xs font-semibold text-[#F0F0F3]" required>Verification Code</FieldLabel>
                   <div className="relative">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280] text-sm pointer-events-none">
                       sms
                     </span>
                     <input
@@ -478,7 +475,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           return next;
                         });
                       }}
-                      className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-center font-bold tracking-widest text-lg text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.otpCode)}
+                      className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-3 pl-10 pr-4 text-center font-bold font-mono tracking-widest text-lg text-[#F0F0F3] focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" + invalidRing(fieldErrors.otpCode)}
                       {...fieldStateProps("otpCode", fieldErrors.otpCode)}
                       placeholder="••••••"
                       type="text"
@@ -491,7 +488,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                 </div>
 
                 <button
-                  className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-4 disabled:opacity-50"
+                  className="w-full bg-primary text-black font-semibold text-xs uppercase tracking-wider py-3 rounded-md hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-40"
                   type="submit"
                   disabled={isLoading}
                 >
@@ -505,20 +502,20 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
               {activeTab === "signin" && (
                 <div className="animate-fade-in">
                   <div className="mb-6">
-                    <h1 className="font-headline-md text-headline-md text-on-surface mb-2">Welcome Back</h1>
-                    <p className="font-body-md text-body-md text-on-surface-variant mb-4">Access your auteur workspace.</p>
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#F0F0F3] tracking-tight mb-1.5">Welcome Back</h1>
+                    <p className="text-xs text-[#9DA3AE]">Access your filmmaker or supporter workspace.</p>
                   </div>
 
                   <form className="space-y-5" onSubmit={handleSignIn}>
                     <div className="space-y-1.5">
-                      <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
+                      <FieldLabel className="block text-xs font-semibold text-[#F0F0F3]" required>WhatsApp Phone Number</FieldLabel>
                       <div className="flex gap-2">
                         <div className="relative shrink-0 w-28">
                           <CountryCodeSelect value={countryCode} onChange={setCountryCode} disabled={isLoading} />
                         </div>
 
                         <div className="relative flex-1">
-                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280] text-sm pointer-events-none">
                             call
                           </span>
                           <input
@@ -526,7 +523,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                             onChange={(e) => handlePhoneChange(e.target.value)}
                             onBlur={(e) => handleBlur("phone", e.target.value)}
                             inputMode="tel"
-                            className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
+                            className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 pl-10 pr-3.5 text-xs text-[#F0F0F3] font-mono focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" + invalidRing(fieldErrors.phone)}
                             {...fieldStateProps("phone", fieldErrors.phone)}
                             placeholder="9876543210"
                             type="tel"
@@ -541,39 +538,38 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     <RequiredLegend />
 
                     <button
-                      className="w-full bg-primary text-on-primary font-button-text text-button-text py-3 rounded-lg hover:bg-primary-container transition-colors duration-200 active:scale-95 mt-2 disabled:opacity-50"
+                      className="w-full bg-primary text-black font-semibold text-xs uppercase tracking-wider py-3 rounded-md hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-40"
                       type="submit"
                       disabled={isLoading}
                     >
-                      {isLoading ? "Sending..." : "Send WhatsApp OTP"}
+                      {isLoading ? "Sending Code..." : "Send WhatsApp OTP"}
                     </button>
                   </form>
                 </div>
               )}
 
-
               {/* Register View */}
               {activeTab === "register" && (
                 <div className="animate-fade-in">
                   <div className="mb-6">
-                    <h1 className="font-headline-sm text-headline-sm text-on-surface mb-2">Join the Ecosystem</h1>
-                    <p className="font-body-md text-body-md text-on-surface-variant text-sm">
-                      Create your account to get started.
+                    <h1 className="text-xl sm:text-2xl font-bold text-[#F0F0F3] tracking-tight mb-1.5">Join Arishu Films</h1>
+                    <p className="text-xs text-[#9DA3AE]">
+                      Create your account to start backing and producing films.
                     </p>
                   </div>
-                  <form className="space-y-6" onSubmit={handleRegisterSubmit}>
+                  <form className="space-y-5" onSubmit={handleRegisterSubmit}>
                     {/* No role picker here by design — the craft is chosen on the
                         /creator onboarding page immediately after sign-up. */}
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">
-                        <FieldLabel htmlFor="reg-name" className="font-label-caps text-label-caps text-on-surface-variant block" required>Full Name</FieldLabel>
+                        <FieldLabel htmlFor="reg-name" className="block text-xs font-semibold text-[#F0F0F3]" required>Full Name</FieldLabel>
                         <input
                           id="reg-name"
                           value={fullName}
                           onChange={(e) => { setFullName(e.target.value); revalidate("fullName", e.target.value); }}
                           onBlur={(e) => handleBlur("fullName", e.target.value)}
-                          className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.fullName)}
+                          className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-xs text-[#F0F0F3] focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" + invalidRing(fieldErrors.fullName)}
                           placeholder="Stanley Kubrick"
                           type="text"
                           required
@@ -583,13 +579,13 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                         <FieldError name="fullName" message={fieldErrors.fullName} />
                       </div>
                       <div className="space-y-1.5">
-                        <FieldLabel htmlFor="reg-email" className="font-label-caps text-label-caps text-on-surface-variant block" required>Email Address</FieldLabel>
+                        <FieldLabel htmlFor="reg-email" className="block text-xs font-semibold text-[#F0F0F3]" required>Email Address</FieldLabel>
                         <input
                           id="reg-email"
                           value={registerEmail}
                           onChange={(e) => { setRegisterEmail(e.target.value); revalidate("registerEmail", e.target.value); }}
                           onBlur={(e) => handleBlur("registerEmail", e.target.value)}
-                          className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 px-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.registerEmail)}
+                          className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 px-3.5 text-xs text-[#F0F0F3] focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" + invalidRing(fieldErrors.registerEmail)}
                           placeholder="stanley@auteur.film"
                           type="email"
                           required
@@ -599,22 +595,22 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                         <FieldError name="registerEmail" message={fieldErrors.registerEmail} />
                       </div>
                       <div className="space-y-1.5">
-                        <FieldLabel className="font-label-caps text-label-caps text-on-surface-variant block" required>WhatsApp Phone Number</FieldLabel>
+                        <FieldLabel className="block text-xs font-semibold text-[#F0F0F3]" required>WhatsApp Phone Number</FieldLabel>
                         <div className="flex gap-2">
                           <div className="relative shrink-0 w-28">
                             <CountryCodeSelect value={countryCode} onChange={setCountryCode} disabled={isLoading} />
                           </div>
 
                           <div className="relative flex-1">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
+                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280] text-sm pointer-events-none">
                               call
                             </span>
                             <input
                               value={phone}
                               onChange={(e) => handlePhoneChange(e.target.value)}
-                            onBlur={(e) => handleBlur("phone", e.target.value)}
+                              onBlur={(e) => handleBlur("phone", e.target.value)}
                               inputMode="tel"
-                              className={"w-full bg-surface border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" + invalidRing(fieldErrors.phone)}
+                              className={"w-full bg-[#0C0E12] border border-white/10 rounded-md py-2.5 pl-10 pr-3.5 text-xs text-[#F0F0F3] font-mono focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none" + invalidRing(fieldErrors.phone)}
                               {...fieldStateProps("phone", fieldErrors.phone)}
                               placeholder="9876543210"
                               type="tel"
@@ -625,7 +621,6 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                         </div>
                         <FieldError name="phone" message={fieldErrors.phone} />
                       </div>
-
                     </div>
 
                     <RequiredLegend />
@@ -633,28 +628,28 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     {/* Agreement Status Notice */}
                     <div className="pt-1">
                       {hasAgreedToTerms ? (
-                        <div className="p-3 rounded-xl border border-gold-accent/30 bg-gold-accent/10 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2 text-gold-accent font-semibold">
+                        <div className="p-3 rounded-md border border-primary/30 bg-primary/10 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2 text-primary font-semibold">
                             <span className="material-symbols-outlined text-base">verified</span>
                             <span>Agreement Accepted: Create. Connect. Support.</span>
                           </div>
                           <button
                             type="button"
                             onClick={() => setShowAgreementModal(true)}
-                            className="text-white/60 hover:text-white underline text-[11px]"
+                            className="text-[#9DA3AE] hover:text-[#F0F0F3] underline text-[11px] cursor-pointer"
                           >
                             Review
                           </button>
                         </div>
                       ) : (
-                        <div className="p-3.5 rounded-xl border border-gold-accent/40 bg-gold-accent/5 flex items-start justify-between gap-3 text-xs">
+                        <div className="p-3.5 rounded-md border border-primary/30 bg-primary/5 flex items-start justify-between gap-3 text-xs">
                           <div className="flex items-start gap-2.5">
-                            <span className="material-symbols-outlined text-gold-accent text-base mt-0.5">policy</span>
+                            <span className="material-symbols-outlined text-primary text-base mt-0.5 shrink-0">policy</span>
                             <div>
-                              <p className="text-white/90 font-medium">
+                              <p className="text-[#F0F0F3] font-medium">
                                 Platform agreement required to register.
                               </p>
-                              <p className="text-white/60 text-[11px] mt-0.5">
+                              <p className="text-[#9DA3AE] text-[11px] mt-0.5">
                                 Please review and accept before creating an account.
                               </p>
                             </div>
@@ -662,7 +657,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                           <button
                             type="button"
                             onClick={() => setShowAgreementModal(true)}
-                            className="bg-gold-accent text-black font-bold px-3 py-1.5 rounded-lg text-xs hover:brightness-110 shrink-0 transition-all cursor-pointer shadow-md"
+                            className="bg-primary hover:bg-primary/90 text-black font-semibold px-3 py-1.5 rounded-md text-xs shrink-0 transition-colors cursor-pointer"
                           >
                             Review Statement
                           </button>
@@ -671,10 +666,10 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                     </div>
 
                     <button
-                      className={`w-full py-3 rounded-lg font-button-text text-button-text transition-all duration-200 flex items-center justify-center gap-2 ${
+                      className={`w-full py-3 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 ${
                         hasAgreedToTerms && !isLoading
-                          ? "bg-primary text-on-primary hover:bg-primary-container active:scale-95 cursor-pointer"
-                          : "bg-white/10 text-white/40 cursor-not-allowed border border-white/5"
+                          ? "bg-primary text-black hover:bg-primary/90 cursor-pointer"
+                          : "bg-white/[0.04] text-[#6B7280] cursor-not-allowed border border-white/[0.08]"
                       }`}
                       type="submit"
                       disabled={isLoading || !hasAgreedToTerms}
@@ -688,7 +683,7 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                       )}
                     </button>
                   </form>
-                  <p className="text-center font-body-md text-[12px] text-on-surface-variant mt-6">
+                  <p className="text-center text-[11px] text-[#6B7280] mt-6 leading-relaxed">
                     By registering, you confirm you are 18 or over and agree to our{" "}
                     <Link href="/terms" className="text-primary hover:underline">
                       Terms &amp; Conditions

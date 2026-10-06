@@ -329,7 +329,7 @@ export default function CampaignFundPage() {
                       <div
                         className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold mb-1 transition-all duration-300 ${
                           isActive
-                            ? "bg-primary text-[#0F1115] shadow-[0_0_12px_rgba(242,202,80,0.4)]"
+                            ? "bg-primary text-[#0F1115] ring-2 ring-primary/30"
                             : isDone
                             ? "bg-primary/30 text-primary border border-primary/50"
                             : "bg-surface-variant text-on-surface-variant/50"

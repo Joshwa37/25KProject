@@ -730,11 +730,11 @@ export default function PortfolioPage() {
   return (
     <div className="space-y-8 pb-16 text-left">
       {/* Page Header */}
-      <header className="flex justify-between items-end border-b border-white/10 pb-6">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div>
-          <p className="font-label-caps text-label-caps text-primary mb-2 tracking-widest">TALENT PROFILE BUILDER</p>
-          <h2 className="font-headline-md text-headline-md text-primary font-bold">Interactive Profile Editor</h2>
-          <p className="text-sm text-on-surface-variant/80 mt-1">
+          <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">Talent Profile Studio</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">Interactive Profile Editor</h2>
+          <p className="text-xs text-[#9DA3AE] mt-1.5">
             Build your casting presence block-by-block. Changes are saved dynamically.
           </p>
         </div>
@@ -744,20 +744,19 @@ export default function PortfolioPage() {
               href={`/talent/${actorProfile.user_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-transparent border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/20 font-button-text text-button-text py-2.5 px-5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+              className="border border-white/10 text-[#9DA3AE] hover:text-[#F0F0F3] hover:border-white/20 bg-white/[0.02] text-xs font-semibold py-2 px-4 rounded-md transition-colors flex items-center justify-center gap-2"
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[16px]">
                 visibility
               </span>
               Preview Profile
             </Link>
           ) : (
-
             <span
               title="Create your profile first to preview it"
-              className="bg-transparent border border-white/5 text-on-surface-variant/40 font-button-text text-button-text py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 cursor-not-allowed"
+              className="border border-white/5 text-[#6B7280] text-xs font-semibold py-2 px-4 rounded-md flex items-center justify-center gap-2 cursor-not-allowed bg-white/[0.01]"
             >
-              <span className="material-symbols-outlined text-[18px]">visibility_off</span>
+              <span className="material-symbols-outlined text-[16px]">visibility_off</span>
               Preview Profile
             </span>
           )}

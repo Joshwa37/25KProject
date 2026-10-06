@@ -75,27 +75,28 @@ export default function CampaignsPage() {
       );
 
   return (
-    <div className="flex-grow pb-16">
+    <div className="flex-grow flex flex-col bg-[#08090B] text-on-surface antialiased pb-20">
       {/* 1. Cinematic Header Banner */}
-      <section className="w-full relative overflow-hidden bg-[#090a0c] border-b border-white/5 py-8 sm:py-10 md:py-14 mb-6 sm:mb-8">
-        <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 h-full z-0 hidden md:block">
+      <section className="w-full relative overflow-hidden bg-[#0F1115] border-b border-white/[0.08] py-10 sm:py-12 md:py-16 mb-8 sm:mb-10">
+        <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 h-full z-0 hidden md:block pointer-events-none">
           <img
-            className="object-cover object-center w-full h-full opacity-70"
+            className="object-cover object-center w-full h-full opacity-40 brightness-75"
             alt="Director's chair and studio spotlight set"
             src="/campaigns_banner_bg.png"
           />
-          <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-[#090a0c] to-transparent"></div>
+          <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-[#0F1115] to-transparent"></div>
         </div>
 
-        <div className="relative z-10 max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop w-full flex flex-col gap-4">
-          <div className="text-primary font-label-caps text-xs tracking-widest uppercase flex items-center gap-2">
-            Discover Campaigns <span className="w-6 h-[1px] bg-primary/40"></span>
+        <div className="relative z-10 max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop w-full flex flex-col gap-3">
+          <div className="text-primary font-label-caps text-xs tracking-widest uppercase flex items-center gap-2 font-semibold">
+            <span>Discover Campaigns</span>
+            <span className="w-6 h-px bg-primary/40"></span>
           </div>
-          <h1 className="font-display-lg text-4xl md:text-5xl text-on-surface font-extrabold tracking-tight uppercase leading-tight max-w-2xl">
+          <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface font-bold tracking-tight uppercase leading-tight max-w-2xl">
             Back <span className="text-primary">Stories</span> That Matter.
           </h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant/80 max-w-xl leading-relaxed">
-            Explore film projects from visionary creators across multiple disciplines and support the stories that inspire.
+          <p className="font-body-md text-text-secondary text-xs sm:text-sm md:text-base max-w-xl leading-relaxed">
+            Directly fund independent filmmakers, creators, and cinema visionaries. Back real projects and receive behind-the-scenes rewards and official screening credits.
           </p>
         </div>
       </section>
@@ -103,48 +104,48 @@ export default function CampaignsPage() {
       {/* 2. Content Section */}
       <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
         {/* Header & Filters */}
-        <header className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/5">
+        <header className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
           <div className="flex flex-wrap gap-2">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveFilter(cat)}
-                className={`font-label-caps text-[11px] tracking-wider border rounded-full px-4 py-2 hover:border-primary transition-all duration-300 ${
+                className={`font-label-caps text-xs tracking-wider border rounded-md px-3.5 py-1.5 transition-colors cursor-pointer ${
                   activeFilter === cat
-                    ? "bg-primary/10 border-primary text-primary"
-                    : "bg-surface-container/40 border-white/10 text-on-surface-variant hover:text-primary"
+                    ? "bg-white/[0.08] border-primary text-primary font-semibold"
+                    : "bg-[#0F1115] border-white/10 text-text-secondary hover:text-on-surface hover:border-white/20"
                 }`}
               >
                 {cat}
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2 text-sm text-on-surface-variant/60 font-label-caps">
-            {loading ? "Loading..." : `${filtered.length} campaign${filtered.length !== 1 ? "s" : ""}`}
+          <div className="flex items-center gap-2 text-xs text-text-muted font-label-caps font-medium">
+            {loading ? "Loading..." : `${filtered.length} active campaign${filtered.length !== 1 ? "s" : ""}`}
           </div>
         </header>
 
         {/* Loading State */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary mb-4"></div>
-            <p className="text-on-surface-variant text-sm">Loading campaigns...</p>
+          <div className="flex flex-col items-center justify-center py-24">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary mb-3"></div>
+            <p className="text-text-secondary text-xs">Loading productions...</p>
           </div>
         )}
 
         {/* Empty State */}
         {!loading && campaigns.length === 0 && (
-          <div className="text-center py-32 bg-surface-container/10 rounded-2xl border border-white/5">
-            <span className="material-symbols-outlined text-5xl text-on-surface-variant mb-4 block">movie_creation</span>
-            <h3 className="font-headline-sm text-on-surface mb-2">No Campaigns Yet</h3>
-            <p className="text-sm text-on-surface-variant max-w-sm mx-auto mb-8">
-              Be the first to launch a film campaign and get backed by supporters who believe in your story.
+          <div className="text-center py-20 bg-[#0F1115] rounded-xl border border-white/[0.08] p-8 max-w-lg mx-auto">
+            <span className="material-symbols-outlined text-4xl text-text-muted mb-3 block">movie</span>
+            <h3 className="font-headline-sm text-on-surface text-base font-semibold mb-2">No Active Campaigns</h3>
+            <p className="text-xs text-text-secondary max-w-sm mx-auto mb-6 leading-relaxed">
+              Be the first to launch an independent film campaign and connect with backers who believe in your cinematic vision.
             </p>
             <Link
               href={user ? "/creator/campaigns" : "/login?redirectTo=/creator/campaigns"}
-              className="bg-primary text-[#0F1115] font-button-text text-button-text px-6 py-3 rounded hover:bg-surface-tint transition-all inline-flex items-center gap-2"
+              className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors inline-flex items-center gap-2"
             >
-              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span className="material-symbols-outlined text-base">add</span>
               Launch Your Campaign
             </Link>
           </div>
@@ -153,83 +154,68 @@ export default function CampaignsPage() {
         {/* Campaign Grid */}
         {!loading && filtered.length > 0 && (
           <div className="relative">
-            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 relative z-10">
               {filtered.map((camp) => {
                 const progress = getProgress(camp.raised_amount, camp.goal_amount);
+                const daysLeft = getDaysLeft(camp);
+
                 return (
                   <Link
                     key={camp.id}
                     href={`/campaigns/${camp.id}`}
-                    className="group glass-panel rounded-xl overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col h-full border border-white/5 hover:shadow-[0_0_30px_rgba(242,202,80,0.1)] block"
+                    className="group bg-[#0F1115] rounded-xl overflow-hidden hover:border-white/20 transition-colors flex flex-col h-full border border-white/[0.08] block"
                   >
                     {/* Media Thumbnail */}
-                    <div className="aspect-video w-full relative overflow-hidden bg-[#1c1d22]">
+                    <div className="aspect-[16/10] w-full relative overflow-hidden bg-[#161920]">
                       {camp.cover_image_url ? (
                         <img
                           src={camp.cover_image_url}
                           alt={camp.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-surface-container-high/30">
-                          <span className="material-symbols-outlined text-4xl text-on-surface-variant/30">movie</span>
+                        <div className="w-full h-full flex items-center justify-center bg-[#161920]">
+                          <span className="material-symbols-outlined text-3xl text-text-muted">movie</span>
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent"></div>
-                      <span className="absolute top-3 left-3 bg-surface/80 backdrop-blur-md text-[10px] font-label-caps text-primary px-2 py-0.5 rounded border border-primary/20">
+                      <span className="absolute top-3 left-3 bg-black/80 text-[10px] font-label-caps text-primary px-2 py-0.5 rounded border border-white/10 uppercase tracking-wider font-semibold">
                         {camp.project_type || "Film"}
+                      </span>
+                      <span className="absolute top-3 right-3 bg-black/80 text-[10px] font-label-caps text-on-surface px-2 py-0.5 rounded border border-white/10 uppercase tracking-wider font-semibold">
+                        {daysLeft > 0 ? `${daysLeft}d left` : "Closed"}
                       </span>
                     </div>
 
                     {/* Body */}
-                    <div className="p-5 flex flex-col justify-between flex-1">
+                    <div className="p-6 flex flex-col justify-between flex-1">
                       <div>
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                          {(camp.genre || []).slice(0, 2).map((g: string) => (
-                            <span key={g} className="text-[9px] font-label-caps text-on-surface-variant/70 bg-white/5 px-2 py-0.5 rounded border border-white/5">
-                              {g}
-                            </span>
-                          ))}
-                        </div>
-                        <h2 className="font-headline-sm text-base md:text-lg text-primary line-clamp-1 mb-1 font-bold group-hover:brightness-125 transition-colors uppercase">
+                        {camp.creator_name && (
+                          <p className="text-[11px] font-label-caps text-text-muted uppercase tracking-wider mb-1 font-medium">
+                            by {camp.creator_name}
+                          </p>
+                        )}
+                        <h2 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold line-clamp-1 mb-2 group-hover:text-primary transition-colors">
                           {camp.title}
                         </h2>
-                        {camp.creator_name && (
-                          <div className="flex items-center gap-1.5 mt-1.5">
-                            <span className="font-body-md text-xs text-on-surface-variant/80">by {camp.creator_name}</span>
-                            <span className="material-symbols-outlined text-primary text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-                          </div>
-                        )}
+                        <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed mb-4">
+                          {camp.description || "Support this independent cinema production and bring bold artistic visions to the screen."}
+                        </p>
                       </div>
 
-                      <div className="mt-6">
-                        <div className="flex justify-between font-label-caps text-[10px] text-on-surface-variant mb-2 font-bold uppercase tracking-wider">
-                          <span>{format(camp.raised_amount)} raised</span>
+                      <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
+                        <div className="flex justify-between font-label-caps text-xs font-semibold">
+                          <span className="text-on-surface">{format(camp.raised_amount)} raised</span>
                           <span className="text-primary">{progress}% funded</span>
                         </div>
-                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5 mb-6">
+                        <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-500"
-                            style={{ width: `${progress}%` }}
+                            className="h-full bg-primary rounded-full transition-all duration-500"
+                            style={{ width: `${Math.min(progress, 100)}%` }}
                           ></div>
                         </div>
-                        <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
-                          <div className="flex flex-col items-center gap-1.5 pr-1 border-r border-white/10">
-                            <span className="material-symbols-outlined text-primary text-[18px]">group</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{camp.backers_count ?? 0}</span>
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Backers</span>
-                          </div>
-                          <div className="flex flex-col items-center gap-1.5 px-1 border-r border-white/10">
-                            <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{getDaysLeft(camp)}</span>
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Days Left</span>
-                          </div>
-
-                          <div className="flex flex-col items-center gap-1.5 pl-1">
-                            <span className="material-symbols-outlined text-primary text-[18px]">track_changes</span>
-                            <span className="font-bold text-on-surface text-xs mt-0.5">{format(camp.goal_amount)}</span>
-                            <span className="font-label-caps text-[9px] text-on-surface-variant/80 tracking-wider">Goal</span>
-                          </div>
+                        <div className="flex justify-between items-center text-[11px] text-text-muted font-label-caps pt-1">
+                          <span>Goal: {format(camp.goal_amount)}</span>
+                          <span>{camp.backers_count ?? 0} backers</span>
                         </div>
                       </div>
                     </div>
@@ -241,27 +227,24 @@ export default function CampaignsPage() {
         )}
 
         {/* Bottom CTA Panel */}
-        <div className="mt-16 border border-white/10 rounded-2xl bg-surface-container/10 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+        <div className="mt-14 border border-white/[0.08] rounded-xl bg-[#0F1115] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
           <div className="flex items-center gap-4 text-left">
-            <div className="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary flex-shrink-0">
-              <svg viewBox="0 0 24 24" className="w-6 h-6 text-primary flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="6" width="20" height="14" rx="2" />
-                <path d="M2 10h20" />
-              </svg>
+            <div className="w-10 h-10 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center text-primary flex-shrink-0">
+              <span className="material-symbols-outlined text-xl">movie</span>
             </div>
             <div>
-              <h3 className="font-bold text-on-surface text-lg">Have a project to fund?</h3>
-              <p className="text-sm text-on-surface-variant/80 mt-1 max-w-xl">
-                Submit your campaign and get discovered by backers who believe in your vision.
+              <h3 className="font-semibold text-on-surface text-base">Have a project to fund?</h3>
+              <p className="text-xs sm:text-sm text-text-secondary mt-0.5 max-w-xl">
+                Submit your campaign and get discovered by backers who believe in your artistic vision.
               </p>
             </div>
           </div>
           <Link
             href={user ? "/creator/campaigns" : "/login?redirectTo=/creator/campaigns"}
-            className="px-6 py-3 border border-primary/40 hover:border-primary text-primary hover:bg-primary/5 transition-all duration-300 font-button-text text-button-text font-bold rounded-lg flex items-center gap-2 flex-shrink-0"
+            className="px-5 py-2.5 bg-primary text-[#08090B] hover:bg-gold-hover font-semibold text-xs rounded-md flex items-center gap-1.5 flex-shrink-0 transition-colors"
           >
-            Submit Your Campaign
-            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            <span>Submit Your Campaign</span>
+            <span className="material-symbols-outlined text-sm">arrow_forward</span>
           </Link>
         </div>
       </div>

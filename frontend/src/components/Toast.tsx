@@ -62,14 +62,16 @@ export default function Toast({
           : "opacity-0 -translate-y-3 scale-95 pointer-events-none"
       }`}
     >
-      <div className="flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl bg-[#14171F]/95 backdrop-blur-xl border border-primary/40 shadow-[0_10px_35px_rgba(0,0,0,0.8),0_0_15px_rgba(242,202,80,0.15)] text-left">
+      <div className="flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-3.5 rounded-lg bg-[#161920] border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.7)] text-left">
         <span
-          className="material-symbols-outlined text-primary text-[20px] sm:text-[22px] shrink-0"
+          className={`material-symbols-outlined text-[20px] sm:text-[22px] shrink-0 ${
+            type === "success" ? "text-success" : type === "error" ? "text-error" : "text-primary"
+          }`}
           aria-hidden="true"
         >
           {type === "success" ? "check_circle" : type === "error" ? "error" : "info"}
         </span>
-        <p className="font-body-md text-xs sm:text-sm text-white/95 leading-snug flex-1 font-medium">
+        <p className="font-body-md text-xs sm:text-sm text-on-surface leading-snug flex-1 font-medium">
           {message}
         </p>
         <button

@@ -78,7 +78,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-[#050608] border-t border-white/10 relative overflow-hidden mt-auto">
+    <footer className="w-full bg-[#08090B] border-t border-white/[0.08] relative overflow-hidden mt-auto">
 
       <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full pt-10 sm:pt-12 pb-8 sm:pb-10 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
@@ -87,8 +87,8 @@ export default function Footer() {
             <Link href="/" className="flex items-center gap-2.5">
               {/* The company's own mark, replacing a generic film-strip glyph. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/arishu-logo.png" alt="" aria-hidden="true" className="h-9 w-auto flex-shrink-0" />
-              <span className="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">
+              <img src="/arishu-logo.png" alt="" aria-hidden="true" className="h-8 md:h-9 w-auto flex-shrink-0" />
+              <span className="font-headline-sm text-lg font-bold text-on-surface tracking-wide uppercase">
                 {SITE.name}
               </span>
             </Link>

@@ -74,46 +74,51 @@ const SUPPORTER_STEPS = [
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+    <div className="flex-grow pt-8 sm:pt-10 md:pt-12 pb-16 sm:pb-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
-        <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
-          How It Works
+      <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+        <div className="inline-block px-3 py-1 mb-4 rounded-md border border-white/10 bg-white/[0.04] text-primary font-label-caps text-xs tracking-wider uppercase font-semibold">
+          Platform Architecture
         </div>
-        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-6 text-balance">
-          From script to screen, funded in the open.
+        <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface mb-3 font-bold uppercase tracking-tight">
+          From Script to Screen, Funded in the Open.
         </h1>
-        <p className="font-body-lg text-body-lg text-on-surface-variant">
-          {SITE.shortName} connects filmmakers with the people who want to see their work made.
+        <p className="font-body-md text-xs sm:text-sm md:text-base text-text-secondary leading-relaxed">
+          {SITE.shortName} connects filmmakers with the audiences who believe in independent storytelling.
           Here is exactly what happens at each step — for creators and for supporters.
         </p>
       </div>
 
       {/* Creator journey */}
-      <section className="mb-10 sm:mb-14">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-6 flex items-center gap-3">
-          <span className="material-symbols-outlined text-primary" aria-hidden="true">
-            movie_filter
-          </span>
-          For filmmakers
-        </h2>
+      <section className="mb-12 sm:mb-16">
+        <div className="mb-6 pb-3 border-b border-white/[0.08] flex items-center justify-between">
+          <h2 className="font-headline-sm text-xl text-on-surface font-semibold flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-primary text-xl" aria-hidden="true">
+              movie_filter
+            </span>
+            For Filmmakers &amp; Creators
+          </h2>
+          <span className="text-xs font-label-caps text-text-muted uppercase">5 Production Steps</span>
+        </div>
         <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
           {CREATOR_STEPS.map((step) => (
             <li
               key={step.n}
-              className="glass-panel rounded-2xl p-6 border border-white/5 hover:border-primary/20 transition-all duration-300 flex flex-col gap-3 relative overflow-hidden"
+              className="bg-[#0F1115] rounded-xl p-5 border border-white/[0.08] flex flex-col gap-2.5 relative"
             >
-              <span className="font-label-caps text-label-caps text-primary/50 tabular-nums">
-                {step.n}
-              </span>
-              <span
-                className="material-symbols-outlined text-primary text-[26px]"
-                aria-hidden="true"
-              >
-                {step.icon}
-              </span>
-              <h3 className="font-headline-sm text-base text-on-surface font-bold">{step.title}</h3>
-              <p className="font-body-md text-sm text-on-surface-variant/80 leading-relaxed">
+              <div className="flex items-center justify-between">
+                <span className="font-label-caps text-xs text-text-muted font-medium">
+                  {step.n}
+                </span>
+                <span
+                  className="material-symbols-outlined text-primary text-lg"
+                  aria-hidden="true"
+                >
+                  {step.icon}
+                </span>
+              </div>
+              <h3 className="font-headline-sm text-sm text-on-surface font-semibold">{step.title}</h3>
+              <p className="font-body-md text-xs text-text-secondary leading-relaxed">
                 {step.body}
               </p>
             </li>
@@ -122,9 +127,9 @@ export default function HowItWorksPage() {
         <div className="mt-6">
           <Link
             href="/creator/campaigns"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-[#0F1115] font-button-text text-button-text font-bold rounded-lg hover:brightness-110 transition-all"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-primary text-[#08090B] font-semibold text-xs rounded-md hover:bg-gold-hover transition-colors"
           >
-            Start a campaign
+            <span>Start a Campaign</span>
             <span className="material-symbols-outlined text-sm" aria-hidden="true">
               arrow_forward
             </span>
@@ -133,30 +138,35 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Supporter journey */}
-      <section className="mb-10 sm:mb-14">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-6 flex items-center gap-3">
-          <span className="material-symbols-outlined text-primary" aria-hidden="true">
-            favorite
-          </span>
-          For supporters
-        </h2>
+      <section className="mb-12 sm:mb-16">
+        <div className="mb-6 pb-3 border-b border-white/[0.08] flex items-center justify-between">
+          <h2 className="font-headline-sm text-xl text-on-surface font-semibold flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-primary text-xl" aria-hidden="true">
+              volunteer_activism
+            </span>
+            For Community Supporters
+          </h2>
+          <span className="text-xs font-label-caps text-text-muted uppercase">4 Patron Steps</span>
+        </div>
         <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {SUPPORTER_STEPS.map((step) => (
             <li
               key={step.n}
-              className="glass-panel rounded-2xl p-6 border border-white/5 hover:border-primary/20 transition-all duration-300 flex flex-col gap-3"
+              className="bg-[#0F1115] rounded-xl p-5 border border-white/[0.08] flex flex-col gap-2.5"
             >
-              <span className="font-label-caps text-label-caps text-primary/50 tabular-nums">
-                {step.n}
-              </span>
-              <span
-                className="material-symbols-outlined text-primary text-[26px]"
-                aria-hidden="true"
-              >
-                {step.icon}
-              </span>
-              <h3 className="font-headline-sm text-base text-on-surface font-bold">{step.title}</h3>
-              <p className="font-body-md text-sm text-on-surface-variant/80 leading-relaxed">
+              <div className="flex items-center justify-between">
+                <span className="font-label-caps text-xs text-text-muted font-medium">
+                  {step.n}
+                </span>
+                <span
+                  className="material-symbols-outlined text-primary text-lg"
+                  aria-hidden="true"
+                >
+                  {step.icon}
+                </span>
+              </div>
+              <h3 className="font-headline-sm text-sm text-on-surface font-semibold">{step.title}</h3>
+              <p className="font-body-md text-xs text-text-secondary leading-relaxed">
                 {step.body}
               </p>
             </li>
@@ -165,9 +175,9 @@ export default function HowItWorksPage() {
         <div className="mt-6">
           <Link
             href="/campaigns"
-            className="inline-flex items-center gap-2 px-6 py-3 border border-white/10 text-on-surface hover:text-primary hover:border-primary/50 font-button-text text-button-text rounded-lg transition-all"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-white/10 text-on-surface hover:text-primary hover:border-white/20 font-semibold text-xs rounded-md transition-colors"
           >
-            Browse live campaigns
+            <span>Browse Live Campaigns</span>
             <span className="material-symbols-outlined text-sm" aria-hidden="true">
               arrow_forward
             </span>
@@ -176,55 +186,55 @@ export default function HowItWorksPage() {
       </section>
 
       {/* The honest bit */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="glass-panel rounded-xl p-8 border-l-4 border-l-primary flex flex-col gap-4">
-          <h2 className="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-[#0F1115] rounded-xl p-6 sm:p-8 border border-white/[0.08] border-l-2 border-l-primary flex flex-col gap-3">
+          <h2 className="font-headline-sm text-base text-on-surface font-semibold flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">
               percent
             </span>
             What it costs
           </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          <p className="font-body-md text-xs sm:text-sm text-text-secondary leading-relaxed">
             Our platform fee on fundraising transactions is currently{" "}
-            <strong className="text-on-surface">{SITE.platformFeePercent}%</strong>, unless stated
+            <strong className="text-on-surface font-semibold">{SITE.platformFeePercent}%</strong>, unless stated
             otherwise.
           </p>
-          <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          <p className="font-body-md text-xs sm:text-sm text-text-secondary leading-relaxed">
             Payment provider fees, currency conversion, international payment fees, payout fees and
             taxes may apply separately, so the amount a creator receives can be less than the total
             contributed.
           </p>
           <Link
             href="/terms#payment-and-platform-fees"
-            className="font-button-text text-button-text text-primary hover:underline flex items-center gap-1 w-fit mt-auto"
+            className="font-label-caps text-xs text-primary hover:underline flex items-center gap-1 w-fit mt-2 font-medium"
           >
-            Read the fee terms
+            <span>Read the fee terms</span>
             <span className="material-symbols-outlined text-sm" aria-hidden="true">
               arrow_forward
             </span>
           </Link>
         </div>
 
-        <div className="glass-panel rounded-xl p-8 border-l-4 border-l-primary flex flex-col gap-4">
-          <h2 className="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+        <div className="bg-[#0F1115] rounded-xl p-6 sm:p-8 border border-white/[0.08] border-l-2 border-l-primary flex flex-col gap-3">
+          <h2 className="font-headline-sm text-base text-on-surface font-semibold flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">
               info
             </span>
             A contribution is not an investment
           </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          <p className="font-body-md text-xs sm:text-sm text-text-secondary leading-relaxed">
             Supporting a film on {SITE.shortName} is exactly that — support. It does not give you
             ownership, equity, shares, a share of profits, interest or any guaranteed return.
           </p>
-          <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          <p className="font-body-md text-xs sm:text-sm text-text-secondary leading-relaxed">
             Films can be delayed, or never finished at all. Please read a campaign carefully and
             only contribute what you are comfortable contributing.
           </p>
           <Link
             href="/terms#no-investment-or-guaranteed-return"
-            className="font-button-text text-button-text text-primary hover:underline flex items-center gap-1 w-fit mt-auto"
+            className="font-label-caps text-xs text-primary hover:underline flex items-center gap-1 w-fit mt-2 font-medium"
           >
-            Read the full position
+            <span>Read the full position</span>
             <span className="material-symbols-outlined text-sm" aria-hidden="true">
               arrow_forward
             </span>

@@ -27,13 +27,13 @@ export default function FilmFestivalPage() {
   ];
 
   return (
-    <div className="flex-grow flex flex-col bg-[#090a0c] text-on-surface antialiased pt-4 sm:pt-6 pb-20 px-margin-mobile md:px-margin-desktop">
+    <div className="flex-grow flex flex-col bg-[#08090B] text-on-surface antialiased pt-6 sm:pt-8 md:pt-10 pb-20 px-margin-mobile md:px-margin-desktop">
       <div className="max-w-container-max mx-auto w-full">
         {/* Navigation Breadcrumb */}
-        <div className="mb-4 sm:mb-5">
+        <div className="mb-4 sm:mb-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs text-white/50 hover:text-primary transition-colors font-label-caps uppercase tracking-widest group"
+            className="inline-flex items-center gap-1.5 text-xs text-text-secondary hover:text-primary transition-colors font-label-caps uppercase tracking-wider group"
           >
             <span className="material-symbols-outlined text-sm text-primary group-hover:-translate-x-1 transition-transform">
               arrow_back
@@ -43,65 +43,55 @@ export default function FilmFestivalPage() {
         </div>
 
         {/* Festival Header Hero Banner */}
-        <div className="relative rounded-2xl lg:rounded-[28px] overflow-hidden bg-[#0c0d12] border border-white/10 hover:border-primary/25 transition-all p-6 sm:p-10 lg:p-12 mb-8 sm:mb-12 shadow-[0_24px_60px_rgba(0,0,0,0.7)]">
-          {/* Ambient subtle glow */}
-          <div
-            className="pointer-events-none absolute -top-32 -left-32 w-80 h-80 bg-primary/5 blur-3xl rounded-full"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -bottom-32 -right-32 w-96 h-96 bg-primary/5 blur-3xl rounded-full"
-            aria-hidden="true"
-          />
-
+        <div className="relative rounded-2xl overflow-hidden bg-[#0F1115] border border-white/[0.08] p-6 sm:p-10 lg:p-12 mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10">
             {/* LEFT COLUMN: Editorial details & CTAs */}
-            <div className="lg:col-span-7 flex flex-col items-start space-y-6">
+            <div className="lg:col-span-7 flex flex-col items-start space-y-5">
               {/* Eyebrow */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-[11px] font-label-caps tracking-[0.25em] uppercase font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 text-primary text-[11px] font-label-caps tracking-wider uppercase font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 Arishu Independent Film Festival
               </div>
 
               {/* Title Hierarchy */}
-              <h1 className="font-display-lg text-3xl sm:text-5xl lg:text-[54px] text-white font-extrabold tracking-tight uppercase leading-[1.08]">
+              <h1 className="font-display-md text-3xl sm:text-5xl lg:text-6xl text-on-surface font-bold tracking-tight uppercase leading-none">
                 THE SHORT <span className="text-primary">SPOTLIGHT</span>
               </h1>
 
               {/* Lead Paragraph */}
-              <p className="text-white/80 text-sm sm:text-base leading-relaxed font-body-md max-w-xl">
+              <p className="text-text-secondary text-xs sm:text-sm md:text-base leading-relaxed font-body-md max-w-xl">
                 A curated global celebration of independent short films, designed to champion bold storytellers and connect directors with receptive audiences.
               </p>
 
               {/* Meta Highlights Row */}
-              <div className="flex flex-wrap gap-2.5 pt-1 text-xs font-label-caps text-white/70">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10">
+              <div className="flex flex-wrap gap-2 pt-1 text-xs font-label-caps text-text-secondary">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#161920] border border-white/[0.08]">
                   <span className="material-symbols-outlined text-sm text-primary">location_on</span>
                   Midlands Arts Centre (MAC)
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#161920] border border-white/[0.08]">
                   <span className="material-symbols-outlined text-sm text-primary">timer</span>
                   Shorts Under 30 Mins
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#161920] border border-white/[0.08]">
                   <span className="material-symbols-outlined text-sm text-primary">public</span>
                   Global Entries
                 </span>
               </div>
 
               {/* Primary CTA & Status Area */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
                   href="#editions"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-primary text-[#0c0d12] font-label-caps text-xs tracking-widest uppercase font-bold hover:bg-surface-tint hover:shadow-[0_0_24px_rgba(242,202,80,0.35)] transition-all active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-primary text-[#08090B] font-label-caps text-xs tracking-wider uppercase font-semibold hover:bg-gold-hover transition-colors cursor-pointer"
                 >
                   <span>View Editions</span>
-                  <span className="material-symbols-outlined text-sm font-bold">arrow_downward</span>
+                  <span className="material-symbols-outlined text-sm font-semibold">arrow_downward</span>
                 </a>
 
                 {/* Informative Status Badge */}
-                <div className="inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-white/[0.03] border border-white/10 text-white/60 font-label-caps text-xs tracking-wider uppercase font-medium">
-                  <span className="w-2 h-2 rounded-full bg-amber-500/90 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-md bg-[#161920] border border-white/[0.08] text-text-muted font-label-caps text-xs tracking-wider uppercase font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                   Submissions Closed
                 </div>
               </div>
@@ -109,29 +99,28 @@ export default function FilmFestivalPage() {
 
             {/* RIGHT COLUMN: Clearly visible cinematic event artwork */}
             <div className="lg:col-span-5 w-full">
-              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/60 group shadow-2xl">
+              <div className="relative rounded-xl overflow-hidden border border-white/[0.08] bg-[#161920] group">
                 {/* Showcase Artwork Image */}
                 <div className="aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] w-full overflow-hidden relative">
                   <BrandedMedia
                     alt="The Short Spotlight Festival poster"
                     label="The Short Spotlight"
-                    className="w-full h-full group-hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full opacity-90 group-hover:opacity-100 transition-opacity duration-300"
                   />
-                  {/* Controlled subtle gradient at base */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12] via-transparent to-transparent opacity-90 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#08090B]/90 via-transparent to-transparent pointer-events-none" />
                 </div>
 
                 {/* Floating Info Badge Overlay */}
-                <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-3 sm:p-3.5 rounded-xl bg-[#0e1014]/90 backdrop-blur-md border border-white/15 flex items-center justify-between">
+                <div className="absolute bottom-3 left-3 right-3 p-3 rounded-lg bg-[#121419]/95 border border-white/10 flex items-center justify-between">
                   <div>
-                    <span className="block text-[11px] font-label-caps font-bold tracking-wider text-white uppercase">
+                    <span className="block text-xs font-label-caps font-semibold tracking-wider text-on-surface uppercase">
                       Second Edition Poster
                     </span>
-                    <span className="block text-[10px] font-label-caps text-white/50 uppercase tracking-widest">
+                    <span className="block text-[10px] font-label-caps text-text-muted uppercase tracking-wider">
                       MAC Birmingham Screening
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded text-[10px] font-label-caps font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/30">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider bg-white/[0.04] text-primary border border-white/10">
                     Featured
                   </span>
                 </div>
@@ -142,52 +131,52 @@ export default function FilmFestivalPage() {
 
         {/* Festival Editions Grid */}
         <div id="editions" className="mb-10 sm:mb-14 scroll-mt-24">
-          <div className="mb-6 sm:mb-8">
-            <span className="text-primary font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
+          <div className="mb-6 sm:mb-8 pb-4 border-b border-white/[0.08]">
+            <span className="text-primary font-label-caps text-xs tracking-widest uppercase font-semibold block mb-1">
               Festival Calendar
             </span>
-            <h2 className="font-display-lg text-3xl sm:text-4xl text-white font-extrabold uppercase">
+            <h2 className="font-display-md text-2xl sm:text-3xl md:text-4xl text-on-surface font-bold uppercase tracking-tight">
               Festival <span className="text-primary">Editions</span>
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
             {/* Edition 1: Second Edition */}
-            <div className="glass-card rounded-2xl lg:rounded-[24px] overflow-hidden border border-white/10 hover:border-primary/40 flex flex-col transition-all duration-300">
-              <div className="aspect-[16/9] w-full overflow-hidden relative bg-black">
+            <div className="bg-[#0F1115] rounded-xl overflow-hidden border border-white/[0.08] hover:border-white/20 flex flex-col transition-colors">
+              <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#161920]">
                 <BrandedMedia
                   alt="Second Edition poster"
                   label="Second Edition"
-                  className="w-full h-full hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full opacity-90 hover:opacity-100 transition-opacity duration-300"
                 />
-                <span className="absolute top-4 left-4 bg-black/80 backdrop-blur-md text-amber-400 border border-amber-400/30 font-label-caps text-[11px] font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span className="absolute top-3 left-3 bg-black/80 text-warning border border-warning/30 font-label-caps text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                   Submissions Closed
                 </span>
               </div>
               <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center gap-2 text-primary mb-2 text-xs font-label-caps font-bold">
+                  <div className="flex items-center gap-2 text-primary mb-2 text-xs font-label-caps font-semibold">
                     <span className="material-symbols-outlined text-sm">calendar_month</span>
                     FRI 18 SEPT • 6:30 PM BST
                   </div>
-                  <h3 className="font-headline-md text-xl sm:text-2xl text-white font-bold mb-3 uppercase">
+                  <h3 className="font-headline-md text-lg sm:text-xl text-on-surface font-semibold mb-2 uppercase tracking-tight">
                     SHORT SPOTLIGHT – SECOND EDITION
                   </h3>
-                  <p className="text-sm text-white/70 mb-6 leading-relaxed font-body-md">
+                  <p className="text-xs sm:text-sm text-text-secondary mb-6 leading-relaxed font-body-md">
                     Hosted at Midlands Arts Centre, Birmingham. Showcasing selected international shorts with live director Q&As, audience awards, and filmmaker networking.
                   </p>
-                  <div className="flex items-center gap-2 text-xs text-white/60 font-label-caps">
+                  <div className="flex items-center gap-2 text-xs text-text-muted font-label-caps">
                     <span className="material-symbols-outlined text-base text-primary">location_on</span>
                     MIDLANDS ARTS CENTRE (MAC), BIRMINGHAM
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
-                  <span className="text-xs text-white/50 font-semibold font-label-caps uppercase tracking-wider">
+                <div className="mt-8 pt-6 border-t border-white/[0.08] flex items-center justify-between">
+                  <span className="text-xs text-text-muted font-medium font-label-caps uppercase tracking-wider">
                     Submissions Closed
                   </span>
-                  <span className="text-xs font-label-caps uppercase text-white/40 font-bold">
+                  <span className="text-xs font-label-caps uppercase text-text-muted font-semibold">
                     Edition Concluded
                   </span>
                 </div>
@@ -195,41 +184,41 @@ export default function FilmFestivalPage() {
             </div>
 
             {/* Edition 2: First Edition */}
-            <div className="glass-card rounded-2xl lg:rounded-[24px] overflow-hidden border border-white/10 hover:border-primary/40 flex flex-col transition-all duration-300">
-              <div className="aspect-[16/9] w-full overflow-hidden relative bg-black">
+            <div className="bg-[#0F1115] rounded-xl overflow-hidden border border-white/[0.08] hover:border-white/20 flex flex-col transition-colors">
+              <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#161920]">
                 <BrandedMedia
                   alt="Inaugural Edition poster"
                   label="Inaugural Edition"
-                  className="w-full h-full hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full opacity-90 hover:opacity-100 transition-opacity duration-300"
                 />
-                <span className="absolute top-4 left-4 bg-white/10 backdrop-blur-md text-white/80 border border-white/20 font-label-caps text-[11px] font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
+                <span className="absolute top-3 left-3 bg-black/80 text-text-secondary border border-white/10 font-label-caps text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />
                   Completed
                 </span>
               </div>
               <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center gap-2 text-white/50 mb-2 text-xs font-label-caps font-bold">
+                  <div className="flex items-center gap-2 text-text-muted mb-2 text-xs font-label-caps font-semibold">
                     <span className="material-symbols-outlined text-sm text-primary">event_available</span>
                     TUE 11 FEB • ARCHIVE
                   </div>
-                  <h3 className="font-headline-md text-xl sm:text-2xl text-white font-bold mb-3 uppercase">
+                  <h3 className="font-headline-md text-lg sm:text-xl text-on-surface font-semibold mb-2 uppercase tracking-tight">
                     SHORT SPOTLIGHTS – INAUGURAL EDITION
                   </h3>
-                  <p className="text-sm text-white/70 mb-6 leading-relaxed font-body-md">
+                  <p className="text-xs sm:text-sm text-text-secondary mb-6 leading-relaxed font-body-md">
                     The launching edition of Arishu Film Festival, featuring an intimate showcase of exceptional short dramas, romantic stories, and thought-provoking indie creations.
                   </p>
-                  <div className="flex items-center gap-2 text-xs text-white/60 font-label-caps">
+                  <div className="flex items-center gap-2 text-xs text-text-muted font-label-caps">
                     <span className="material-symbols-outlined text-base text-primary">location_on</span>
                     BIRMINGHAM, UK
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
-                  <span className="text-xs text-white/50 font-semibold font-label-caps uppercase tracking-wider">
+                <div className="mt-8 pt-6 border-t border-white/[0.08] flex items-center justify-between">
+                  <span className="text-xs text-text-muted font-medium font-label-caps uppercase tracking-wider">
                     Edition Archived
                   </span>
-                  <span className="text-xs font-label-caps uppercase text-primary font-bold">
+                  <span className="text-xs font-label-caps uppercase text-primary font-semibold">
                     Highlights on Socials
                   </span>
                 </div>
@@ -241,19 +230,19 @@ export default function FilmFestivalPage() {
         {/* Submissions Notice Banner */}
         <div
           id="submit"
-          className="rounded-2xl lg:rounded-3xl bg-[#0c0d12] border border-white/10 border-t-2 border-t-primary/50 p-8 sm:p-12 mb-10 sm:mb-14 relative overflow-hidden text-center shadow-xl"
+          className="rounded-xl bg-[#0F1115] border border-white/[0.08] border-t-2 border-t-primary p-8 sm:p-10 mb-10 sm:mb-14 relative overflow-hidden text-center"
         >
           <div className="max-w-2xl mx-auto">
-            <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/30 text-primary flex items-center justify-center mx-auto mb-4">
-              <span className="material-symbols-outlined text-xl">lock_clock</span>
+            <div className="w-9 h-9 rounded-md bg-white/[0.04] border border-white/10 text-primary flex items-center justify-center mx-auto mb-3">
+              <span className="material-symbols-outlined text-lg">lock_clock</span>
             </div>
-            <span className="text-primary font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
+            <span className="text-primary font-label-caps text-xs tracking-widest uppercase font-semibold block mb-1">
               Festival Notice
             </span>
-            <h2 className="font-display-lg text-2xl sm:text-3xl lg:text-4xl text-white font-extrabold uppercase mb-4">
+            <h2 className="font-display-md text-xl sm:text-2xl lg:text-3xl text-on-surface font-bold uppercase mb-3">
               Submissions Are Closed
             </h2>
-            <p className="text-white/70 text-sm sm:text-base leading-relaxed font-body-md">
+            <p className="text-text-secondary text-xs sm:text-sm leading-relaxed font-body-md">
               Submissions for The Short Spotlight are officially closed for this edition. We are not accepting film entries at this time. Stay tuned for future edition announcements, jury reveals, and screening schedules.
             </p>
           </div>
@@ -261,28 +250,28 @@ export default function FilmFestivalPage() {
 
         {/* FAQs */}
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
-            <span className="text-primary font-label-caps text-xs tracking-[0.3em] uppercase font-bold block mb-2">
+          <div className="text-center mb-8 pb-4 border-b border-white/[0.08]">
+            <span className="text-primary font-label-caps text-xs tracking-widest uppercase font-semibold block mb-1">
               Got Questions?
             </span>
-            <h2 className="font-display-lg text-3xl sm:text-4xl text-white font-extrabold uppercase">
+            <h2 className="font-display-md text-2xl sm:text-3xl text-on-surface font-bold uppercase tracking-tight">
               Festival <span className="text-primary">FAQs</span>
             </h2>
           </div>
 
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {faqs.map((faq, i) => (
               <div
                 key={i}
-                className="border border-white/10 rounded-xl overflow-hidden bg-white/[0.02] hover:border-primary/25 transition-all"
+                className="border border-white/[0.08] rounded-xl overflow-hidden bg-[#0F1115] hover:border-white/20 transition-colors"
               >
                 <button
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full text-left px-6 py-4.5 flex items-center justify-between text-white font-semibold text-sm hover:text-primary transition-colors cursor-pointer"
+                  className="w-full text-left px-5 py-4 flex items-center justify-between text-on-surface font-medium text-xs sm:text-sm hover:text-primary transition-colors cursor-pointer"
                 >
                   <span className="pr-4">{faq.q}</span>
                   <span
-                    className={`material-symbols-outlined text-lg text-primary transition-transform duration-200 shrink-0 ${
+                    className={`material-symbols-outlined text-base text-primary transition-transform duration-200 shrink-0 ${
                       openFaq === i ? "rotate-180" : ""
                     }`}
                   >
@@ -290,7 +279,7 @@ export default function FilmFestivalPage() {
                   </span>
                 </button>
                 {openFaq === i && (
-                  <div className="px-6 pb-5 pt-1 text-sm text-white/70 border-t border-white/5 leading-relaxed font-body-md">
+                  <div className="px-5 pb-4 pt-1 text-xs sm:text-sm text-text-secondary border-t border-white/[0.06] leading-relaxed font-body-md">
                     {faq.a}
                   </div>
                 )}

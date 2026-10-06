@@ -205,45 +205,41 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased overflow-x-hidden selection:bg-gold-accent selection:text-black">
+    <div className="flex-grow flex flex-col bg-[#08090B] text-on-surface antialiased overflow-x-hidden selection:bg-primary selection:text-[#08090B]">
       {/* ── 1. Hero Section ── */}
       <header className="relative w-full overflow-hidden flex flex-col justify-center px-margin-mobile md:px-margin-desktop pt-8 pb-10 sm:pt-12 sm:pb-14 md:pt-16 md:pb-20 md:min-h-[calc(100vh-5rem)]">
         <div className="absolute inset-0 z-0">
           <div
-            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.4]"
+            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.35]"
             style={{
-              // Local, owned asset. This was an AI-generated image on a
-              // googleusercontent URL — synthetic, and hosted somewhere the
-              // company does not control.
               backgroundImage: "url('/hero-bg.png')",
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090909] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-transparent to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-5xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-gold-accent/30 text-gold-accent font-label-caps tracking-[0.25em] md:tracking-[0.35em] uppercase mb-4 sm:mb-6 text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.15)]">
-            <span className="w-2 h-2 rounded-full bg-gold-accent animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 text-primary font-label-caps tracking-wider uppercase mb-4 sm:mb-6 text-xs font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             ARISHU FILMS • INDEPENDENT STUDIO &amp; CREATORS HUB
           </div>
 
-          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-5 md:mb-6 flex flex-col tracking-tight uppercase">
+          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-on-surface font-bold leading-[0.95] mb-5 md:mb-6 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
             <span className="text-stroke">STORIES</span>
             <span>COME ALIVE.</span>
           </h1>
 
-          {/* Official Client Introductory Copy & Motto */}
+          {/* Official Client Introductory Copy & Motto — PRESERVED EXACTLY */}
           <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 font-body-md">
-            <p className="text-base sm:text-lg text-white/95 leading-relaxed font-semibold">
+            <p className="text-base sm:text-lg text-on-surface leading-relaxed font-medium">
               Arishu Films is a community of filmmakers, artists and storytellers who believe that art has the power to connect people beyond borders and barriers.
             </p>
-            <p className="text-sm sm:text-base text-white/80 leading-relaxed">
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
               Our mission is to create a space where stories, talent and ideas can come together, connecting people across cultures and countries.
             </p>
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gold-accent/10 border border-gold-accent/30 text-gold-accent text-xs sm:text-sm font-bold tracking-wide">
-              <span className="material-symbols-outlined text-base">public</span>
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/[0.04] border border-white/10 text-primary text-xs sm:text-sm font-semibold tracking-wide">
               <span>Our motto: Create a community without borders and barriers.</span>
             </div>
           </div>
@@ -251,21 +247,21 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
             <Link
               href="/projects"
-              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-3.5 sm:py-4 bg-primary text-black font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-accent hover:scale-[1.02] shadow-[0_0_30px_rgba(242,202,80,0.25)] cursor-pointer"
+              className="group inline-flex items-center justify-center px-7 md:px-8 py-3.5 bg-primary text-[#08090B] font-button-text text-sm font-semibold rounded-md transition-colors hover:bg-gold-hover cursor-pointer shadow-sm"
             >
               Explore Our Films
               <span className="material-symbols-outlined ml-2 text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
             </Link>
             <a
               href="#film-festival"
-              className="flex items-center gap-4 group cursor-pointer justify-center sm:justify-start"
+              className="flex items-center gap-3.5 group cursor-pointer justify-center sm:justify-start"
             >
-              <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-white/20 flex items-center justify-center transition-all duration-500 group-hover:border-gold-accent group-hover:bg-gold-accent/10">
-                <span className="material-symbols-outlined text-gold-accent text-lg md:text-xl transition-transform duration-500 group-hover:translate-x-1">
+              <div className="w-10 h-10 md:w-11 md:h-11 rounded-full border border-white/20 flex items-center justify-center transition-colors group-hover:border-primary group-hover:bg-white/[0.04]">
+                <span className="material-symbols-outlined text-primary text-base md:text-lg">
                   play_arrow
                 </span>
               </div>
-              <span className="font-label-caps tracking-[0.2em] uppercase text-white/70 text-xs md:text-sm font-semibold transition-all duration-500 group-hover:text-white">
+              <span className="font-button-text text-xs md:text-sm font-semibold text-text-secondary transition-colors group-hover:text-on-surface">
                 Our Events
               </span>
             </a>
@@ -273,18 +269,18 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* ── 1.5. Bento Navigation: Four Platform Pillars ── */}
+      {/* ── 1.5. Four Platform Pillars (Editorial Showcase) ── */}
       <section className="py-8 sm:py-10 md:py-14 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 md:mb-8 border-b border-white/5 pb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 md:mb-8 border-b border-white/[0.08] pb-4">
           <div>
-            <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] uppercase text-xs font-bold block mb-2">
+            <span className="text-primary font-label-caps tracking-widest uppercase text-xs font-semibold block mb-1">
               The Platform Ecosystem
             </span>
-            <h2 className="font-display-lg text-2xl sm:text-4xl md:text-5xl text-white uppercase font-extrabold tracking-tight">
-              Explore Our <span className="text-gold-accent">Pillars</span>
+            <h2 className="font-headline-md text-2xl sm:text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
+              Explore Our <span className="text-primary">Pillars</span>
             </h2>
           </div>
-          <p className="text-on-surface-variant/70 text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md">
+          <p className="text-text-secondary text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md">
             Four interconnected gateways uniting cinema production, global festivals, verified artists, and crowdfunded storytelling.
           </p>
         </div>
@@ -293,23 +289,21 @@ export default function HomePage() {
           {/* Pillar 1: OUR FILMS */}
           <Link
             href="/projects"
-            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
             <div className="flex justify-between items-start relative z-10">
-              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
-                <span className="material-symbols-outlined text-2xl">movie</span>
-              </div>
-              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 01 · Studio
-                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+              <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
+                arrow_forward
               </span>
             </div>
-            <div className="relative z-10 pt-8">
-              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
-                OUR FILMS
+            <div className="relative z-10 pt-6">
+              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+                Our Films
               </h3>
-              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+              <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
                 Original short films, festival award-winners, and screenlife dramas crafted with uncompromising directorial vision.
               </p>
             </div>
@@ -318,23 +312,21 @@ export default function HomePage() {
           {/* Pillar 2: EVENTS */}
           <Link
             href="/festival"
-            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
             <div className="flex justify-between items-start relative z-10">
-              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
-                <span className="material-symbols-outlined text-2xl">festival</span>
-              </div>
-              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 02 · Showcase
-                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+              <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
+                arrow_forward
               </span>
             </div>
-            <div className="relative z-10 pt-8">
-              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
-                EVENTS &amp; FESTIVALS
+            <div className="relative z-10 pt-6">
+              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+                Events &amp; Festivals
               </h3>
-              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+              <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
                 The Short Spotlight editions, theatre screenings, filmmaker panels, and international networking gatherings.
               </p>
             </div>
@@ -343,23 +335,21 @@ export default function HomePage() {
           {/* Pillar 3: TALENT DISCOVERY */}
           <Link
             href="/talent"
-            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
             <div className="flex justify-between items-start relative z-10">
-              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
-                <span className="material-symbols-outlined text-2xl">stars</span>
-              </div>
-              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 03 · Artists
-                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+              <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
+                arrow_forward
               </span>
             </div>
-            <div className="relative z-10 pt-8">
-              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
-                TALENT DISCOVERY
+            <div className="relative z-10 pt-6">
+              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+                Talent Discovery
               </h3>
-              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+              <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
                 Verified actors, directors, screenwriters, and cinematographers ready for bold new independent casting calls.
               </p>
             </div>
@@ -368,23 +358,21 @@ export default function HomePage() {
           {/* Pillar 4: CAMPAIGNS */}
           <Link
             href="/campaigns"
-            className="group lg:col-span-6 relative overflow-hidden rounded-[24px] bg-[#0c0d12] border border-white/10 hover:border-gold-accent/60 p-7 sm:p-9 flex flex-col justify-between transition-all duration-500 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] min-h-[240px] sm:min-h-[260px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors" />
             <div className="flex justify-between items-start relative z-10">
-              <div className="w-12 h-12 rounded-xl bg-gold-accent/10 border border-gold-accent/20 flex items-center justify-center text-gold-accent group-hover:bg-gold-accent group-hover:text-black transition-all duration-300">
-                <span className="material-symbols-outlined text-2xl">campaign</span>
-              </div>
-              <span className="font-label-caps text-[11px] font-bold tracking-widest text-white/40 uppercase group-hover:text-gold-accent transition-colors flex items-center gap-1">
+              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 04 · Crowdfunding
-                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
+              </span>
+              <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
+                arrow_forward
               </span>
             </div>
-            <div className="relative z-10 pt-8">
-              <h3 className="font-display-lg text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-tight mb-2 group-hover:text-gold-accent transition-colors">
-                CAMPAIGNS
+            <div className="relative z-10 pt-6">
+              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+                Campaigns
               </h3>
-              <p className="text-on-surface-variant/80 text-xs sm:text-sm leading-relaxed max-w-md">
+              <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
                 Community-funded cinema. Back creators directly and receive behind-the-scenes rewards and official screening credits.
               </p>
             </div>
@@ -393,30 +381,29 @@ export default function HomePage() {
       </section>
 
       {/* ── 2. About Section: Artistry in Motion ── */}
-      <section className="py-10 sm:py-12 md:py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <section className="py-12 sm:py-16 md:py-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
         <div className="lg:col-span-5">
-          <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-[20px] overflow-hidden border border-white/10 relative shadow-2xl group">
+          <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-2xl overflow-hidden border border-white/10 relative group">
             <BrandedMedia
               src="https://i.postimg.cc/6p6ybdBz/image.png"
               alt="Vintage 35mm film reel"
-              className="w-full h-full object-cover grayscale brightness-75 group-hover:grayscale-0 group-hover:brightness-100 transition-all duration-700 ease-out"
+              className="w-full h-full object-cover brightness-90 group-hover:brightness-100 transition-all duration-500"
             />
-            <div className="absolute inset-0 border-[12px] md:border-[16px] border-black/30 pointer-events-none" />
           </div>
         </div>
         <div className="lg:col-span-7">
-          <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-6 block uppercase text-xs font-bold">
+          <span className="text-primary font-label-caps tracking-widest mb-3 block uppercase text-xs font-semibold">
             Artistry in Motion
           </span>
-          <h2 className="font-headline-lg text-3xl md:text-5xl mb-8 italic text-white font-bold leading-tight">
+          <h2 className="font-display-md text-3xl md:text-5xl mb-6 italic text-on-surface font-semibold leading-tight">
             &ldquo;Cinema is a mirror that can focus on the soul.&rdquo;
           </h2>
-          <p className="font-body-lg text-on-surface-variant/80 max-w-2xl mb-8 md:mb-10 text-base md:text-lg leading-relaxed">
+          <p className="font-body-md text-text-secondary max-w-2xl mb-8 text-base md:text-lg leading-relaxed">
             Driven by an independent spirit and a commitment to uncompromising quality, Arishu Films bridges the gap between avant-garde vision and universal emotion. We treat every frame as a canvas, every sound as a whisper from the heart.
           </p>
-          <div className="flex items-center gap-6">
-            <div className="w-16 md:w-20 h-[2px] bg-gold-accent" />
-            <span className="font-label-caps text-gold-accent uppercase tracking-[0.25em] text-xs font-bold">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-px bg-primary" />
+            <span className="font-label-caps text-primary uppercase tracking-wider text-xs font-semibold">
               The Visionaries
             </span>
           </div>
@@ -424,72 +411,65 @@ export default function HomePage() {
       </section>
 
       {/* ── 3. Featured Projects / Filmography ── */}
-      <section id="featured-projects" className="py-10 sm:py-12 md:py-16 bg-[#0c0c0c] border-y border-white/5">
+      <section id="featured-projects" className="py-12 sm:py-16 md:py-20 bg-[#0F1115] border-y border-white/[0.08]">
         <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 pb-4 border-b border-white/[0.08]">
             <div>
-              <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+              <span className="text-primary font-label-caps tracking-widest mb-1 block uppercase text-xs font-semibold">
                 Our Filmography
               </span>
-              <h2 className="font-display-lg text-3xl md:text-5xl text-white uppercase font-extrabold">
-                Featured <span className="text-gold-accent">Films</span>
+              <h2 className="font-display-md text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
+                Featured <span className="text-primary">Films</span>
               </h2>
             </div>
             <Link
               href="/projects"
-              className="text-gold-accent font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-white transition-all duration-300 pb-2 border-b border-gold-accent/40 hover:border-white/40 mt-6 md:mt-0 group inline-flex items-center"
+              className="text-text-secondary font-label-caps tracking-wider text-xs font-semibold hover:text-primary transition-colors mt-4 md:mt-0 group inline-flex items-center gap-2"
             >
-              Explore Our Films
-              <span className="material-symbols-outlined align-middle ml-2 group-hover:translate-x-2 transition-transform text-sm">
+              Explore Full Slate
+              <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">
                 arrow_forward
               </span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-7">
             {PROJECTS.map((project) => (
               <div
                 key={project.id}
                 onClick={() => setSelectedProject(project)}
-                className="group block cursor-pointer"
+                className="group block cursor-pointer flex flex-col justify-between"
               >
-                <div className="relative overflow-hidden rounded-[20px] aspect-[10/14] mb-6 perspective-grid bg-surface-container border border-white/5 transition-all duration-500 group-hover:border-gold-accent/40 group-hover:shadow-[0_10px_40px_rgba(212,175,55,0.15)]">
-                  <img
-                    src={project.poster}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105 brightness-90 group-hover:brightness-100"
-                  />
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30 opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center text-center backdrop-blur-sm p-6">
-                    <span className="material-symbols-outlined text-gold-accent text-5xl mb-4 group-hover:scale-110 transition-transform">
-                      play_circle
-                    </span>
-                    <h4 className="text-white text-xl font-bold mb-2">View Project</h4>
-                    <div className="w-12 h-[2px] bg-gold-accent mb-3" />
-                    <p className="text-white/70 text-xs max-w-xs leading-relaxed">
-                      Explore the story, cast, crew &amp; behind the scenes of <strong className="text-white">{project.title}</strong>.
+                <div>
+                  <div className="relative overflow-hidden rounded-xl aspect-[10/14] mb-4 bg-[#161920] border border-white/[0.08] transition-colors group-hover:border-white/20">
+                    <img
+                      src={project.poster}
+                      alt={project.title}
+                      className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
+                    />
+                    <div className="absolute top-3 right-3">
+                      <span className="text-on-surface text-[10px] font-label-caps uppercase tracking-wider bg-black/70 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
+                        {project.badge}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold tracking-tight group-hover:text-primary transition-colors">
+                      {project.title}
+                    </h3>
+                    <p className="font-label-caps text-xs text-text-muted">
+                      {project.genre} • {project.year}
+                    </p>
+                    <p className="text-text-secondary text-xs leading-relaxed line-clamp-2 pt-1">
+                      {project.tagline}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-headline-sm text-lg md:text-xl text-white font-bold tracking-tight group-hover:text-gold-accent transition-colors">
-                      {project.title}
-                    </h3>
-                    <span className="text-gold-accent text-[11px] font-label-caps uppercase tracking-[0.15em] bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
-                      {project.badge}
-                    </span>
-                  </div>
-                  <p className="font-label-caps text-xs text-on-surface-variant/60 uppercase tracking-[0.15em]">
-                    {project.genre} • {project.year}
-                  </p>
-                  <p className="text-on-surface-variant/80 text-sm leading-relaxed line-clamp-2">
-                    {project.tagline}
-                  </p>
-                  <div className="pt-2 inline-flex items-center gap-2 text-gold-accent group-hover:text-white transition-colors text-xs font-semibold uppercase tracking-wider">
-                    Read More <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                  </div>
+                <div className="pt-3 inline-flex items-center gap-1.5 text-primary text-xs font-semibold group-hover:text-gold-hover transition-colors">
+                  <span>View Project</span>
+                  <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </div>
               </div>
             ))}
@@ -499,56 +479,53 @@ export default function HomePage() {
 
       {/* ── 3.5. Active Indie Campaigns (Dynamic Crowdfunding) ── */}
       {(!campaignsLoading || liveCampaigns.length > 0) && (
-        <section id="live-campaigns" className="py-10 sm:py-12 md:py-16 bg-[#080809] border-b border-white/5 relative overflow-hidden">
-          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-10 right-10 w-80 h-80 bg-gold-accent/5 rounded-full blur-3xl pointer-events-none" />
-
+        <section id="live-campaigns" className="py-12 sm:py-16 md:py-20 bg-[#08090B] border-b border-white/[0.08] relative">
           <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto relative z-10">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 pb-4 border-b border-white/[0.08]">
               <div>
-                <span className="text-gold-accent font-label-caps tracking-[0.3em] md:tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+                <span className="text-primary font-label-caps tracking-widest mb-1 block uppercase text-xs font-semibold">
                   Support Independent Cinema
                 </span>
-                <h2 className="font-display-lg text-3xl md:text-5xl text-white uppercase font-extrabold">
-                  Active Indie <span className="text-gold-accent">Campaigns</span>
+                <h2 className="font-display-md text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
+                  Active Indie <span className="text-primary">Campaigns</span>
                 </h2>
-                <p className="text-on-surface-variant/70 text-sm md:text-base max-w-xl mt-3 leading-relaxed">
+                <p className="text-text-secondary text-xs sm:text-sm max-w-xl mt-2 leading-relaxed">
                   Directly fund independent filmmakers, creators, and cinema visionaries. Back real projects and bring stories to life.
                 </p>
               </div>
               <Link
                 href="/campaigns"
-                className="text-on-surface-variant/70 font-label-caps tracking-[0.25em] text-xs font-semibold hover:text-gold-accent transition-all duration-300 pb-2 border-b border-white/10 mt-6 md:mt-0 group inline-flex items-center"
+                className="text-text-secondary font-label-caps tracking-wider text-xs font-semibold hover:text-primary transition-colors mt-4 md:mt-0 group inline-flex items-center gap-2"
               >
-                EXPLORE ALL CAMPAIGNS
-                <span className="material-symbols-outlined align-middle ml-2 group-hover:translate-x-2 transition-transform text-sm">
+                Explore All Campaigns
+                <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">
                   arrow_forward
                 </span>
               </Link>
             </div>
 
             {campaignsLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-surface-container/20 border border-white/5 rounded-2xl h-96 animate-pulse" />
+                  <div key={i} className="bg-[#0F1115] border border-white/[0.08] rounded-xl h-96 animate-pulse" />
                 ))}
               </div>
             ) : liveCampaigns.length === 0 ? (
-              <div className="glass-card rounded-2xl border border-white/10 p-12 text-center max-w-xl mx-auto">
-                <span className="material-symbols-outlined text-4xl text-gold-accent/60 mb-3">movie</span>
-                <h3 className="text-white font-bold text-lg mb-2">Be The First Creator</h3>
-                <p className="text-on-surface-variant/70 text-sm mb-6">
+              <div className="bg-[#0F1115] rounded-xl border border-white/[0.08] p-10 text-center max-w-xl mx-auto">
+                <span className="material-symbols-outlined text-3xl text-text-muted mb-3">movie</span>
+                <h3 className="text-on-surface font-semibold text-base mb-2">Be The First Creator</h3>
+                <p className="text-text-secondary text-xs mb-6">
                   No active crowdfunding campaigns at this moment. Launch your project and get discovered by backers worldwide.
                 </p>
                 <Link
                   href="/creator/campaigns"
-                  className="bg-primary text-[#0F1115] font-bold px-6 py-2.5 rounded-lg text-sm hover:brightness-110 transition-all inline-flex items-center gap-2"
+                  className="bg-primary text-[#08090B] font-semibold px-5 py-2.5 rounded-md text-xs hover:bg-gold-hover transition-colors inline-flex items-center gap-2"
                 >
                   Start A Campaign →
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7">
                 {liveCampaigns.map((camp) => {
                   const progress = getProgress(camp.raised_amount, camp.goal_amount);
                   const daysLeft = getDaysLeft(camp);
@@ -557,32 +534,32 @@ export default function HomePage() {
                   return (
                     <div
                       key={camp.id}
-                      className="group flex flex-col glass-card rounded-[22px] overflow-hidden border border-white/10 hover:border-gold-accent/40 transition-all duration-500 hover:shadow-[0_12px_40px_rgba(0,0,0,0.8)]"
+                      className="group flex flex-col bg-[#0F1115] rounded-xl overflow-hidden border border-white/[0.08] hover:border-white/20 transition-colors"
                     >
                       {/* Image Thumbnail */}
-                      <Link href={`/campaigns/${camp.id}`} className="block relative aspect-[16/10] overflow-hidden bg-surface-container">
+                      <Link href={`/campaigns/${camp.id}`} className="block relative aspect-[16/10] overflow-hidden bg-[#161920]">
                         {camp.cover_image_url ? (
                           <img
                             src={camp.cover_image_url}
                             alt={camp.title}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                             loading="lazy"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-surface-container">
-                            <span className="material-symbols-outlined text-4xl text-primary/30">movie</span>
+                          <div className="w-full h-full flex items-center justify-center bg-[#161920]">
+                            <span className="material-symbols-outlined text-3xl text-text-muted">movie</span>
                           </div>
                         )}
                         <div className="absolute top-3 left-3 flex items-center gap-2">
-                          <span className="bg-black/70 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/20 text-gold-accent font-label-caps text-[10px] font-bold uppercase tracking-wider">
+                          <span className="bg-black/80 px-2.5 py-0.5 rounded text-primary font-label-caps text-[10px] font-semibold uppercase tracking-wider border border-white/10">
                             {camp.project_type || "Film"}
                           </span>
                         </div>
                         <div className="absolute top-3 right-3">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-label-caps font-bold uppercase tracking-wider backdrop-blur-md border ${
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider border ${
                             daysLeft === 0
-                              ? "bg-error/20 text-error border-error/30"
-                              : "bg-black/70 text-white/80 border-white/20"
+                              ? "bg-error/10 text-error border-error/30"
+                              : "bg-black/80 text-on-surface border-white/10"
                           }`}>
                             {daysLeft === 0 ? "Ended" : `${daysLeft}d left`}
                           </span>
@@ -592,32 +569,32 @@ export default function HomePage() {
                       {/* Content */}
                       <div className="p-6 flex flex-col justify-between flex-1">
                         <div>
-                          <p className="text-[11px] font-label-caps text-gold-accent uppercase tracking-widest mb-1.5 font-semibold">
+                          <p className="text-[11px] font-label-caps text-text-muted uppercase tracking-wider mb-1.5 font-medium">
                             by {creatorName}
                           </p>
                           <Link href={`/campaigns/${camp.id}`}>
-                            <h3 className="font-headline-sm text-lg text-white font-bold tracking-tight line-clamp-1 group-hover:text-gold-accent transition-colors">
+                            <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
                               {camp.title}
                             </h3>
                           </Link>
-                          <p className="text-on-surface-variant/80 text-xs mt-2 line-clamp-2 leading-relaxed">
+                          <p className="text-text-secondary text-xs mt-2 line-clamp-2 leading-relaxed">
                             {camp.description || "Support this independent cinema production and bring bold artistic visions to the screen."}
                           </p>
                         </div>
 
                         {/* Progress and Financials */}
-                        <div className="mt-6 pt-4 border-t border-white/5 space-y-3">
+                        <div className="mt-6 pt-4 border-t border-white/[0.08] space-y-2.5">
                           <div className="flex justify-between items-center text-xs font-label-caps">
-                            <span className="text-white font-bold">{format(camp.raised_amount)}</span>
-                            <span className="text-gold-accent font-bold">{progress}% funded</span>
+                            <span className="text-on-surface font-semibold">{format(camp.raised_amount)}</span>
+                            <span className="text-primary font-semibold">{progress}% funded</span>
                           </div>
-                          <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                          <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-700"
-                              style={{ width: `${progress}%` }}
+                              className="h-full bg-primary rounded-full transition-all duration-500"
+                              style={{ width: `${Math.min(progress, 100)}%` }}
                             />
                           </div>
-                          <div className="flex justify-between items-center text-[10px] text-on-surface-variant/60 font-label-caps">
+                          <div className="flex justify-between items-center text-[11px] text-text-muted font-label-caps">
                             <span>Goal: {format(camp.goal_amount)}</span>
                             <span>{camp.backers_count ?? 0} backers</span>
                           </div>
@@ -626,14 +603,14 @@ export default function HomePage() {
                           <div className="pt-3 grid grid-cols-2 gap-2">
                             <Link
                               href={`/campaigns/${camp.id}/fund`}
-                              className="bg-primary text-[#0F1115] hover:brightness-110 font-bold text-xs py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1.5"
+                              className="bg-primary text-[#08090B] hover:bg-gold-hover font-semibold text-xs py-2 px-3 rounded-md text-center transition-colors flex items-center justify-center gap-1.5"
                             >
                               <span className="material-symbols-outlined text-sm">volunteer_activism</span>
                               Back Film
                             </Link>
                             <Link
                               href={`/campaigns/${camp.id}`}
-                              className="border border-white/10 hover:border-gold-accent text-white hover:text-gold-accent font-medium text-xs py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1"
+                              className="border border-white/10 hover:border-white/20 text-on-surface hover:text-primary font-medium text-xs py-2 px-3 rounded-md text-center transition-colors flex items-center justify-center gap-1"
                             >
                               Details →
                             </Link>
@@ -650,56 +627,56 @@ export default function HomePage() {
       )}
 
       {/* ── 4. Film Festival Section ── */}
-      <section id="film-festival" className="py-10 sm:py-12 md:py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-        <div className="text-center mb-8 md:mb-10">
-          <span className="text-gold-accent font-label-caps tracking-[0.4em] md:tracking-[0.5em] mb-4 block uppercase text-xs font-bold">
+      <section id="film-festival" className="py-12 sm:py-16 md:py-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+        <div className="text-center mb-8 md:mb-12">
+          <span className="text-primary font-label-caps tracking-widest mb-2 block uppercase text-xs font-semibold">
             Global Stage
           </span>
-          <h2 className="font-display-lg text-3xl md:text-5xl text-white font-extrabold uppercase tracking-tight">
-            THE SHORT <span className="text-gold-accent">SPOTLIGHT</span>
+          <h2 className="font-display-md text-3xl md:text-5xl text-on-surface font-bold uppercase tracking-tight">
+            THE SHORT <span className="text-primary">SPOTLIGHT</span>
           </h2>
-          <p className="text-on-surface-variant/70 text-sm md:text-base max-w-xl mx-auto mt-4">
+          <p className="text-text-secondary text-xs sm:text-sm max-w-xl mx-auto mt-3">
             Celebrating visionary independent short films from across the globe through public screenings and filmmaker networking.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
           {/* Event Card 1 */}
-          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
-            <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
+          <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
+            <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
                 className="w-full h-full"
                 alt="Short Spotlight Second Edition"
                 label="Short Spotlight — Second Edition"
               />
-              <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
+              <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-xs border border-white/10">
                 Submissions Closed
               </div>
             </div>
             <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
               <div>
-                <div className="flex items-center gap-2 text-gold-accent mb-3">
+                <div className="flex items-center gap-2 text-primary mb-3">
                   <span className="material-symbols-outlined text-base">calendar_today</span>
-                  <span className="font-label-caps text-xs tracking-[0.15em] font-bold">FRI 18 SEPT</span>
+                  <span className="font-label-caps text-xs tracking-wider font-semibold">FRI 18 SEPT</span>
                 </div>
-                <h3 className="font-headline-md text-xl sm:text-2xl mb-3 text-white font-bold leading-snug">
+                <h3 className="font-headline-md text-xl sm:text-2xl mb-2 text-on-surface font-semibold leading-snug">
                   SHORT SPOTLIGHT<br />
-                  <span className="text-gold-accent">SECOND EDITION</span>
+                  <span className="text-primary">SECOND EDITION</span>
                 </h3>
-                <p className="font-body-md text-on-surface-variant/80 mb-6 text-sm leading-relaxed">
+                <p className="font-body-md text-text-secondary mb-6 text-xs sm:text-sm leading-relaxed">
                   Submissions are officially closed for Short Spotlight – Second Edition. Thank you to all independent filmmakers who shared their work.
                 </p>
-                <div className="flex items-center gap-2 text-on-surface-variant/60 font-label-caps text-xs">
-                  <span className="material-symbols-outlined text-base text-gold-accent">location_on</span>
-                  <span className="tracking-widest font-semibold">MIDLANDS ARTS CENTRE</span>
+                <div className="flex items-center gap-2 text-text-muted font-label-caps text-xs">
+                  <span className="material-symbols-outlined text-base text-primary">location_on</span>
+                  <span className="tracking-wider font-medium">MIDLANDS ARTS CENTRE</span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
-                <span className="text-xs text-white/50 font-label-caps uppercase tracking-wider font-semibold">
+              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/[0.08]">
+                <span className="text-xs text-text-muted font-label-caps uppercase tracking-wider font-medium">
                   Submissions Closed
                 </span>
-                <span className="text-xs text-white/40 font-label-caps uppercase font-bold">
+                <span className="text-xs text-text-muted font-label-caps uppercase font-semibold">
                   Edition Concluded
                 </span>
               </div>
@@ -707,41 +684,41 @@ export default function HomePage() {
           </div>
 
           {/* Event Card 2 */}
-          <div className="flex flex-col glass-card overflow-hidden rounded-[24px] border border-white/10 transition-all duration-500 hover:shadow-[0_15px_50px_rgba(0,0,0,0.8)]">
-            <div className="w-full aspect-[16/10] overflow-hidden bg-surface-container relative">
+          <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
+            <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
                 className="w-full h-full"
                 alt="Short Spotlights Film Festival"
                 label="Short Spotlights Film Festival"
               />
-              <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-white/70 font-label-caps text-xs">
+              <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-xs border border-white/10">
                 Inaugural Edition
               </div>
             </div>
             <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
               <div>
-                <div className="flex items-center gap-2 text-gold-accent mb-3">
+                <div className="flex items-center gap-2 text-primary mb-3">
                   <span className="material-symbols-outlined text-base">calendar_today</span>
-                  <span className="font-label-caps text-xs tracking-[0.15em] font-bold">TUE 11 FEB</span>
+                  <span className="font-label-caps text-xs tracking-wider font-semibold">TUE 11 FEB</span>
                 </div>
-                <h3 className="font-headline-md text-xl sm:text-2xl mb-3 text-white font-bold leading-snug">
+                <h3 className="font-headline-md text-xl sm:text-2xl mb-2 text-on-surface font-semibold leading-snug">
                   SHORT SPOTLIGHTS<br />
-                  <span className="text-gold-accent">FILM FESTIVAL</span>
+                  <span className="text-primary">FILM FESTIVAL</span>
                 </h3>
-                <p className="font-body-md text-on-surface-variant/80 mb-6 text-sm leading-relaxed">
+                <p className="font-body-md text-text-secondary mb-6 text-xs sm:text-sm leading-relaxed">
                   Arishu Short Film Spotlight is the signature edition created to showcase independent short films, discover bold directors, and spark collaboration.
                 </p>
-                <div className="flex items-center gap-2 text-on-surface-variant/60 font-label-caps text-xs">
-                  <span className="material-symbols-outlined text-base text-gold-accent">location_on</span>
-                  <span className="tracking-widest font-semibold">BIRMINGHAM</span>
+                <div className="flex items-center gap-2 text-text-muted font-label-caps text-xs">
+                  <span className="material-symbols-outlined text-base text-primary">location_on</span>
+                  <span className="tracking-wider font-medium">BIRMINGHAM</span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
-                <span className="text-xs text-white/50 font-label-caps uppercase tracking-wider font-semibold">
+              <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/[0.08]">
+                <span className="text-xs text-text-muted font-label-caps uppercase tracking-wider font-medium">
                   Archived Edition
                 </span>
-                <span className="text-xs text-white/40 font-label-caps uppercase font-bold">
+                <span className="text-xs text-text-muted font-label-caps uppercase font-semibold">
                   Past Showcase
                 </span>
               </div>
@@ -751,13 +728,13 @@ export default function HomePage() {
       </section>
 
       {/* ── 5. Editorial Gallery: Cinema Stills ── */}
-      <section className="py-10 sm:py-12 md:py-16 bg-black overflow-hidden border-t border-white/5">
+      <section className="py-12 sm:py-16 md:py-20 bg-[#08090B] overflow-hidden border-t border-white/[0.08]">
         <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-          <div className="mb-8 md:mb-10">
-            <span className="text-gold-accent font-label-caps tracking-[0.4em] mb-3 block uppercase text-xs font-bold">
+          <div className="mb-8 md:mb-10 pb-4 border-b border-white/[0.08]">
+            <span className="text-primary font-label-caps tracking-widest mb-1 block uppercase text-xs font-semibold">
               Editorial Gallery
             </span>
-            <h2 className="font-display-lg text-3xl md:text-5xl text-white font-extrabold uppercase">
+            <h2 className="font-display-md text-3xl md:text-4xl text-on-surface font-bold uppercase tracking-tight">
               CINEMA STILLS <span className="text-stroke">VOL. 01</span>
             </h2>
           </div>
@@ -765,49 +742,49 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
             {/* Main Featured Stills */}
             <div className="md:col-span-8 gallery-item">
-              <div className="h-[350px] sm:h-[450px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+              <div className="h-[350px] sm:h-[420px] md:h-[480px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   src="https://i.postimg.cc/G3Nf6b33/image.png"
                   alt="Behind the scenes"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                 />
                 <div className="absolute bottom-6 left-6 z-10">
-                  <span className="text-gold-accent font-label-caps tracking-widest mb-1 block text-xs font-bold">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
                     ON SET
                   </span>
-                  <h4 className="font-headline-md text-white text-xl sm:text-2xl font-bold">
+                  <h4 className="font-headline-md text-on-surface text-lg sm:text-xl font-semibold">
                     THE ART OF PRODUCTION
                   </h4>
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
               </div>
             </div>
 
             {/* Secondary Still 1 */}
             <div className="md:col-span-4 gallery-item">
-              <div className="h-[280px] sm:h-[350px] md:h-[520px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+              <div className="h-[280px] sm:h-[350px] md:h-[480px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   src="https://i.postimg.cc/Bvn94NrS/FD11AC44-6712-4EC3-BB23-1710445E1C05.png"
                   alt="Prism refraction"
-                  className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500"
                 />
-                <div className="absolute top-6 left-6 bg-black/60 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
-                  <span className="text-white/80 font-label-caps text-[10px] font-bold">#MACRO_042</span>
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #MACRO_042
                 </div>
               </div>
             </div>
 
             {/* Callout Box: Collaborate */}
             <div className="md:col-span-6 gallery-item">
-              <div className="h-[320px] sm:h-[380px] rounded-[20px] overflow-hidden relative group bg-[#111] flex flex-col items-center justify-center p-8 text-center border border-white/10 shadow-2xl">
-                <h5 className="font-display-lg text-2xl sm:text-3xl mb-4 text-white font-extrabold uppercase">
+              <div className="h-[300px] sm:h-[340px] rounded-xl overflow-hidden relative bg-[#0F1115] flex flex-col items-center justify-center p-8 text-center border border-white/[0.08]">
+                <h5 className="font-display-md text-2xl sm:text-3xl mb-3 text-on-surface font-bold uppercase tracking-tight">
                   COLLABORATE WITH US
                 </h5>
-                <p className="font-body-md text-on-surface-variant/70 text-sm max-w-sm mb-8 leading-relaxed">
+                <p className="font-body-md text-text-secondary text-xs sm:text-sm max-w-sm mb-6 leading-relaxed">
                   Bringing your premium brand stories to the cinematic screen with unparalleled visual quality and creative vision.
                 </p>
                 <a
-                  className="font-label-caps text-gold-accent border-b-2 border-gold-accent pb-1 tracking-[0.2em] hover:text-white hover:border-white transition-all text-xs font-bold"
+                  className="font-label-caps text-primary border-b border-primary pb-1 tracking-wider hover:text-gold-hover hover:border-gold-hover transition-colors text-xs font-semibold"
                   href="https://wa.me/447365331346"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -819,16 +796,11 @@ export default function HomePage() {
 
             {/* Secondary Still 2 */}
             <div className="md:col-span-6 gallery-item">
-              <div className="h-[320px] sm:h-[380px] rounded-[20px] overflow-hidden relative group bg-surface-container border border-white/5">
+              <div className="h-[300px] sm:h-[340px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   alt="Lighting setup"
-                  className="w-full h-full brightness-75 group-hover:brightness-100 transition-all duration-700"
+                  className="w-full h-full object-cover brightness-90 group-hover:brightness-100 transition-all duration-500"
                 />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-white/20 flex items-center justify-center backdrop-blur-xl group-hover:border-gold-accent group-hover:scale-110 transition-all">
-                    <span className="material-symbols-outlined text-white text-2xl">play_arrow</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -838,17 +810,17 @@ export default function HomePage() {
       {/* ── 6. Project Detail Modal ── */}
       {selectedProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8 animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 md:p-8 animate-fade-in"
           onClick={() => setSelectedProject(null)}
         >
           <div
-            className="bg-[#101115] border border-gold-accent/20 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 md:p-10 relative"
+            className="bg-[#121419] border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 md:p-10 relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
             <button
               onClick={() => setSelectedProject(null)}
-              className="absolute top-6 right-6 text-on-surface-variant hover:text-gold-accent p-2 rounded-full border border-white/10 hover:border-gold-accent/30 transition-colors"
+              className="absolute top-6 right-6 text-text-secondary hover:text-on-surface p-2 rounded-md border border-white/10 hover:border-white/20 transition-colors"
             >
               <span className="material-symbols-outlined text-xl block">close</span>
             </button>
@@ -856,7 +828,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
               {/* Left Column: Poster & Quick Info */}
               <div className="md:col-span-5 flex flex-col gap-4">
-                <div className="rounded-xl overflow-hidden aspect-[10/14] border border-white/10 bg-black/40">
+                <div className="rounded-xl overflow-hidden aspect-[10/14] border border-white/10 bg-[#08090B]">
                   <img
                     src={selectedProject.poster}
                     alt={selectedProject.title}
@@ -869,14 +841,14 @@ export default function HomePage() {
                     href={selectedProject.watchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-gold-accent text-black font-label-caps text-xs tracking-wider uppercase font-bold py-3.5 px-6 rounded-xl text-center hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg"
+                    className="bg-primary text-[#08090B] font-label-caps text-xs tracking-wider uppercase font-semibold py-3 px-5 rounded-md text-center hover:bg-gold-hover transition-colors flex items-center justify-center gap-2"
                   >
-                    <span className="material-symbols-outlined text-lg">play_circle</span>
+                    <span className="material-symbols-outlined text-base">play_circle</span>
                     Watch Full Movie
                   </a>
                 ) : (
-                  <div className="bg-surface-container border border-white/10 text-on-surface-variant/60 font-label-caps text-xs tracking-wider uppercase font-semibold py-3.5 px-6 rounded-xl text-center flex items-center justify-center gap-2">
-                    <span className="material-symbols-outlined text-lg">schedule</span>
+                  <div className="bg-[#161920] border border-white/10 text-text-muted font-label-caps text-xs tracking-wider uppercase font-medium py-3 px-5 rounded-md text-center flex items-center justify-center gap-2">
+                    <span className="material-symbols-outlined text-base">schedule</span>
                     {selectedProject.statusText || "In Development"}
                   </div>
                 )}
@@ -886,23 +858,23 @@ export default function HomePage() {
               <div className="md:col-span-7 flex flex-col gap-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-gold-accent text-xs font-label-caps uppercase tracking-widest bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
+                    <span className="text-primary text-[10px] font-label-caps uppercase tracking-wider bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded">
                       {selectedProject.badge}
                     </span>
-                    <span className="text-xs text-on-surface-variant/60 font-label-caps">
+                    <span className="text-xs text-text-muted font-label-caps">
                       {selectedProject.genre} • {selectedProject.year}
                     </span>
                   </div>
-                  <h2 className="font-headline-md text-2xl sm:text-3xl text-white font-bold tracking-tight">
+                  <h2 className="font-headline-md text-2xl sm:text-3xl text-on-surface font-semibold tracking-tight">
                     {selectedProject.title}
                   </h2>
-                  <p className="text-xs text-gold-accent font-semibold mt-1">
+                  <p className="text-xs text-primary font-medium mt-1">
                     {selectedProject.director}
                   </p>
                 </div>
 
                 {/* Synopsis */}
-                <div className="space-y-3 text-sm text-on-surface-variant/80 leading-relaxed">
+                <div className="space-y-3 text-xs sm:text-sm text-text-secondary leading-relaxed">
                   {selectedProject.fullStory.map((para, i) => (
                     <p key={i}>{para}</p>
                   ))}
@@ -910,7 +882,7 @@ export default function HomePage() {
 
                 {/* Quote */}
                 {selectedProject.quote && (
-                  <div className="border-l-2 border-gold-accent pl-4 py-1 italic text-sm text-white/90">
+                  <div className="border-l-2 border-primary pl-4 py-1 italic text-xs sm:text-sm text-on-surface">
                     &ldquo;{selectedProject.quote}&rdquo;
                   </div>
                 )}
@@ -918,17 +890,17 @@ export default function HomePage() {
                 {/* Cast */}
                 {selectedProject.cast && selectedProject.cast.length > 0 && (
                   <div>
-                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                    <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                       Cast
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {selectedProject.cast.map((c, i) => (
                         <div
                           key={i}
-                          className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                          className="bg-[#161920] border border-white/[0.06] rounded-md px-3 py-2 flex justify-between gap-2"
                         >
-                          <span className="text-gold-accent font-semibold">{c.role}</span>
-                          <span className="text-on-surface-variant text-right truncate">{c.name}</span>
+                          <span className="text-primary font-medium">{c.role}</span>
+                          <span className="text-text-secondary text-right truncate">{c.name}</span>
                         </div>
                       ))}
                     </div>
@@ -938,17 +910,17 @@ export default function HomePage() {
                 {/* Crew */}
                 {selectedProject.crew && selectedProject.crew.length > 0 && (
                   <div>
-                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                    <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                       Crew
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {selectedProject.crew.map((cr, i) => (
                         <div
                           key={i}
-                          className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                          className="bg-[#161920] border border-white/[0.06] rounded-md px-3 py-2 flex justify-between gap-2"
                         >
-                          <span className="text-on-surface-variant/70">{cr.role}</span>
-                          <span className="text-white font-medium text-right truncate">{cr.name}</span>
+                          <span className="text-text-muted">{cr.role}</span>
+                          <span className="text-on-surface font-medium text-right truncate">{cr.name}</span>
                         </div>
                       ))}
                     </div>
@@ -958,14 +930,14 @@ export default function HomePage() {
                 {/* Gallery Frames */}
                 {selectedProject.gallery && selectedProject.gallery.length > 0 && (
                   <div>
-                    <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                    <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                       Gallery Frames
                     </h4>
                     <div className="grid grid-cols-3 gap-2">
                       {selectedProject.gallery.map((g, i) => (
                         <div
                           key={i}
-                          className="rounded-lg overflow-hidden border border-white/10 aspect-video bg-black/50"
+                          className="rounded-md overflow-hidden border border-white/10 aspect-video bg-black"
                         >
                           <img
                             src={g.url}

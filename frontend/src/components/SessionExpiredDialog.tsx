@@ -73,30 +73,30 @@ export default function SessionExpiredDialog() {
       aria-modal="true"
       aria-labelledby="session-expired-title"
     >
-      <div className="bg-[#1C1F26] border border-white/10 rounded-2xl shadow-2xl max-w-sm w-full p-7">
-        <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-5">
-          <span className="material-symbols-outlined text-primary text-[26px]" aria-hidden="true">
+      <div className="bg-[#121419] border border-white/10 rounded-xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] max-w-sm w-full p-6">
+        <div className="w-10 h-10 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4 text-primary">
+          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
             lock_clock
           </span>
         </div>
 
         <h2
           id="session-expired-title"
-          className="text-center font-headline-sm text-headline-sm text-on-surface font-bold mb-2"
+          className="text-center font-headline-sm text-lg text-on-surface font-semibold mb-2"
         >
           Your session has expired
         </h2>
-        <p className="text-center text-sm text-on-surface-variant mb-6 leading-relaxed">
+        <p className="text-center text-xs text-text-secondary mb-6 leading-relaxed">
           You have been signed out for security. Sign in again to carry on —
           you will come straight back to this page.
         </p>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             onClick={goToSignIn}
             disabled={signingIn}
-            className="w-full bg-primary text-[#0F1115] font-button-text text-button-text py-3 rounded-lg font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="w-full bg-primary text-[#08090B] hover:bg-gold-hover font-button-text text-sm py-2.5 rounded-md font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             {signingIn ? "Taking you there…" : "Sign in again"}
           </button>
@@ -104,7 +104,7 @@ export default function SessionExpiredDialog() {
             type="button"
             onClick={() => setOpen(false)}
             disabled={signingIn}
-            className="w-full border border-white/10 hover:border-white/20 text-on-surface-variant hover:text-on-surface font-button-text text-button-text py-2.5 rounded-lg transition-all cursor-pointer"
+            className="w-full border border-white/10 hover:border-white/20 text-text-secondary hover:text-on-surface font-button-text text-sm py-2.5 rounded-md transition-colors cursor-pointer"
           >
             Not now
           </button>

@@ -150,12 +150,12 @@ export default function CountryCodeSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Country dialling code, currently ${selected.country} ${selected.code}`}
-        className="w-full h-full bg-surface border border-white/10 rounded-lg pl-2.5 pr-6 py-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none cursor-pointer text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 relative"
+        className="w-full h-full bg-[#0C0E12] border border-white/10 rounded-md pl-2.5 pr-6 py-2 text-[#F0F0F3] focus:border-primary focus:ring-1 focus:ring-primary transition-colors outline-none cursor-pointer text-xs font-mono font-semibold flex items-center gap-1.5 disabled:opacity-50 relative"
       >
         <span aria-hidden="true">{selected.flag}</span>
         <span>{selected.code}</span>
         <span
-          className="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-on-surface-variant/60 pointer-events-none text-sm"
+          className="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-[#6B7280] pointer-events-none text-sm"
           aria-hidden="true"
         >
           arrow_drop_down
@@ -168,9 +168,9 @@ export default function CountryCodeSelect({
           <div
             ref={panelRef}
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[10001] rounded-xl border border-white/10 bg-[#12141a] shadow-2xl overflow-hidden"
+            className="fixed z-[10001] rounded-xl border border-white/[0.08] bg-[#121419] shadow-2xl overflow-hidden"
           >
-            <div className="p-2 border-b border-white/5">
+            <div className="p-2 border-b border-white/[0.08]">
               <input
                 ref={searchRef}
                 type="text"
@@ -182,13 +182,13 @@ export default function CountryCodeSelect({
                 onKeyDown={onSearchKeyDown}
                 placeholder="Search country or code…"
                 aria-label="Search countries"
-                className="w-full bg-surface border border-white/10 rounded-lg py-2 px-3 text-sm text-on-surface outline-none focus:border-primary"
+                className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-1.5 px-3 text-xs text-[#F0F0F3] outline-none focus:border-primary font-mono placeholder:text-[#6B7280]"
               />
             </div>
 
             <div ref={listRef} role="listbox" className="max-h-64 overflow-y-auto py-1">
               {results.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-on-surface-variant/60 text-center">
+                <p className="px-3 py-4 text-xs text-[#6B7280] text-center font-mono">
                   No country matches “{query}”.
                 </p>
               ) : (
@@ -201,13 +201,13 @@ export default function CountryCodeSelect({
                     data-index={i}
                     onMouseEnter={() => setActiveIndex(i)}
                     onClick={() => choose(c)}
-                    className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2.5 transition-colors ${
-                      i === activeIndex ? "bg-primary/15 text-primary" : "text-on-surface hover:bg-white/5"
+                    className={`w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors cursor-pointer ${
+                      i === activeIndex ? "bg-primary/10 text-primary font-medium" : "text-[#F0F0F3] hover:bg-white/[0.04]"
                     }`}
                   >
                     <span aria-hidden="true">{c.flag}</span>
                     <span className="flex-1 truncate">{c.country}</span>
-                    <span className="text-on-surface-variant/70 tabular-nums">{c.code}</span>
+                    <span className="text-[#9DA3AE] font-mono tabular-nums">{c.code}</span>
                   </button>
                 ))
               )}

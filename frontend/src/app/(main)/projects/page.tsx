@@ -161,72 +161,66 @@ export default function ProjectsPage() {
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
 
   return (
-    <div className="flex-grow flex flex-col bg-[#090909] text-on-surface antialiased pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop">
+    <div className="flex-grow flex flex-col bg-[#08090B] text-on-surface antialiased pt-8 sm:pt-10 md:pt-12 pb-16 sm:pb-20 px-margin-mobile md:px-margin-desktop">
       <div className="max-w-container-max mx-auto w-full">
         {/* Header */}
-        <div className="mb-8 sm:mb-10">
+        <div className="mb-10 sm:mb-12 pb-6 border-b border-white/[0.08]">
           <Link
             href="/"
-            className="text-xs text-gold-accent font-label-caps uppercase tracking-widest inline-flex items-center gap-1.5 mb-4 hover:underline"
+            className="text-xs text-text-secondary hover:text-primary font-label-caps uppercase tracking-wider inline-flex items-center gap-1.5 mb-4 transition-colors"
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             Back to Home
           </Link>
-          <span className="text-gold-accent font-label-caps tracking-[0.4em] mb-2 block uppercase text-xs font-bold">
+          <span className="text-primary font-label-caps tracking-widest mb-1.5 block uppercase text-xs font-semibold">
             Our Filmography
           </span>
-          <h1 className="font-display-lg text-4xl sm:text-5xl md:text-6xl text-white font-extrabold uppercase">
-            Featured <span className="text-gold-accent">Projects</span>
+          <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface font-bold uppercase tracking-tight">
+            Studio <span className="text-primary">Slate</span>
           </h1>
-          <p className="text-on-surface-variant/70 text-sm md:text-base max-w-xl mt-3">
-            Explore our original short films, festival releases, and works currently in development.
+          <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mt-2 leading-relaxed">
+            Original short films, festival releases, and narrative productions crafted with uncompromising directorial vision.
           </p>
         </div>
 
         {/* Project Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
           {ALL_PROJECTS.map((proj) => (
             <div
               key={proj.id}
               onClick={() => setActiveProject(proj)}
-              className="group cursor-pointer block"
+              className="group cursor-pointer block flex flex-col justify-between"
             >
-              <div className="relative overflow-hidden rounded-[20px] aspect-[10/14] mb-6 perspective-grid bg-surface-container border border-white/5 transition-all duration-500 group-hover:border-gold-accent/40 group-hover:shadow-[0_10px_40px_rgba(212,175,55,0.15)]">
-                <img
-                  src={proj.poster}
-                  alt={proj.title}
-                  className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105 brightness-90 group-hover:brightness-100"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30 opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center text-center backdrop-blur-sm p-6">
-                  <span className="material-symbols-outlined text-gold-accent text-5xl mb-4 group-hover:scale-110 transition-transform">
-                    play_circle
-                  </span>
-                  <h4 className="text-white text-xl font-bold mb-2">View Project</h4>
-                  <div className="w-12 h-[2px] bg-gold-accent mb-3" />
-                  <p className="text-white/70 text-xs max-w-xs leading-relaxed">
-                    Explore the story, cast, crew &amp; behind the scenes.
+              <div>
+                <div className="relative overflow-hidden rounded-xl aspect-[10/14] mb-4 bg-[#161920] border border-white/[0.08] transition-colors group-hover:border-white/20">
+                  <img
+                    src={proj.poster}
+                    alt={proj.title}
+                    className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
+                  />
+                  <div className="absolute top-3 right-3">
+                    <span className="text-on-surface text-[10px] font-label-caps uppercase tracking-wider bg-black/70 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
+                      {proj.badge}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold tracking-tight group-hover:text-primary transition-colors">
+                    {proj.title}
+                  </h3>
+                  <p className="font-label-caps text-xs text-text-muted">
+                    {proj.genre} • {proj.year}
+                  </p>
+                  <p className="text-text-secondary text-xs leading-relaxed line-clamp-2 pt-1">
+                    {proj.tagline}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-headline-sm text-lg md:text-xl text-white font-bold tracking-tight group-hover:text-gold-accent transition-colors">
-                    {proj.title}
-                  </h3>
-                  <span className="text-gold-accent text-[11px] font-label-caps uppercase tracking-[0.15em] bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
-                    {proj.badge}
-                  </span>
-                </div>
-                <p className="font-label-caps text-xs text-on-surface-variant/60 uppercase tracking-[0.15em]">
-                  {proj.genre} • {proj.year}
-                </p>
-                <p className="text-on-surface-variant/80 text-sm leading-relaxed line-clamp-2">
-                  {proj.tagline}
-                </p>
-                <div className="pt-2 inline-flex items-center gap-2 text-gold-accent group-hover:text-white transition-colors text-xs font-semibold uppercase tracking-wider">
-                  Read More <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </div>
+              <div className="pt-3 inline-flex items-center gap-1.5 text-primary text-xs font-semibold group-hover:text-gold-hover transition-colors">
+                <span>View Slate Details</span>
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
               </div>
             </div>
           ))}
@@ -235,16 +229,16 @@ export default function ProjectsPage() {
         {/* Selected Project Full Drawer / Modal */}
         {activeProject && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 md:p-8 animate-fade-in"
             onClick={() => setActiveProject(null)}
           >
             <div
-              className="bg-[#101115] border border-gold-accent/20 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 md:p-10 relative"
+              className="bg-[#121419] border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 md:p-10 relative"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={() => setActiveProject(null)}
-                className="absolute top-6 right-6 text-on-surface-variant hover:text-gold-accent p-2 rounded-full border border-white/10 hover:border-gold-accent/30 transition-colors"
+                className="absolute top-6 right-6 text-text-secondary hover:text-on-surface p-2 rounded-md border border-white/10 hover:border-white/20 transition-colors"
               >
                 <span className="material-symbols-outlined text-xl block">close</span>
               </button>
@@ -252,7 +246,7 @@ export default function ProjectsPage() {
               <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
                 {/* Left Column */}
                 <div className="md:col-span-5 flex flex-col gap-4">
-                  <div className="rounded-xl overflow-hidden aspect-[10/14] border border-white/10 bg-black/40">
+                  <div className="rounded-xl overflow-hidden aspect-[10/14] border border-white/10 bg-[#08090B]">
                     <img
                       src={activeProject.poster}
                       alt={activeProject.title}
@@ -265,14 +259,14 @@ export default function ProjectsPage() {
                       href={activeProject.watchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="bg-gold-accent text-black font-label-caps text-xs tracking-wider uppercase font-bold py-3.5 px-6 rounded-xl text-center hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg"
+                      className="bg-primary text-[#08090B] font-label-caps text-xs tracking-wider uppercase font-semibold py-3 px-5 rounded-md text-center hover:bg-gold-hover transition-colors flex items-center justify-center gap-2"
                     >
-                      <span className="material-symbols-outlined text-lg">play_circle</span>
+                      <span className="material-symbols-outlined text-base">play_circle</span>
                       Watch Full Movie
                     </a>
                   ) : (
-                    <div className="bg-surface-container border border-white/10 text-on-surface-variant/60 font-label-caps text-xs tracking-wider uppercase font-semibold py-3.5 px-6 rounded-xl text-center flex items-center justify-center gap-2">
-                      <span className="material-symbols-outlined text-lg">schedule</span>
+                    <div className="bg-[#161920] border border-white/10 text-text-muted font-label-caps text-xs tracking-wider uppercase font-medium py-3 px-5 rounded-md text-center flex items-center justify-center gap-2">
+                      <span className="material-symbols-outlined text-base">schedule</span>
                       {activeProject.statusText || "In Development"}
                     </div>
                   )}
@@ -282,46 +276,46 @@ export default function ProjectsPage() {
                 <div className="md:col-span-7 flex flex-col gap-6">
                   <div>
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-gold-accent text-xs font-label-caps uppercase tracking-widest bg-gold-accent/10 border border-gold-accent/20 px-2.5 py-0.5 rounded-full">
+                      <span className="text-primary text-[10px] font-label-caps uppercase tracking-wider bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded">
                         {activeProject.badge}
                       </span>
-                      <span className="text-xs text-on-surface-variant/60 font-label-caps">
+                      <span className="text-xs text-text-muted font-label-caps">
                         {activeProject.genre} • {activeProject.year}
                       </span>
                     </div>
-                    <h2 className="font-headline-md text-2xl sm:text-3xl text-white font-bold tracking-tight">
+                    <h2 className="font-headline-md text-2xl sm:text-3xl text-on-surface font-semibold tracking-tight">
                       {activeProject.title}
                     </h2>
-                    <p className="text-xs text-gold-accent font-semibold mt-1">
+                    <p className="text-xs text-primary font-medium mt-1">
                       {activeProject.director}
                     </p>
                   </div>
 
-                  <div className="space-y-3 text-sm text-on-surface-variant/80 leading-relaxed">
+                  <div className="space-y-3 text-xs sm:text-sm text-text-secondary leading-relaxed">
                     {activeProject.story.map((para, i) => (
                       <p key={i}>{para}</p>
                     ))}
                   </div>
 
                   {activeProject.quote && (
-                    <div className="border-l-2 border-gold-accent pl-4 py-1 italic text-sm text-white/90">
+                    <div className="border-l-2 border-primary pl-4 py-1 italic text-xs sm:text-sm text-on-surface">
                       &ldquo;{activeProject.quote}&rdquo;
                     </div>
                   )}
 
                   {activeProject.cast && activeProject.cast.length > 0 && (
                     <div>
-                      <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                         Cast
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         {activeProject.cast.map((c, i) => (
                           <div
                             key={i}
-                            className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                            className="bg-[#161920] border border-white/[0.06] rounded-md px-3 py-2 flex justify-between gap-2"
                           >
-                            <span className="text-gold-accent font-semibold">{c.role}</span>
-                            <span className="text-on-surface-variant text-right truncate">
+                            <span className="text-primary font-medium">{c.role}</span>
+                            <span className="text-text-secondary text-right truncate">
                               {c.name}
                             </span>
                           </div>
@@ -332,17 +326,17 @@ export default function ProjectsPage() {
 
                   {activeProject.crew && activeProject.crew.length > 0 && (
                     <div>
-                      <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                         Crew
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         {activeProject.crew.map((cr, i) => (
                           <div
                             key={i}
-                            className="bg-white/5 border border-white/5 rounded-lg px-3 py-2 flex justify-between gap-2"
+                            className="bg-[#161920] border border-white/[0.06] rounded-md px-3 py-2 flex justify-between gap-2"
                           >
-                            <span className="text-on-surface-variant/70">{cr.role}</span>
-                            <span className="text-white font-medium text-right truncate">
+                            <span className="text-text-muted">{cr.role}</span>
+                            <span className="text-on-surface font-medium text-right truncate">
                               {cr.name}
                             </span>
                           </div>
@@ -353,14 +347,14 @@ export default function ProjectsPage() {
 
                   {activeProject.gallery && activeProject.gallery.length > 0 && (
                     <div>
-                      <h4 className="text-xs uppercase tracking-widest font-bold text-white mb-2">
+                      <h4 className="text-[11px] uppercase tracking-wider font-semibold text-on-surface mb-2 font-label-caps">
                         Official Gallery
                       </h4>
                       <div className="grid grid-cols-3 gap-2">
                         {activeProject.gallery.map((g, i) => (
                           <div
                             key={i}
-                            className="rounded-lg overflow-hidden border border-white/10 aspect-video bg-black/50"
+                            className="rounded-md overflow-hidden border border-white/10 aspect-video bg-black"
                           >
                             <img src={g.url} alt={g.caption} className="w-full h-full object-cover" />
                           </div>

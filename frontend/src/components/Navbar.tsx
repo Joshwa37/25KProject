@@ -124,28 +124,28 @@ export default function Navbar() {
     <div
       role="menu"
       aria-orientation="vertical"
-      className="absolute right-0 top-full mt-2.5 w-64 sm:w-72 bg-[#12141A] border border-white/10 hover:border-gold-accent/30 rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.85)] p-2 z-50 animate-fade-in text-left"
+      className="absolute right-0 top-full mt-2.5 w-64 sm:w-72 bg-[#121419] border border-white/10 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-2 z-50 animate-fade-in text-left"
     >
       {/* 1. User Information */}
       <div className="flex items-center gap-3 p-2.5">
         <Avatar
           name={userName}
           size="sm"
-          className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
+          className="w-10 h-10 rounded-full border border-white/20 object-cover shrink-0 text-sm font-bold shadow-sm"
         />
         <div className="flex flex-col min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+            <span className="font-headline-sm text-sm font-semibold text-on-surface truncate">
               {userName || "User"}
             </span>
             {userRole && (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 shrink-0">
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-semibold uppercase tracking-wider bg-white/[0.05] text-primary border border-primary/20 shrink-0">
                 {userRole}
               </span>
             )}
           </div>
           {userEmail && (
-            <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
+            <span className="text-xs text-text-secondary truncate font-body-md mt-0.5">
               {userEmail}
             </span>
           )}
@@ -153,7 +153,7 @@ export default function Navbar() {
       </div>
 
       {/* Divider */}
-      <div className="h-px bg-white/10 my-1" role="separator" />
+      <div className="h-px bg-white/[0.08] my-1" role="separator" />
 
       {/* 2. Menu Actions */}
       <div className="p-1 space-y-0.5">
@@ -161,24 +161,24 @@ export default function Navbar() {
           href="/settings"
           onClick={() => setDropdownOpen(false)}
           role="menuitem"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-all group"
+          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors group"
         >
-          <span className="material-symbols-outlined text-[18px] text-primary/80 group-hover:text-primary transition-colors">
+          <span className="material-symbols-outlined text-[18px] text-primary group-hover:text-primary transition-colors">
             settings
           </span>
-          <span className="font-semibold">Settings</span>
+          <span className="font-medium">Settings</span>
         </Link>
 
         <Link
           href="/creator"
           onClick={() => setDropdownOpen(false)}
           role="menuitem"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-all group"
+          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors group"
         >
-          <span className="material-symbols-outlined text-[18px] text-primary/80 group-hover:text-primary transition-colors">
+          <span className="material-symbols-outlined text-[18px] text-primary group-hover:text-primary transition-colors">
             palette
           </span>
-          <span className="font-semibold">Creator Portal</span>
+          <span className="font-medium">Creator Portal</span>
         </Link>
 
         {/* 3. Sign Out */}
@@ -186,19 +186,19 @@ export default function Navbar() {
           onClick={handleSignOut}
           type="button"
           role="menuitem"
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all text-left cursor-pointer group"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors text-left cursor-pointer group"
         >
-          <span className="material-symbols-outlined text-[18px] text-red-400/80 group-hover:text-red-300 transition-colors">
+          <span className="material-symbols-outlined text-[18px] text-destructive transition-colors">
             logout
           </span>
-          <span className="font-semibold">Sign Out</span>
+          <span className="font-medium">Sign Out</span>
         </button>
       </div>
     </div>
   );
 
   return (
-    <header className="bg-surface/90 backdrop-blur-xl fixed top-0 left-0 right-0 w-full z-50 border-b border-white/10 transition-colors">
+    <header className="bg-[#08090B]/95 backdrop-blur-md fixed top-0 left-0 right-0 w-full z-50 border-b border-white/[0.08] transition-colors">
       <div className="relative w-full h-20 px-6 md:px-margin-desktop flex items-center justify-between">
         {/* Zone 1: Brand / Logo (Left-aligned) */}
         <div className="flex items-center shrink-0 z-10">
@@ -209,10 +209,10 @@ export default function Navbar() {
               alt="Arishu Films"
               className="h-8 md:h-9 w-auto shrink-0 object-contain"
             />
-            <span className="font-headline-sm text-lg md:text-xl font-black text-primary tracking-wider uppercase transition-colors whitespace-nowrap">
+            <span className="font-headline-sm text-lg md:text-xl font-bold text-on-surface tracking-wide uppercase transition-colors whitespace-nowrap">
               Arishu Films
             </span>
-            <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded text-[9px] font-label-caps font-bold tracking-widest uppercase bg-white/[0.04] text-white/50 border border-white/10">
+            <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded text-[9px] font-label-caps font-semibold tracking-wider uppercase bg-white/[0.04] text-text-muted border border-white/10">
               Studio
             </span>
           </Link>
@@ -226,10 +226,10 @@ export default function Navbar() {
               <Link
                 key={link.name + link.href}
                 href={link.href}
-                className={`relative py-1.5 transition-all duration-200 font-body-md text-sm xl:text-[15px] tracking-wide whitespace-nowrap ${
+                className={`relative py-1.5 transition-colors font-body-md text-sm xl:text-[15px] tracking-normal whitespace-nowrap ${
                   isActive
-                    ? "text-primary font-bold after:content-[''] after:absolute after:-bottom-1 after:left-0 after:w-full after:h-[2px] after:bg-primary after:rounded-full after:shadow-[0_0_10px_rgba(242,202,80,0.85)]"
-                    : "text-white/75 hover:text-primary font-medium"
+                    ? "text-primary font-semibold after:content-[''] after:absolute after:-bottom-1 after:left-0 after:w-full after:h-[2px] after:bg-primary after:rounded-full"
+                    : "text-text-secondary hover:text-on-surface font-medium"
                 }`}
               >
                 {link.name}
@@ -248,12 +248,12 @@ export default function Navbar() {
                 aria-haspopup="true"
                 aria-expanded={dropdownOpen}
                 aria-label="User account menu"
-                className="group relative flex items-center focus:outline-none rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all"
+                className="group relative flex items-center focus:outline-none rounded-full focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all cursor-pointer"
               >
                 <Avatar
                   name={userName}
                   size="sm"
-                  className="w-10 h-10 rounded-full border border-white/20 group-hover:border-primary object-cover cursor-pointer transition-all shadow-sm group-hover:shadow-[0_0_12px_rgba(242,202,80,0.35)]"
+                  className="w-10 h-10 rounded-full border border-white/20 group-hover:border-primary object-cover transition-colors shadow-sm"
                 />
               </button>
 
@@ -262,7 +262,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="bg-primary text-[#0F1115] hover:bg-surface-tint active:scale-95 transition-all duration-200 font-button-text text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm"
+              className="bg-primary text-[#08090B] hover:bg-gold-hover active:scale-[0.98] transition-colors font-button-text text-sm font-semibold px-5 py-2.5 rounded-md"
             >
               Login / Sign Up
             </Link>
@@ -312,7 +312,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-surface border-b border-white/10 px-4 sm:px-6 py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
+        <div className="lg:hidden bg-[#0C0E12] border-b border-white/10 px-4 sm:px-6 py-6 space-y-2 flex flex-col absolute top-20 left-0 w-full z-45 shadow-2xl">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             return (
@@ -320,39 +320,39 @@ export default function Navbar() {
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-between text-body-lg font-body-lg py-2.5 px-3 rounded-lg transition-colors ${
+                className={`flex items-center justify-between text-base py-3 px-3.5 rounded-md transition-colors min-h-[44px] ${
                   isActive
-                    ? "text-primary font-bold bg-primary/10 border-l-2 border-primary"
-                    : "text-on-surface-variant hover:text-white"
+                    ? "text-primary font-semibold bg-primary/10 border-l-2 border-primary"
+                    : "text-text-secondary hover:text-on-surface"
                 }`}
               >
                 <span>{link.name}</span>
-                {isActive && <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(242,202,80,0.8)]" />}
+                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
               </Link>
             );
           })}
           <hr className="border-white/10 my-2" />
           {user ? (
             <div className="flex flex-col gap-2 pt-1">
-              <div className="flex items-center gap-3 px-3 py-2.5 bg-white/[0.03] rounded-xl border border-white/5">
+              <div className="flex items-center gap-3 px-3.5 py-2.5 bg-white/[0.03] rounded-lg border border-white/5">
                 <Avatar
                   name={userName}
                   size="sm"
-                  className="w-10 h-10 rounded-full border border-primary/40 object-cover shrink-0 text-sm font-bold shadow-sm"
+                  className="w-10 h-10 rounded-full border border-white/20 object-cover shrink-0 text-sm font-bold shadow-sm"
                 />
                 <div className="flex flex-col min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-headline-sm text-sm font-bold text-on-surface truncate">
+                    <span className="font-headline-sm text-sm font-semibold text-on-surface truncate">
                       {userName || "User"}
                     </span>
                     {userRole && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-label-caps font-semibold uppercase tracking-wider bg-white/[0.05] text-primary border border-primary/20 shrink-0">
                         {userRole}
                       </span>
                     )}
                   </div>
                   {userEmail && (
-                    <span className="text-xs text-on-surface-variant/80 truncate font-body-md mt-0.5">
+                    <span className="text-xs text-text-secondary truncate font-body-md mt-0.5">
                       {userEmail}
                     </span>
                   )}
@@ -361,35 +361,35 @@ export default function Navbar() {
               <Link
                 href="/settings"
                 onClick={() => setMobileOpen(false)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors min-h-[44px]"
               >
-                <span className="material-symbols-outlined text-[18px] text-primary/80">settings</span>
-                <span className="font-semibold">Settings</span>
+                <span className="material-symbols-outlined text-[18px] text-primary">settings</span>
+                <span className="font-medium">Settings</span>
               </Link>
               <Link
                 href="/creator"
                 onClick={() => setMobileOpen(false)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:text-primary hover:bg-white/[0.06] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors min-h-[44px]"
               >
-                <span className="material-symbols-outlined text-[18px] text-primary/80">palette</span>
-                <span className="font-semibold">Creator Portal</span>
+                <span className="material-symbols-outlined text-[18px] text-primary">palette</span>
+                <span className="font-medium">Creator Portal</span>
               </Link>
               <button
                 onClick={() => {
                   handleSignOut();
                   setMobileOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-left cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-md text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors text-left cursor-pointer min-h-[44px]"
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>
-                <span className="font-semibold">Sign Out</span>
+                <span className="font-medium">Sign Out</span>
               </button>
             </div>
           ) : (
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}
-              className="bg-primary text-[#0F1115] hover:bg-surface-tint text-center font-button-text font-semibold py-3 rounded-lg"
+              className="bg-primary text-[#08090B] hover:bg-gold-hover text-center font-button-text font-semibold py-3 rounded-md transition-colors min-h-[44px] flex items-center justify-center"
             >
               Login / Sign Up
             </Link>

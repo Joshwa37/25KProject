@@ -59,59 +59,53 @@ export default function PremiumMembershipPage() {
   if (!isLoggedIn) return null;
 
   return (
-    <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
+    <div className="flex-grow pt-8 sm:pt-10 md:pt-12 pb-16 sm:pb-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10 text-left">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-xs tracking-widest uppercase">
-          <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>crown</span>
-          Actor / Creator Membership
+      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+        <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-md border border-white/10 bg-white/[0.04] text-primary font-label-caps text-xs tracking-wider uppercase font-semibold">
+          <span className="material-symbols-outlined text-sm">workspace_premium</span>
+          Actor &amp; Creator Membership
         </div>
 
         {isSubscribed ? (
-          <div className="mb-6 p-6 bg-primary/10 border border-primary/30 rounded-2xl max-w-lg mx-auto text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/20 text-primary flex items-center justify-center mx-auto mb-3">
-              <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+          <div className="p-6 bg-[#0F1115] border border-white/[0.08] rounded-xl max-w-lg mx-auto text-center">
+            <div className="w-10 h-10 rounded-md bg-white/[0.04] border border-white/10 text-primary flex items-center justify-center mx-auto mb-3">
+              <span className="material-symbols-outlined text-xl">verified</span>
             </div>
-            <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold mb-1">
+            <h2 className="font-headline-sm text-lg text-on-surface font-semibold mb-1">
               Active Premium Membership
             </h2>
-            <p className="text-sm text-on-surface-variant mb-4">
-              You are already a verified creator! Your portfolio gallery and talent directory listing are active.
+            <p className="text-xs text-text-secondary mb-4 leading-relaxed">
+              You are a verified creator! Your portfolio gallery and talent directory listing are active.
             </p>
             <Link
               href="/creator/portfolio"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-[#0F1115] font-button-text text-button-text font-bold rounded-lg hover:brightness-110 transition-all"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-primary text-[#08090B] hover:bg-gold-hover font-semibold text-xs rounded-md transition-colors"
             >
-              Go to My Portfolio →
+              <span>Go to My Portfolio</span>
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
             </Link>
           </div>
         ) : (
           <>
-            <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-4 font-bold">
+            <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface mb-3 font-bold uppercase tracking-tight">
               Get Listed. <span className="text-primary">Get Discovered.</span>
             </h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant/80 max-w-xl mx-auto">
-              Membership gives you access to upload your actor profile and appear in the <strong className="text-on-surface">Talent directory</strong>. Casting directors and producers browse it every day.
+            <p className="font-body-md text-xs sm:text-sm md:text-base text-text-secondary max-w-lg mx-auto leading-relaxed">
+              Membership gives you access to publish your professional portfolio and appear in the <strong className="text-on-surface">Talent Directory</strong> browsed by independent directors and producers.
             </p>
           </>
         )}
       </div>
 
-      {/* Divider */}
-      <div className="flex items-center justify-center gap-4 my-6 max-w-md mx-auto">
-        <div className="h-[1px] bg-gradient-to-r from-transparent to-primary/40 flex-grow"></div>
-        <span className="text-primary text-sm">✦</span>
-        <div className="h-[1px] bg-gradient-to-l from-transparent to-primary/40 flex-grow"></div>
-      </div>
-
-      {/* What you get */}
-      <div className="max-w-xl mx-auto mb-6 sm:mb-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 text-center">What's included</p>
-        <ul className="space-y-3">
+      {/* What's included */}
+      <div className="max-w-xl mx-auto mb-10 pb-8 border-b border-white/[0.08]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-4 text-center font-label-caps">What&apos;s included</p>
+        <ul className="space-y-2.5">
           {features.map((f, i) => (
-            <li key={i} className="flex items-center gap-3 bg-surface-container/30 border border-white/5 px-4 py-3 rounded-lg">
-              <span className="material-symbols-outlined text-primary text-[20px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{f.icon}</span>
-              <span className="text-sm text-on-surface/90">{f.text}</span>
+            <li key={i} className="flex items-center gap-3 bg-[#0F1115] border border-white/[0.08] px-4 py-3 rounded-lg">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0">{f.icon}</span>
+              <span className="text-xs sm:text-sm text-on-surface">{f.text}</span>
             </li>
           ))}
         </ul>
@@ -120,23 +114,23 @@ export default function PremiumMembershipPage() {
       {/* Tier Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
         {/* Monthly */}
-        <div className="glass-panel rounded-2xl p-8 flex flex-col border border-white/10 hover:border-white/20 transition-all duration-300 bg-surface-container/10">
-          <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Monthly</h3>
-          <div className="flex items-baseline gap-1 mt-2 mb-6">
-            <span className="text-4xl font-bold text-primary">{formatDirect(pricing.monthly.price)}</span>
-            <span className="text-sm text-on-surface-variant/70">/month</span>
+        <div className="rounded-xl p-6 sm:p-8 flex flex-col border border-white/[0.08] bg-[#0F1115]">
+          <h3 className="font-headline-sm text-lg text-on-surface mb-1 font-semibold">Monthly</h3>
+          <div className="flex items-baseline gap-1 mt-2 mb-4">
+            <span className="text-3xl sm:text-4xl font-bold text-on-surface">{formatDirect(pricing.monthly.price)}</span>
+            <span className="text-xs text-text-muted">/month</span>
           </div>
-          <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
+          <p className="text-xs text-text-secondary mb-6 flex-grow leading-relaxed">
             Full access to your actor profile and talent listing. Cancel anytime.
           </p>
           {isSubscribed ? (
-            <button disabled className="w-full py-3.5 px-6 rounded-lg bg-surface-container/40 text-on-surface-variant font-button-text text-button-text font-semibold cursor-not-allowed opacity-60 flex items-center justify-center gap-1">
-              <span className="material-symbols-outlined text-[16px]">check</span> Already Subscribed
+            <button disabled className="w-full py-3 px-5 rounded-md bg-[#161920] text-text-muted font-semibold text-xs cursor-not-allowed flex items-center justify-center gap-1">
+              <span className="material-symbols-outlined text-sm">check</span> Already Subscribed
             </button>
           ) : (
             <Link
               href={`/checkout?tier=premium_monthly&currency=${currency}${returnToSuffix}`}
-              className="w-full py-3.5 px-6 rounded-lg border border-primary/40 text-primary font-button-text text-button-text font-semibold hover:bg-primary/10 hover:border-primary transition-all duration-300 flex items-center justify-center text-center"
+              className="w-full py-3 px-5 rounded-md border border-white/10 hover:border-white/20 text-on-surface hover:text-primary font-semibold text-xs transition-colors flex items-center justify-center text-center"
             >
               Subscribe Monthly
             </Link>
@@ -144,31 +138,33 @@ export default function PremiumMembershipPage() {
         </div>
 
         {/* Yearly */}
-        <div className="glass-panel rounded-2xl p-8 flex flex-col border border-primary/50 relative overflow-hidden shadow-[0_0_35px_rgba(242,202,80,0.18)] bg-surface-container/30">
-          <div className="absolute top-0 right-0 bg-[#e9c349] text-black text-[10px] tracking-wider font-bold px-4 py-1.5 rounded-bl-xl uppercase">
-            Best Value
+        <div className="rounded-xl p-6 sm:p-8 flex flex-col border border-primary/30 relative overflow-hidden bg-[#0F1115]">
+          <div className="absolute top-4 right-4">
+            <span className="bg-white/[0.04] text-primary border border-white/10 text-[10px] tracking-wider font-semibold px-2.5 py-0.5 rounded uppercase font-label-caps">
+              Best Value
+            </span>
           </div>
-          <h3 className="font-headline-sm text-headline-sm text-primary mb-1 font-semibold">Yearly</h3>
+          <h3 className="font-headline-sm text-lg text-on-surface mb-1 font-semibold">Yearly</h3>
           <div className="flex items-baseline gap-1 mt-2 mb-1">
-            <span className="text-4xl font-bold text-primary">{formatDirect(pricing.yearly.price)}</span>
-            <span className="text-sm text-on-surface-variant/70">/year</span>
+            <span className="text-3xl sm:text-4xl font-bold text-primary">{formatDirect(pricing.yearly.price)}</span>
+            <span className="text-xs text-text-muted">/year</span>
           </div>
           {savings.savingAmount > 0 && (
-            <p className="text-xs text-primary/80 mb-4 font-semibold">
+            <p className="text-xs text-primary mb-4 font-medium">
               Save {savings.formattedSaving} vs monthly — {savings.monthsFree} months free
             </p>
           )}
-          <p className="text-sm text-on-surface-variant/70 mb-6 flex-grow">
-            Everything in Monthly, billed annually. Best for serious professionals.
+          <p className="text-xs text-text-secondary mb-6 flex-grow leading-relaxed">
+            Everything in Monthly, billed annually. Ideal for working actors and crew.
           </p>
           {isSubscribed ? (
-            <button disabled className="w-full py-3.5 px-6 rounded-lg bg-surface-container/40 text-on-surface-variant font-button-text text-button-text font-semibold cursor-not-allowed opacity-60 flex items-center justify-center gap-1">
-              <span className="material-symbols-outlined text-[16px]">check</span> Already Subscribed
+            <button disabled className="w-full py-3 px-5 rounded-md bg-[#161920] text-text-muted font-semibold text-xs cursor-not-allowed flex items-center justify-center gap-1">
+              <span className="material-symbols-outlined text-sm">check</span> Already Subscribed
             </button>
           ) : (
             <Link
               href={`/checkout?tier=premium_yearly&currency=${currency}${returnToSuffix}`}
-              className="w-full py-3.5 px-6 rounded-lg bg-gradient-to-r from-[#e9c349] to-[#ffe088] text-[#0F1115] font-button-text text-button-text font-bold hover:brightness-110 hover:shadow-[0_0_20px_rgba(242,202,80,0.3)] transition-all duration-300 flex items-center justify-center text-center shadow-lg"
+              className="w-full py-3 px-5 rounded-md bg-primary text-[#08090B] font-semibold text-xs hover:bg-gold-hover transition-colors flex items-center justify-center text-center shadow-sm"
             >
               Subscribe Yearly
             </Link>

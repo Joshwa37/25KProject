@@ -288,48 +288,48 @@ export default function HelpCentrePage() {
   return (
     <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-        <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
-          Help Centre
+      <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+        <div className="inline-block px-3 py-1 mb-4 rounded-md border border-white/10 bg-white/[0.04] text-primary font-label-caps text-xs tracking-wider uppercase font-semibold">
+          Support &amp; Documentation
         </div>
-        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-6 text-balance">
-          How can we help?
+        <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface mb-3 font-bold uppercase tracking-tight">
+          How Can We Help?
         </h1>
-        <p className="font-body-lg text-body-lg text-on-surface-variant">
-          Answers to the questions we get most often. If yours is not here, email us at{" "}
+        <p className="font-body-md text-xs sm:text-sm md:text-base text-text-secondary leading-relaxed">
+          Answers to commonly asked questions across accounts, casting, campaigns, and payments. If yours is not here, email us at{" "}
           <ComposeEmailLink
             subject="Help request"
-            className="text-primary hover:underline break-all"
+            className="text-primary hover:underline break-all font-medium"
           >
             {SITE.email}
           </ComposeEmailLink>{" "}
-          and a person will reply.
+          and a member of our team will assist you.
         </p>
       </div>
 
       {/* Contact routes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 sm:mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10 sm:mb-14">
         {CONTACT_ROUTES.map((route) => (
           <ComposeEmailLink
             key={route.title}
             subject={route.subject}
             body={route.prefill}
-            className="glass-panel rounded-xl p-6 border border-white/5 hover:border-primary/30 transition-all duration-300 flex flex-col gap-3 group w-full h-full text-left"
+            className="bg-[#0F1115] rounded-xl p-5 border border-white/[0.08] hover:border-white/20 transition-colors flex flex-col gap-2.5 group w-full h-full text-left"
           >
             <span
-              className="material-symbols-outlined text-primary text-[26px]"
+              className="material-symbols-outlined text-primary text-xl"
               aria-hidden="true"
             >
               {route.icon}
             </span>
-            <h2 className="font-headline-sm text-base text-on-surface font-bold group-hover:text-primary transition-colors">
+            <h2 className="font-headline-sm text-sm text-on-surface font-semibold group-hover:text-primary transition-colors">
               {route.title}
             </h2>
-            <p className="font-body-md text-sm text-on-surface-variant/80 leading-relaxed flex-grow">
+            <p className="font-body-md text-xs text-text-secondary leading-relaxed flex-grow">
               {route.body}
             </p>
-            <span className="font-button-text text-button-text text-primary flex items-center gap-1 mt-1">
-              Email us
+            <span className="font-label-caps text-xs text-primary flex items-center gap-1 mt-1 font-medium">
+              <span>Email us</span>
               <span className="material-symbols-outlined text-sm" aria-hidden="true">
                 arrow_forward
               </span>
@@ -341,33 +341,33 @@ export default function HelpCentrePage() {
       {/* FAQ */}
       <div className="flex flex-col gap-8 sm:gap-10 max-w-4xl mx-auto">
         {FAQ_GROUPS.map((group) => (
-          <section key={group.title} className="flex flex-col gap-5">
-            <h2 className="font-headline-md text-headline-md text-on-surface flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+          <section key={group.title} className="flex flex-col gap-4">
+            <h2 className="font-headline-sm text-lg sm:text-xl text-on-surface font-semibold flex items-center gap-2 pb-2 border-b border-white/[0.08]">
+              <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">
                 {group.icon}
               </span>
               {group.title}
             </h2>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               {group.items.map((item) => (
                 <details
                   key={item.q}
-                  className="glass-panel rounded-xl border border-white/5 overflow-hidden group"
+                  className="bg-[#0F1115] rounded-xl border border-white/[0.08] overflow-hidden group"
                 >
-                  <summary className="cursor-pointer list-none px-6 py-4 flex items-center justify-between gap-4 text-on-surface hover:text-primary transition-colors font-body-md">
-                    <span className="font-medium">{item.q}</span>
+                  <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-4 text-on-surface hover:text-primary transition-colors font-body-md">
+                    <span className="text-xs sm:text-sm font-medium">{item.q}</span>
                     <span
-                      className="material-symbols-outlined text-on-surface-variant shrink-0 transition-transform duration-300 group-open:rotate-180"
+                      className="material-symbols-outlined text-text-muted shrink-0 text-base transition-transform duration-200 group-open:rotate-180"
                       aria-hidden="true"
                     >
                       expand_more
                     </span>
                   </summary>
-                  <div className="px-6 pb-5 pt-0 flex flex-col gap-3 border-t border-white/5">
+                  <div className="px-5 pb-4 pt-0 flex flex-col gap-2.5 border-t border-white/[0.06]">
                     {item.a.map((para, i) => (
                       <p
                         key={i}
-                        className="font-body-md text-body-md text-on-surface-variant leading-relaxed first:mt-4"
+                        className="font-body-md text-xs sm:text-sm text-text-secondary leading-relaxed first:mt-3"
                       >
                         {para}
                       </p>
@@ -375,9 +375,9 @@ export default function HelpCentrePage() {
                     {item.link && (
                       <Link
                         href={item.link.href}
-                        className="font-button-text text-button-text text-primary hover:underline flex items-center gap-1 w-fit"
+                        className="font-label-caps text-xs text-primary hover:underline flex items-center gap-1 w-fit font-medium pt-1"
                       >
-                        {item.link.label}
+                        <span>{item.link.label}</span>
                         <span className="material-symbols-outlined text-sm" aria-hidden="true">
                           arrow_forward
                         </span>
@@ -392,21 +392,19 @@ export default function HelpCentrePage() {
       </div>
 
       {/* Still stuck */}
-      <div className="glass-panel rounded-xl p-8 border border-primary/20 mt-16 max-w-4xl mx-auto text-center flex flex-col items-center gap-4">
-        <span className="material-symbols-outlined text-primary text-3xl" aria-hidden="true">
+      <div className="bg-[#0F1115] rounded-xl p-8 border border-white/[0.08] mt-14 max-w-4xl mx-auto text-center flex flex-col items-center gap-3">
+        <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
           mail
         </span>
-        <h2 className="font-headline-sm text-headline-sm text-on-surface">Still stuck?</h2>
-        <p className="font-body-md text-body-md text-on-surface-variant max-w-xl">
-          Email us and include as much detail as you can — a link to the campaign or profile, and
-          your receipt reference if it is about a payment. That lets us resolve it on the first
-          reply.
+        <h2 className="font-headline-sm text-lg text-on-surface font-semibold">Still have questions?</h2>
+        <p className="font-body-md text-xs sm:text-sm text-text-secondary max-w-lg leading-relaxed">
+          Email our support desk and include your campaign URL, creator profile link, or receipt reference if your enquiry is regarding a contribution.
         </p>
         <ComposeEmailLink
           subject="Help request"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-[#0F1115] font-button-text text-button-text font-bold rounded-lg hover:brightness-110 transition-all"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-primary text-[#08090B] font-semibold text-xs rounded-md hover:bg-gold-hover transition-colors mt-2"
         >
-          {SITE.email}
+          <span>{SITE.email}</span>
         </ComposeEmailLink>
       </div>
     </div>
