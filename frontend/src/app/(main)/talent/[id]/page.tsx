@@ -113,10 +113,7 @@ export default function TalentProfilePage() {
 
         {/* Profile Details overlay container */}
         <div className="relative h-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop flex items-end pb-12">
-          <div className="bg-[#0E1014]/90 backdrop-blur-md border border-white/[0.08] w-full rounded-xl p-8 flex flex-col md:flex-row items-center md:items-end gap-8 relative overflow-hidden group">
-            {/* Subtle glow */}
-            <div className="absolute -inset-10 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
-
+          <div className="bg-[#0E1014] border border-white/[0.08] w-full rounded-xl p-8 flex flex-col md:flex-row items-center md:items-end gap-8 relative overflow-hidden group">
             {/* Profile image photo avatar */}
             <div className="relative flex-shrink-0 z-10">
               {actorProfile?.photo_url ? (
@@ -142,7 +139,7 @@ export default function TalentProfilePage() {
                   {profile.full_name}
                 </h1>
                 {actorProfile?.actor_type && (
-                  <span className="font-mono text-[10px] uppercase bg-primary/10 text-primary px-3 py-1 border border-primary/20 rounded-full self-center md:self-auto backdrop-blur-md tracking-wider">
+                  <span className="font-mono text-[10px] uppercase bg-primary/10 text-primary px-3 py-1 border border-primary/20 rounded-md self-center md:self-auto tracking-wider">
                     {actorProfile.actor_type}
                   </span>
                 )}

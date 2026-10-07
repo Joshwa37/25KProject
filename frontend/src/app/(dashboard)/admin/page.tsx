@@ -396,7 +396,7 @@ export default function AdminDashboardPage() {
       {/* KPI row */}
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {kpis.map((k) => (
-          <div key={k.label} className="bg-surface-container/60 backdrop-blur-xl border border-white/10 rounded-xl p-6 relative overflow-hidden group">
+          <div key={k.label} className="bg-[#0F1115] border border-white/10 rounded-xl p-6 relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <div className="flex justify-between items-start mb-4 relative z-10">
               <span className="font-label-caps text-label-caps text-on-surface-variant">{k.label}</span>
@@ -443,7 +443,7 @@ export default function AdminDashboardPage() {
 
       {/* Volume chart + review queue */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col">
+        <div className="xl:col-span-2 bg-[#0F1115] border border-white/10 rounded-xl p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">Contribution Volume — 30 Days</h2>
             <span className="font-label-caps text-label-caps text-primary">{formatMoney(s.totalRaised30d)}</span>
@@ -483,7 +483,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Review queue */}
-        <div className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-6 flex flex-col">
+        <div className="bg-[#0F1115] border border-white/10 rounded-xl p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">Review Queue</h2>
             <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface px-2 py-1 rounded border border-white/10">
@@ -556,7 +556,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Campaign monitoring */}
-      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+      <section className="bg-[#0F1115] border border-white/10 rounded-xl overflow-hidden flex flex-col">
         <div className="p-6 border-b border-white/10 bg-surface-container/20">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Campaign Monitoring</h2>
         </div>
@@ -608,7 +608,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Recent payments */}
-      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+      <section className="bg-[#0F1115] border border-white/10 rounded-xl overflow-hidden flex flex-col">
         <div className="p-6 border-b border-white/10 bg-surface-container/20">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Recent Payments</h2>
         </div>
@@ -652,7 +652,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* ── Creator Payout & Withdrawal Requests ────────────────────────────── */}
-      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+      <section className="bg-[#0F1115] border border-white/10 rounded-xl overflow-hidden flex flex-col">
         <div className="p-6 border-b border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-surface-container/20 gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -785,7 +785,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* User registry */}
-      <section className="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden flex flex-col">
+      <section className="bg-[#0F1115] border border-white/10 rounded-xl overflow-hidden flex flex-col">
         <div className="p-6 border-b border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-surface-container/20 gap-4">
           <h2 className="font-headline-sm text-headline-sm text-on-surface">User Registry</h2>
           <div className="relative w-full sm:w-auto">
