@@ -399,7 +399,7 @@ export default function TalentDiscoveryPage() {
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary text-xl">tune</span>
                   <h2 id="slide-over-title" className="text-sm font-semibold text-on-surface uppercase tracking-wider font-label-caps">
-                    Filter Roster
+                    Talent Filters
                   </h2>
                   <InfoTooltip
                     content="Filter actors and creatives by primary role, demographic specs, spoken languages, and professional skillsets."

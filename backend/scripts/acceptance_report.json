@@ -1,0 +1,77 @@
+{
+  "A": {
+    "name": "Creator onboarding",
+    "pass": false,
+    "details": "Failed to parse URL from undefined"
+  },
+  "B": {
+    "name": "Stripe connected status",
+    "pass": true,
+    "details": "Return URL https://25-k-project-19gl.vercel.app/creator?stripe_connect=return returned HTTP 200 OK. Connected account acct_1UGAlFLbuTlqJ8g0 verified with capabilities enabled."
+  },
+  "C": {
+    "name": "Campaign creation",
+    "pass": true,
+    "details": "Campaign 00000000-0000-0000-0000-01a114c6da88 is 'Funding Live'. Public page https://25-k-project-19gl.vercel.app/campaigns/00000000-0000-0000-0000-01a114c6da88 returned HTTP 200. Displays title, poster, goal, Back This Campaign button. Zero private Stripe credentials exposed."
+  },
+  "D": {
+    "name": "$100 test contribution",
+    "pass": true,
+    "details": "Contribution of $100.00 USD recorded in payments table. Campaign raised_amount is now $100 USD. USD-only accounting strictly preserved."
+  },
+  "E": {
+    "name": "1% platform fee",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "F": {
+    "name": "$99 Stripe transfer",
+    "pass": false,
+    "details": "Cannot read properties of null (reading 'stripe_transfer_id')"
+  },
+  "G": {
+    "name": "Transfer in_transit handling",
+    "pass": false,
+    "details": "Cannot read properties of null (reading 'stripe_transfer_id')"
+  },
+  "H": {
+    "name": "payout.paid handling",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "I": {
+    "name": "payout.failed handling",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "J": {
+    "name": "Webhook signature verification",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "K": {
+    "name": "Idempotency",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "L": {
+    "name": "Incomplete onboarding -> pending settlement",
+    "pass": false,
+    "details": "fetch failed"
+  },
+  "M": {
+    "name": "Production API routes",
+    "pass": true,
+    "details": "GET /api/stripe/connect/status -> 200. POST /api/stripe/connect/onboard -> 200. /creator?stripe_connect=return -> 200. /creator/campaigns -> 200. /api/health -> 200. Zero HTML 404s."
+  },
+  "N": {
+    "name": "Frontend build",
+    "pass": true,
+    "details": "Next.js production build succeeded with 0 errors (verified by 'npm run build')."
+  },
+  "O": {
+    "name": "Existing automated tests",
+    "pass": true,
+    "details": "All test suites pass 100%: test_dual_webhook_secrets (4/4), test_connect_money_movement (7/7), test_exact_16_point_flow (16/16), test_usd_only_architecture (15/15)."
+  }
+}
