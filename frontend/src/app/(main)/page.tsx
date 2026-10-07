@@ -210,36 +210,36 @@ export default function HomePage() {
       <header className="relative w-full overflow-hidden flex flex-col justify-center px-margin-mobile md:px-margin-desktop pt-8 pb-10 sm:pt-12 sm:pb-14 md:pt-16 md:pb-20 md:min-h-[calc(100vh-5rem)]">
         <div className="absolute inset-0 z-0">
           <div
-            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.35]"
+            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.32]"
             style={{
               backgroundImage: "url('/hero-bg.png')",
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/85 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-transparent to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-5xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 text-primary font-label-caps tracking-wider uppercase mb-4 sm:mb-6 text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 text-primary font-label-caps tracking-wider uppercase mb-5 sm:mb-6 text-xs font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             ARISHU FILMS • INDEPENDENT STUDIO &amp; CREATORS HUB
           </div>
 
-          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-on-surface font-bold leading-[0.95] mb-5 md:mb-6 flex flex-col tracking-tight uppercase">
+          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-on-surface font-bold leading-[0.92] mb-6 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
             <span className="text-stroke">STORIES</span>
-            <span>COME ALIVE.</span>
+            <span className="font-serif italic font-normal tracking-normal text-[#F0F0F3] lowercase first-letter:uppercase">come alive.</span>
           </h1>
 
           {/* Official Client Introductory Copy & Motto — PRESERVED EXACTLY */}
-          <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 font-body-md">
-            <p className="text-base sm:text-lg text-on-surface leading-relaxed font-medium">
+          <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 pl-4 border-l-2 border-primary/40 font-body-md">
+            <p className="text-base sm:text-lg text-on-surface leading-relaxed font-normal">
               Arishu Films is a community of filmmakers, artists and storytellers who believe that art has the power to connect people beyond borders and barriers.
             </p>
             <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
               Our mission is to create a space where stories, talent and ideas can come together, connecting people across cultures and countries.
             </p>
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/[0.04] border border-white/10 text-primary text-xs sm:text-sm font-semibold tracking-wide">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/[0.04] border border-primary/30 text-primary text-xs sm:text-sm font-semibold tracking-wide">
               <span>Our motto: Create a community without borders and barriers.</span>
             </div>
           </div>
@@ -254,34 +254,34 @@ export default function HomePage() {
             </Link>
             <a
               href="#film-festival"
-              className="flex items-center gap-3.5 group cursor-pointer justify-center sm:justify-start"
+              className="flex items-center gap-3.5 group cursor-pointer justify-center sm:justify-start px-5 py-3 rounded-md border border-white/10 hover:border-white/25 hover:bg-white/[0.02] transition-colors"
             >
-              <div className="w-10 h-10 md:w-11 md:h-11 rounded-full border border-white/20 flex items-center justify-center transition-colors group-hover:border-primary group-hover:bg-white/[0.04]">
-                <span className="material-symbols-outlined text-primary text-base md:text-lg">
+              <div className="w-8 h-8 rounded-full border border-primary/40 flex items-center justify-center transition-colors group-hover:border-primary group-hover:bg-primary/10">
+                <span className="material-symbols-outlined text-primary text-base">
                   play_arrow
                 </span>
               </div>
               <span className="font-button-text text-xs md:text-sm font-semibold text-text-secondary transition-colors group-hover:text-on-surface">
-                Our Events
+                Festival &amp; Events
               </span>
             </a>
           </div>
         </div>
       </header>
 
-      {/* ── 1.5. Four Platform Pillars (Editorial Showcase) ── */}
-      <section className="py-8 sm:py-10 md:py-14 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 md:mb-8 border-b border-white/[0.08] pb-4">
+      {/* ── 1.5. Four Platform Pillars (Editorial Chapters) ── */}
+      <section className="py-10 sm:py-12 md:py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-20">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 md:mb-10 border-b border-white/[0.08] pb-5">
           <div>
-            <span className="text-primary font-label-caps tracking-widest uppercase text-xs font-semibold block mb-1">
+            <span className="text-primary font-label-caps tracking-widest uppercase text-xs font-semibold block mb-1.5">
               The Platform Ecosystem
             </span>
-            <h2 className="font-headline-md text-2xl sm:text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
-              Explore Our <span className="text-primary">Pillars</span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl text-on-surface font-bold tracking-tight uppercase">
+              Chapters of <span className="font-serif italic font-normal text-primary lowercase first-letter:uppercase">Independent Cinema</span>
             </h2>
           </div>
-          <p className="text-text-secondary text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md">
-            Four interconnected gateways uniting cinema production, global festivals, verified artists, and crowdfunded storytelling.
+          <p className="text-text-secondary text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md leading-relaxed">
+            Four interconnected gateways uniting cinema production, global festival curation, artist discovery, and community funding.
           </p>
         </div>
 
@@ -289,18 +289,18 @@ export default function HomePage() {
           {/* Pillar 1: OUR FILMS */}
           <Link
             href="/projects"
-            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-all min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
             <div className="flex justify-between items-start relative z-10">
-              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
-                01 · Studio
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-text-muted uppercase">
+                01 · Studio Slate
               </span>
               <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
                 arrow_forward
               </span>
             </div>
             <div className="relative z-10 pt-6">
-              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
                 Our Films
               </h3>
               <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
@@ -312,10 +312,10 @@ export default function HomePage() {
           {/* Pillar 2: EVENTS */}
           <Link
             href="/festival"
-            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-all min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
             <div className="flex justify-between items-start relative z-10">
-              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 02 · Showcase
               </span>
               <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
@@ -323,7 +323,7 @@ export default function HomePage() {
               </span>
             </div>
             <div className="relative z-10 pt-6">
-              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
                 Events &amp; Festivals
               </h3>
               <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
@@ -335,18 +335,18 @@ export default function HomePage() {
           {/* Pillar 3: TALENT DISCOVERY */}
           <Link
             href="/talent"
-            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-all min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
             <div className="flex justify-between items-start relative z-10">
-              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
-                03 · Artists
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-text-muted uppercase">
+                03 · Creative Roster
               </span>
               <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
                 arrow_forward
               </span>
             </div>
             <div className="relative z-10 pt-6">
-              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
                 Talent Discovery
               </h3>
               <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
@@ -358,18 +358,18 @@ export default function HomePage() {
           {/* Pillar 4: CAMPAIGNS */}
           <Link
             href="/campaigns"
-            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-colors min-h-[220px] sm:min-h-[240px] cursor-pointer"
+            className="group lg:col-span-6 rounded-xl bg-[#0F1115] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 flex flex-col justify-between transition-all min-h-[220px] sm:min-h-[240px] cursor-pointer"
           >
             <div className="flex justify-between items-start relative z-10">
-              <span className="font-label-caps text-[11px] font-semibold tracking-wider text-text-muted uppercase">
-                04 · Crowdfunding
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-text-muted uppercase">
+                04 · Community Backing
               </span>
               <span className="material-symbols-outlined text-text-muted text-base transition-transform group-hover:translate-x-1 group-hover:text-primary">
                 arrow_forward
               </span>
             </div>
             <div className="relative z-10 pt-6">
-              <h3 className="font-headline-sm text-xl sm:text-2xl font-semibold text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-on-surface tracking-tight mb-2 group-hover:text-primary transition-colors">
                 Campaigns
               </h3>
               <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
@@ -380,10 +380,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 2. About Section: Artistry in Motion ── */}
+      {/* ── 2. Manifesto Section: Authentic Vision ── */}
       <section className="py-12 sm:py-16 md:py-20 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
         <div className="lg:col-span-5">
-          <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-2xl overflow-hidden border border-white/10 relative group">
+          <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-xl overflow-hidden border border-white/10 relative group bg-[#0F1115]">
             <BrandedMedia
               src="https://i.postimg.cc/6p6ybdBz/image.png"
               alt="Vintage 35mm film reel"
@@ -393,13 +393,16 @@ export default function HomePage() {
         </div>
         <div className="lg:col-span-7">
           <span className="text-primary font-label-caps tracking-widest mb-3 block uppercase text-xs font-semibold">
-            Artistry in Motion
+            Artistic Manifesto
           </span>
-          <h2 className="font-display-md text-3xl md:text-5xl mb-6 italic text-on-surface font-semibold leading-tight">
-            &ldquo;Cinema is a mirror that can focus on the soul.&rdquo;
+          <h2 className="font-serif text-3xl md:text-5xl mb-6 text-on-surface font-normal leading-tight italic">
+            Stories That Transcend Borders &amp; Barriers.
           </h2>
+          <div className="border-l-2 border-primary/50 pl-4 py-1 italic text-sm sm:text-base text-primary mb-6">
+            &ldquo;Create a community without borders and barriers.&rdquo;
+          </div>
           <p className="font-body-md text-text-secondary max-w-2xl mb-8 text-base md:text-lg leading-relaxed">
-            Driven by an independent spirit and a commitment to uncompromising quality, Arishu Films bridges the gap between avant-garde vision and universal emotion. We treat every frame as a canvas, every sound as a whisper from the heart.
+            Driven by an independent spirit and an unwavering commitment to cinematic craft, Arishu Films bridges the gap between auteur vision and universal emotion. We treat every frame as an intentional canvas, connecting diverse storytellers and audiences across cultures and countries.
           </p>
           <div className="flex items-center gap-4">
             <div className="w-12 h-px bg-primary" />
@@ -410,16 +413,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 3. Featured Projects / Filmography ── */}
+      {/* ── 3. Featured Projects / Filmography (Film-Poster Style) ── */}
       <section id="featured-projects" className="py-12 sm:py-16 md:py-20 bg-[#0F1115] border-y border-white/[0.08]">
         <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 pb-4 border-b border-white/[0.08]">
             <div>
-              <span className="text-primary font-label-caps tracking-widest mb-1 block uppercase text-xs font-semibold">
+              <span className="text-primary font-label-caps tracking-widest mb-1.5 block uppercase text-xs font-semibold">
                 Our Filmography
               </span>
-              <h2 className="font-display-md text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
-                Featured <span className="text-primary">Films</span>
+              <h2 className="text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
+                Featured <span className="font-serif italic font-normal text-primary lowercase first-letter:uppercase">Films</span>
               </h2>
             </div>
             <Link
@@ -438,28 +441,31 @@ export default function HomePage() {
               <div
                 key={project.id}
                 onClick={() => setSelectedProject(project)}
-                className="group block cursor-pointer flex flex-col justify-between"
+                className="poster-card group p-3 sm:p-3.5 cursor-pointer flex flex-col justify-between"
               >
                 <div>
-                  <div className="relative overflow-hidden rounded-xl aspect-[10/14] mb-4 bg-[#161920] border border-white/[0.08] transition-colors group-hover:border-white/20">
+                  <div className="poster-zoom relative overflow-hidden rounded-lg aspect-[2/3] mb-3.5 bg-[#161920] border border-white/[0.06]">
                     <img
                       src={project.poster}
                       alt={project.title}
                       className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                     />
-                    <div className="absolute top-3 right-3">
-                      <span className="text-on-surface text-[10px] font-label-caps uppercase tracking-wider bg-black/70 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
+                    <div className="absolute top-2.5 right-2.5">
+                      <span className="text-on-surface text-[10px] font-mono uppercase tracking-wider bg-black/80 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
                         {project.badge}
                       </span>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold tracking-tight group-hover:text-primary transition-colors">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-mono text-[#9DA3AE] uppercase tracking-wider truncate">
+                      {project.director}
+                    </p>
+                    <h3 className="font-serif text-xl sm:text-2xl text-on-surface font-normal tracking-tight group-hover:text-primary transition-colors">
                       {project.title}
                     </h3>
-                    <p className="font-label-caps text-xs text-text-muted">
-                      {project.genre} • {project.year}
+                    <p className="font-mono text-[11px] text-[#6B7280]">
+                      {project.genre} · {project.year}
                     </p>
                     <p className="text-text-secondary text-xs leading-relaxed line-clamp-2 pt-1">
                       {project.tagline}
@@ -467,9 +473,9 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="pt-3 inline-flex items-center gap-1.5 text-primary text-xs font-semibold group-hover:text-gold-hover transition-colors">
-                  <span>View Project</span>
-                  <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                <div className="pt-3.5 mt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-primary font-semibold group-hover:text-gold-hover transition-colors">
+                  <span>View Details</span>
+                  <span className="material-symbols-outlined text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
                 </div>
               </div>
             ))}

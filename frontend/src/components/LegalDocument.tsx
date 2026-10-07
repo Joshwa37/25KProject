@@ -101,13 +101,14 @@ export default function LegalDocument({
     <div className="flex-grow pt-6 sm:pt-8 md:pt-10 pb-12 sm:pb-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
       {/* Header */}
       <div className="max-w-3xl mb-8 sm:mb-10">
-        <div className="inline-block px-3 py-1 mb-6 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps tracking-widest uppercase">
+        <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-md border border-white/10 bg-white/[0.04] text-primary font-mono text-[11px] tracking-[0.18em] uppercase font-semibold">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
           {eyebrow}
         </div>
-        <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-4 text-balance">
+        <h1 className="font-serif text-3xl sm:text-5xl text-on-surface font-normal tracking-tight mb-4 text-balance">
           {title}
         </h1>
-        <p className="font-label-caps text-label-caps text-on-surface-variant/60 uppercase tracking-widest">
+        <p className="font-mono text-xs text-text-muted tracking-wider">
           {SITE.legalName} &middot; Company No. {SITE.companyNumber} &middot; Last updated {lastUpdated}
         </p>
       </div>
@@ -115,19 +116,19 @@ export default function LegalDocument({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Contents rail */}
         <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
-          <nav aria-label="Contents" className="glass-panel rounded-xl p-5 border border-white/5">
-            <h2 className="font-label-caps text-label-caps text-on-surface uppercase tracking-widest mb-4">
+          <nav aria-label="Contents" className="bg-[#0E1014] rounded-xl p-5 border border-white/[0.08]">
+            <h2 className="font-mono text-xs text-on-surface uppercase tracking-wider mb-4 font-semibold">
               Contents
             </h2>
             <ol className="flex flex-col gap-1.5">
               {sections.map((s, i) => (
-                <li key={s.heading} className="flex gap-2.5 text-sm leading-snug">
-                  <span className="text-on-surface-variant/35 tabular-nums shrink-0 pt-px">
+                <li key={s.heading} className="flex gap-2.5 text-xs leading-snug">
+                  <span className="font-mono text-text-muted tabular-nums shrink-0 pt-px">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <a
                     href={`#${sectionSlug(s.heading)}`}
-                    className="text-on-surface-variant hover:text-primary transition-colors"
+                    className="text-text-secondary hover:text-primary transition-colors font-sans"
                   >
                     {s.heading}
                   </a>
@@ -139,7 +140,7 @@ export default function LegalDocument({
 
         {/* Document body */}
         <article className="lg:col-span-8 xl:col-span-9 flex flex-col gap-10">
-          <div className="glass-panel rounded-xl p-6 md:p-8 border-l-4 border-l-primary flex flex-col gap-4">
+          <div className="bg-[#0E1014] rounded-xl p-6 md:p-8 border-l-2 border-l-primary/80 border border-white/[0.08] flex flex-col gap-4">
             <Blocks blocks={intro} />
           </div>
 
@@ -149,35 +150,35 @@ export default function LegalDocument({
               id={sectionSlug(section.heading)}
               className="scroll-mt-28 flex flex-col gap-4"
             >
-              <h2 className="font-headline-sm text-headline-sm text-on-surface flex items-baseline gap-3">
-                <span className="font-label-caps text-label-caps text-primary/70 tabular-nums shrink-0">
+              <h2 className="font-serif text-xl sm:text-2xl text-on-surface font-normal flex items-baseline gap-3">
+                <span className="font-mono text-xs text-primary/80 tabular-nums shrink-0 font-semibold">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 {section.heading}
               </h2>
-              <div className="flex flex-col gap-4 border-l border-white/5 pl-4 md:pl-6">
+              <div className="flex flex-col gap-4 border-l border-white/[0.06] pl-4 md:pl-6">
                 <Blocks blocks={section.blocks} />
               </div>
             </section>
           ))}
 
           {/* Footer actions */}
-          <div className="glass-panel rounded-xl p-6 md:p-8 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4">
+          <div className="bg-[#0E1014] rounded-xl p-6 md:p-8 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4">
             <div>
-              <p className="font-body-md text-on-surface mb-1">Questions about this document?</p>
+              <p className="font-serif text-base text-on-surface mb-1">Questions about this document?</p>
               <ComposeEmailLink
                 subject={`Question about the ${title}`}
-                className="font-body-md text-primary hover:underline break-all"
+                className="font-mono text-xs text-primary hover:underline break-all"
               >
                 {SITE.email}
               </ComposeEmailLink>
             </div>
             <Link
               href={related.href}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-white/10 text-on-surface hover:text-primary hover:border-primary/50 transition-all font-button-text text-button-text shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-white/15 bg-white/[0.02] hover:bg-white/[0.06] text-on-surface hover:text-primary transition-all font-mono text-xs uppercase tracking-wider font-semibold shrink-0"
             >
               {related.label}
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-sm" aria-hidden="true">
                 arrow_forward
               </span>
             </Link>

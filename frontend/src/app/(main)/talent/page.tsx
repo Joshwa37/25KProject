@@ -318,14 +318,14 @@ export default function TalentDiscoveryPage() {
       <section className="mb-8 sm:mb-10 flex flex-col items-center text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 mb-4">
           <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-          <span className="text-primary font-label-caps tracking-wider uppercase text-xs font-semibold">
+          <span className="text-primary font-mono tracking-[0.18em] uppercase text-xs font-semibold">
             Arishu Creative Roster
           </span>
         </div>
-        <h1 className="font-display-md text-3xl sm:text-4xl md:text-5xl text-on-surface uppercase font-bold tracking-tight mb-2">
-          Discover Extraordinary <span className="text-primary">Artists</span>
+        <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-on-surface font-normal tracking-tight mb-2">
+          Discover Extraordinary <span className="italic text-primary">Artists</span>
         </h1>
-        <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mb-6 font-body-md leading-relaxed">
+        <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mb-6 font-sans leading-relaxed">
           Connect directly with verified actors, directors, screenwriters, and cinematographers ready for bold independent casting.
         </p>
         <div className="w-full max-w-2xl relative">
@@ -334,7 +334,7 @@ export default function TalentDiscoveryPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search artists by name, creative role, craft, or language..."
-            className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-3 pl-11 pr-4 text-on-surface focus:border-primary outline-none text-xs sm:text-sm"
+            className="w-full bg-[#0C0E12] border border-white/10 rounded-md py-3 pl-11 pr-4 text-on-surface focus:border-primary/60 outline-none text-xs sm:text-sm transition-colors"
           />
           <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-lg">
             search
@@ -351,12 +351,12 @@ export default function TalentDiscoveryPage() {
       </section>
 
       {/* Top Filter Bar: [ Filters ] button + Count + Active Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-[#0F1115] border border-white/[0.08] rounded-xl p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-[#0E1014] border border-white/[0.08] rounded-xl p-4">
         <div className="flex items-center gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => setIsFilterDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-[#08090B] hover:bg-gold-hover transition-colors text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-[#08090B] hover:bg-gold-hover transition-colors font-mono text-xs tracking-wider uppercase font-semibold cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">tune</span>
             <span>Filter Roster</span>
@@ -371,15 +371,15 @@ export default function TalentDiscoveryPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer underline ml-2"
+              className="font-mono text-xs text-text-muted hover:text-primary transition-colors cursor-pointer underline ml-2"
             >
               Reset all filters ({activeFilterCount})
             </button>
           )}
         </div>
 
-        <p className="text-text-muted font-body-md text-xs">
-          Showing <span className="text-on-surface font-semibold">{filteredTalents.length}</span> verified creators
+        <p className="text-text-muted font-mono text-xs">
+          Showing <span className="text-champagne font-semibold">{filteredTalents.length}</span> verified creators
         </p>
       </div>
 
@@ -818,33 +818,35 @@ export default function TalentDiscoveryPage() {
               <Link
                 key={talent.id}
                 href={`/talent/${talent.id}`}
-                className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/[0.08] hover:border-white/20 transition-colors bg-[#0F1115]"
+                className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-white/[0.08] hover:border-primary/40 transition-colors bg-[#0E1014]"
               >
-                <Avatar
-                  src={talent.image}
-                  name={talent.name}
-                  size="lg"
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
-                />
+                <div className="absolute inset-0 w-full h-full overflow-hidden">
+                  <Avatar
+                    src={talent.image}
+                    name={talent.name}
+                    size="lg"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
+                  />
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/60 to-transparent pointer-events-none"></div>
 
                 <div className="absolute bottom-0 w-full p-5 flex flex-col gap-1 z-10">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-headline-sm text-base md:text-lg text-on-surface font-semibold truncate max-w-[200px] group-hover:text-primary transition-colors">
+                      <h3 className="font-serif text-lg md:text-xl text-on-surface font-normal truncate max-w-[200px] group-hover:text-primary transition-colors">
                         {talent.name}
                       </h3>
-                      <p className="font-label-caps text-xs text-primary font-medium tracking-wider mt-0.5 capitalize">
+                      <p className="font-mono text-xs text-champagne/90 font-medium tracking-wide mt-0.5 capitalize">
                         {talent.role}
                       </p>
                     </div>
                     {talent.is_subscribed && (
-                      <span className="bg-white/[0.04] text-primary border border-white/10 px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider">
+                      <span className="bg-black/75 backdrop-blur-sm text-primary border border-white/10 px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider">
                         Verified
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 mt-3 text-text-muted text-xs font-label-caps">
+                  <div className="flex items-center gap-3 mt-3 text-text-muted text-xs font-mono">
                     <span className="flex items-center gap-1 truncate">
                       <span className="material-symbols-outlined text-xs text-primary">location_on</span>
                       {talent.location}

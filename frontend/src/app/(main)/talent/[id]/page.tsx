@@ -113,7 +113,7 @@ export default function TalentProfilePage() {
 
         {/* Profile Details overlay container */}
         <div className="relative h-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop flex items-end pb-12">
-          <div className="glass-panel w-full rounded-xl p-8 flex flex-col md:flex-row items-center md:items-end gap-8 relative overflow-hidden group">
+          <div className="bg-[#0E1014]/90 backdrop-blur-md border border-white/[0.08] w-full rounded-xl p-8 flex flex-col md:flex-row items-center md:items-end gap-8 relative overflow-hidden group">
             {/* Subtle glow */}
             <div className="absolute -inset-10 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
 
@@ -121,35 +121,35 @@ export default function TalentProfilePage() {
             <div className="relative flex-shrink-0 z-10">
               {actorProfile?.photo_url ? (
                 <img
-                  className="w-32 h-32 md:w-48 md:h-48 rounded-full border-2 border-primary/30 object-cover shadow-2xl"
+                  className="w-32 h-32 md:w-48 md:h-48 rounded-full border border-primary/40 object-cover shadow-2xl"
                   alt={`${profile.full_name} profile avatar`}
                   src={actorProfile.photo_url}
                 />
               ) : (
-                <div className="w-32 h-32 md:w-48 md:h-48 rounded-full border-2 border-primary/30 bg-[#1C1F26] flex items-center justify-center text-on-surface shadow-2xl">
-                  <span className="material-symbols-outlined text-[64px] text-on-surface-variant">person</span>
+                <div className="w-32 h-32 md:w-48 md:h-48 rounded-full border border-primary/40 bg-[#161920] flex items-center justify-center text-on-surface shadow-2xl">
+                  <span className="material-symbols-outlined text-[64px] text-text-muted">person</span>
                 </div>
               )}
               {actorProfile?.availability_status === "available" && (
-                <div className="absolute bottom-2 right-2 w-4.5 h-4.5 bg-success rounded-full border-2 border-surface-container shadow-lg" title="Currently Available"></div>
+                <div className="absolute bottom-2 right-2 w-4 h-4 bg-emerald-500 rounded-full border-2 border-[#0E1014] shadow-lg" title="Currently Available"></div>
               )}
             </div>
 
             {/* Meta Identity */}
             <div className="flex-grow text-center md:text-left z-10">
               <div className="flex flex-col md:flex-row md:items-center gap-4 mb-2">
-                <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-white text-glow tracking-tight font-bold">
+                <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-normal tracking-tight">
                   {profile.full_name}
                 </h1>
                 {actorProfile?.actor_type && (
-                  <span className="font-label-caps text-[10px] uppercase bg-primary/10 text-primary px-3 py-1 border border-primary/20 rounded-full self-center md:self-auto backdrop-blur-md">
+                  <span className="font-mono text-[10px] uppercase bg-primary/10 text-primary px-3 py-1 border border-primary/20 rounded-full self-center md:self-auto backdrop-blur-md tracking-wider">
                     {actorProfile.actor_type}
                   </span>
                 )}
               </div>
 
               {profile.bio && (
-                <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-6">
+                <p className="font-sans text-xs sm:text-sm md:text-base text-text-secondary max-w-2xl mb-6 leading-relaxed">
                   {profile.bio}
                 </p>
               )}
@@ -158,9 +158,9 @@ export default function TalentProfilePage() {
                 {actorProfile?.email && (
                   <a
                     href={`mailto:${actorProfile.email}`}
-                    className="bg-primary text-on-primary font-button-text text-button-text px-8 py-3 rounded hover:bg-primary-fixed transition-colors flex items-center gap-2"
+                    className="bg-primary text-[#08090B] font-mono text-xs uppercase tracking-wider font-semibold px-6 py-2.5 rounded-md hover:bg-gold-hover transition-colors flex items-center gap-2"
                   >
-                    <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    <span className="material-symbols-outlined text-base">
                       mail
                     </span>
                     Contact Creator
@@ -171,9 +171,9 @@ export default function TalentProfilePage() {
                     href={deploymentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="border border-primary/50 text-primary hover:bg-primary/10 hover:border-primary font-button-text text-button-text px-6 py-3 rounded transition-colors flex items-center gap-2 shadow-lg"
+                    className="border border-white/15 bg-white/[0.02] hover:bg-white/[0.06] text-champagne font-mono text-xs uppercase tracking-wider px-5 py-2.5 rounded-md transition-colors flex items-center gap-2 shadow-sm"
                   >
-                    <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+                    <span className="material-symbols-outlined text-base">open_in_new</span>
                     View Portfolio
                   </a>
                 )}
@@ -184,9 +184,9 @@ export default function TalentProfilePage() {
                         href={actorProfile.social_links.instagram}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-11 h-11 bg-white/5 border border-white/10 hover:border-primary text-on-surface hover:text-primary rounded flex items-center justify-center transition-colors"
+                        className="w-10 h-10 bg-white/[0.03] border border-white/10 hover:border-primary/50 text-text-secondary hover:text-primary rounded-md flex items-center justify-center transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+                        <span className="material-symbols-outlined text-base">photo_camera</span>
                       </a>
                     )}
                     {actorProfile?.social_links?.twitter && (
@@ -194,9 +194,9 @@ export default function TalentProfilePage() {
                         href={actorProfile.social_links.twitter}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-11 h-11 bg-white/5 border border-white/10 hover:border-primary text-on-surface hover:text-primary rounded flex items-center justify-center transition-colors"
+                        className="w-10 h-10 bg-white/[0.03] border border-white/10 hover:border-primary/50 text-text-secondary hover:text-primary rounded-md flex items-center justify-center transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">alternate_email</span>
+                        <span className="material-symbols-outlined text-base">alternate_email</span>
                       </a>
                     )}
                     {actorProfile?.social_links?.imdb && (
@@ -204,9 +204,9 @@ export default function TalentProfilePage() {
                         href={actorProfile.social_links.imdb}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-11 h-11 bg-white/5 border border-white/10 hover:border-primary text-on-surface hover:text-primary rounded flex items-center justify-center transition-colors"
+                        className="w-10 h-10 bg-white/[0.03] border border-white/10 hover:border-primary/50 text-text-secondary hover:text-primary rounded-md flex items-center justify-center transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">movie</span>
+                        <span className="material-symbols-outlined text-base">movie</span>
                       </a>
                     )}
                   </div>
@@ -215,21 +215,21 @@ export default function TalentProfilePage() {
             </div>
 
             {/* Quick Stats sidebar (Desktop Only) */}
-            <div className="hidden lg:flex flex-col gap-6 pl-8 border-l border-white/10 z-10 text-xs text-left">
+            <div className="hidden lg:flex flex-col gap-6 pl-8 border-l border-white/[0.08] z-10 text-xs text-left">
               {actorProfile?.availability_status && (
                 <div>
-                  <p className="font-label-caps text-on-surface-variant uppercase mb-1">Status</p>
-                  <p className="font-body-md text-primary flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[16px] text-primary">event_available</span>
-                    {actorProfile.availability_status.toUpperCase()}
+                  <p className="font-mono text-[10px] text-text-muted uppercase tracking-wider mb-1">Status</p>
+                  <p className="font-mono text-xs text-primary flex items-center gap-1.5 uppercase font-semibold">
+                    <span className="material-symbols-outlined text-sm text-primary">event_available</span>
+                    {actorProfile.availability_status}
                   </p>
                 </div>
               )}
               {actorProfile?.location && (
                 <div>
-                  <p className="font-label-caps text-on-surface-variant uppercase mb-1">Base Location</p>
-                  <p className="font-body-md text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[16px]">location_on</span>
+                  <p className="font-mono text-[10px] text-text-muted uppercase tracking-wider mb-1">Base Location</p>
+                  <p className="font-mono text-xs text-champagne flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm text-primary">location_on</span>
                     {actorProfile.location}
                   </p>
                 </div>
@@ -246,34 +246,34 @@ export default function TalentProfilePage() {
           <div className="lg:col-span-4 flex flex-col gap-gutter">
             {/* Casting Specs Card */}
             {hasCastingSpecs && (
-              <div className="glass-panel p-6 rounded-lg flex flex-col gap-4">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4">
-                  <span className="material-symbols-outlined text-primary">person_search</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Casting Specifications</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl flex flex-col gap-4">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4">
+                  <span className="material-symbols-outlined text-primary text-lg">person_search</span>
+                  <h2 className="font-serif text-lg text-on-surface font-normal">Casting Specifications</h2>
                 </div>
-                <div className="space-y-3 font-body-md text-sm text-on-surface-variant">
+                <div className="space-y-3 font-sans text-xs text-text-secondary">
                   {actorProfile?.gender && (
-                    <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                      <span>Gender</span>
-                      <span className="text-on-surface font-semibold capitalize">{actorProfile.gender}</span>
+                    <div className="flex justify-between items-center border-b border-white/[0.06] pb-2">
+                      <span className="font-mono text-[11px] text-text-muted uppercase">Gender</span>
+                      <span className="text-on-surface font-medium capitalize">{actorProfile.gender}</span>
                     </div>
                   )}
                   {actorProfile?.height && (
-                    <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                      <span>Height</span>
-                      <span className="text-on-surface font-semibold">{actorProfile.height} cm</span>
+                    <div className="flex justify-between items-center border-b border-white/[0.06] pb-2">
+                      <span className="font-mono text-[11px] text-text-muted uppercase">Height</span>
+                      <span className="text-on-surface font-medium">{actorProfile.height} cm</span>
                     </div>
                   )}
                   {actorProfile?.weight && (
-                    <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                      <span>Weight</span>
-                      <span className="text-on-surface font-semibold">{actorProfile.weight}</span>
+                    <div className="flex justify-between items-center border-b border-white/[0.06] pb-2">
+                      <span className="font-mono text-[11px] text-text-muted uppercase">Weight</span>
+                      <span className="text-on-surface font-medium">{actorProfile.weight}</span>
                     </div>
                   )}
                   {actorProfile?.skin_tone && (
                     <div className="flex justify-between items-center pb-1">
-                      <span>Skin Tone</span>
-                      <span className="text-on-surface font-semibold capitalize">{actorProfile.skin_tone}</span>
+                      <span className="font-mono text-[11px] text-text-muted uppercase">Skin Tone</span>
+                      <span className="text-on-surface font-medium capitalize">{actorProfile.skin_tone}</span>
                     </div>
                   )}
                 </div>
@@ -282,16 +282,16 @@ export default function TalentProfilePage() {
 
             {/* Skills disciplines Card */}
             {actorProfile?.skills && actorProfile.skills.length > 0 && (
-              <div className="glass-panel p-6 rounded-lg flex flex-col gap-4">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4">
-                  <span className="material-symbols-outlined text-primary">psychology</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Core Disciplines</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl flex flex-col gap-4">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4">
+                  <span className="material-symbols-outlined text-primary text-lg">psychology</span>
+                  <h2 className="font-serif text-lg text-on-surface font-normal">Core Disciplines</h2>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-2">
+                <div className="flex flex-wrap gap-2 pt-1">
                   {actorProfile.skills.map((skill: string, index: number) => (
                     <span
                       key={index}
-                      className="border border-white/10 text-on-surface-variant font-label-caps text-[10px] px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default"
+                      className="border border-white/10 text-champagne/90 font-mono text-[10px] px-3 py-1.5 rounded-full hover:border-primary/50 transition-colors cursor-default bg-white/[0.02]"
                     >
                       {skill}
                     </span>
@@ -302,16 +302,16 @@ export default function TalentProfilePage() {
 
             {/* Languages spoken card */}
             {actorProfile?.languages && actorProfile.languages.length > 0 && (
-              <div className="glass-panel p-6 rounded-lg flex flex-col gap-4">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4">
-                  <span className="material-symbols-outlined text-primary">translate</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Languages Spoken</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl flex flex-col gap-4">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4">
+                  <span className="material-symbols-outlined text-primary text-lg">translate</span>
+                  <h2 className="font-serif text-lg text-on-surface font-normal">Languages Spoken</h2>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-2">
+                <div className="flex flex-wrap gap-2 pt-1">
                   {actorProfile.languages.map((lang: string, index: number) => (
                     <span
                       key={index}
-                      className="border border-white/10 text-on-surface-variant font-label-caps text-[10px] px-3 py-1 rounded bg-white/[0.01]"
+                      className="border border-white/10 text-champagne/90 font-mono text-[10px] px-3 py-1 rounded-full bg-white/[0.02]"
                     >
                       {lang}
                     </span>
@@ -326,20 +326,20 @@ export default function TalentProfilePage() {
             
             {/* Visual Portfolio gallery items */}
             {actorProfile?.photos && (actorProfile.photos ?? []).length > 0 && (
-              <div className="glass-panel p-6 rounded-lg">
-                <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-6">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">movie_filter</span>
-                    <h2 className="font-headline-sm text-headline-sm text-on-surface">Curated Gallery</h2>
+                    <span className="material-symbols-outlined text-primary text-lg">movie_filter</span>
+                    <h2 className="font-serif text-lg sm:text-xl text-on-surface font-normal">Curated Gallery</h2>
                   </div>
                   {actorProfile?.showreel_url && (
                     <a
                       href={actorProfile.showreel_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-button-text text-button-text text-primary hover:text-primary-fixed transition-colors flex items-center gap-1 text-sm"
+                      className="font-mono text-xs text-primary hover:text-gold-hover transition-colors flex items-center gap-1 uppercase tracking-wider font-semibold"
                     >
-                      View Showreel <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                      View Showreel <span className="material-symbols-outlined text-sm">arrow_forward</span>
                     </a>
                   )}
                 </div>
@@ -347,7 +347,7 @@ export default function TalentProfilePage() {
                   {(actorProfile.photos ?? []).map((photoUrl: string, idx: number) => (
                     <div
                       key={idx}
-                      className={`relative rounded overflow-hidden group border border-white/5 aspect-square ${
+                      className={`relative rounded-md overflow-hidden group border border-white/[0.08] aspect-square ${
                         idx === 0 && (actorProfile.photos ?? []).length > 2 ? "col-span-2 row-span-2 aspect-video md:aspect-auto" : ""
                       }`}
                     >
@@ -364,17 +364,17 @@ export default function TalentProfilePage() {
 
             {/* Project Website Link (LinkedIn Style Attachment Card) */}
             {deploymentUrl && (
-              <div className="glass-panel p-6 rounded-lg">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4 mb-6">
-                  <span className="material-symbols-outlined text-primary text-[20px]">link</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Portfolio Project Link</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4 mb-6">
+                  <span className="material-symbols-outlined text-primary text-lg">link</span>
+                  <h2 className="font-serif text-lg sm:text-xl text-on-surface font-normal">Portfolio Project Link</h2>
                 </div>
 
                 <a
                   href={deploymentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block bg-[#0c0e12] border border-white/5 hover:border-primary/30 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
+                  className="block bg-[#121418] border border-white/[0.08] hover:border-primary/40 rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group"
                 >
                   <div className="flex flex-col md:flex-row items-stretch">
                     {/* Left Side: Thumbnail Preview or Link Icon */}
@@ -391,10 +391,10 @@ export default function TalentProfilePage() {
                     {/* Right Side: Metadata Description */}
                     <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
                       <div>
-                        <h5 className="font-semibold text-on-surface group-hover:text-primary transition-colors text-sm mb-1 line-clamp-1">
+                        <h5 className="font-serif text-base text-on-surface group-hover:text-primary transition-colors mb-1 line-clamp-1">
                           {deploymentName || "My Project Live Site"}
                         </h5>
-                        <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed font-sans">
                           Explore the interactive casting portfolio and creative works. Click to open the live deployed site in a new browser window.
                         </p>
                       </div>
@@ -411,10 +411,10 @@ export default function TalentProfilePage() {
 
             {/* Experience / Industry record */}
             {actorProfile?.previous_work_links && actorProfile.previous_work_links.length > 0 && (
-              <div className="glass-panel p-6 rounded-lg">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4 mb-6">
-                  <span className="material-symbols-outlined text-primary">history</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Industry Record & Projects</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4 mb-6">
+                  <span className="material-symbols-outlined text-primary text-lg">history</span>
+                  <h2 className="font-serif text-lg sm:text-xl text-on-surface font-normal">Industry Record & Projects</h2>
                 </div>
                 <div className="pl-4 border-l border-white/10 relative space-y-4 pb-2">
                   {actorProfile.previous_work_links.map((link: string, idx: number) => (
@@ -424,9 +424,9 @@ export default function TalentProfilePage() {
                         href={link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm font-semibold text-primary hover:underline flex items-center gap-2 py-0.5"
+                        className="text-xs sm:text-sm font-mono text-champagne hover:text-primary flex items-center gap-2 py-0.5"
                       >
-                        <span className="material-symbols-outlined text-[16px]">link</span>
+                        <span className="material-symbols-outlined text-sm">link</span>
                         Project Link #{idx + 1}
                       </a>
                     </div>
@@ -437,19 +437,19 @@ export default function TalentProfilePage() {
 
             {/* Awards & recognitions */}
             {actorProfile?.awards && actorProfile.awards.length > 0 && (
-              <div className="glass-panel p-6 rounded-lg">
-                <div className="flex items-center gap-2 border-b border-white/5 pb-4 mb-6">
-                  <span className="material-symbols-outlined text-primary">emoji_events</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Accolades & Recognition</h2>
+              <div className="bg-[#0E1014] border border-white/[0.08] p-6 rounded-xl">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4 mb-6">
+                  <span className="material-symbols-outlined text-primary text-lg">emoji_events</span>
+                  <h2 className="font-serif text-lg sm:text-xl text-on-surface font-normal">Accolades & Recognition</h2>
                 </div>
                 <ul className="space-y-3">
                   {actorProfile.awards.map((award: string, idx: number) => (
                     <li
                       key={idx}
-                      className="flex items-center gap-3 text-sm text-on-surface-variant bg-white/[0.01] border border-white/5 p-3 rounded-lg"
+                      className="flex items-center gap-3 text-xs sm:text-sm text-text-secondary bg-[#14161C] border border-white/[0.06] p-3 rounded-lg"
                     >
-                      <span className="material-symbols-outlined text-primary text-[20px]">military_tech</span>
-                      <span className="font-semibold text-on-surface">{award}</span>
+                      <span className="material-symbols-outlined text-primary text-base">military_tech</span>
+                      <span className="font-medium text-on-surface">{award}</span>
                     </li>
                   ))}
                 </ul>

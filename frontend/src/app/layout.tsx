@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
-import { Montserrat, Inter, JetBrains_Mono } from "next/font/google";
+import { Cormorant_Garamond, Montserrat, Inter, JetBrains_Mono } from "next/font/google";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import SessionExpiredDialog from "@/components/SessionExpiredDialog";
 import "./globals.css";
 
-// The three text faces go through next/font: it self-hosts the files from our
-// own origin, inlines the @font-face CSS, and reserves metrics to avoid layout
-// shift. Loading them from a raw <link> instead cost all of that and added a
-// blocking round-trip to a third-party origin on every page.
+// The fonts are loaded through next/font: self-hosted, inlined @font-face CSS,
+// and reserved metrics to eliminate layout shifts.
+const cormorant = Cormorant_Garamond({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
@@ -53,7 +59,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`dark ${cormorant.variable} ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         {/* Material Symbols stays on a <link>: next/font/google does not serve

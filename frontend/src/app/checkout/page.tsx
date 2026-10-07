@@ -167,22 +167,22 @@ export default function CheckoutPage() {
       {/* Background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary/5 rounded-full blur-[120px] pointer-events-none z-0"></div>
 
-      <div className="glass-panel rounded-xl w-full max-w-lg z-10 p-6 md:p-10 shadow-2xl relative">
+      <div className="bg-[#0E1014] border border-white/[0.08] rounded-2xl w-full max-w-lg z-10 p-6 md:p-10 shadow-2xl relative">
 
         {/* Header */}
         {step !== 3 && (
           <div className="text-center mb-8 relative">
             <Link
               href="/membership"
-              className="absolute left-0 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 text-sm"
+              className="absolute left-0 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 text-sm font-mono text-xs uppercase tracking-wider"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span> Back
             </Link>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[10px] tracking-widest uppercase font-bold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[10px] tracking-widest uppercase font-mono font-semibold mb-3">
               <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>crown</span>
               Membership
             </div>
-            <h1 className="font-headline-md text-headline-md text-on-surface">Confirm Subscription</h1>
+            <h1 className="font-serif text-2xl sm:text-3xl text-on-surface font-normal">Confirm Subscription</h1>
           </div>
         )}
 
@@ -239,8 +239,8 @@ export default function CheckoutPage() {
         {step === 2 && (
           <div className="animate-fade-in">
             <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface text-base font-bold">Checkout Summary</h2>
-              <span className="text-primary font-bold">{formatDisplayAmount(amount)}</span>
+              <h2 className="font-serif text-lg text-on-surface font-normal">Checkout Summary</h2>
+              <span className="text-primary font-bold font-mono">{formatDisplayAmount(amount)}</span>
             </div>
 
 
@@ -300,7 +300,7 @@ export default function CheckoutPage() {
               <div className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-20"></div>
               <span className="material-symbols-outlined text-4xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
-            <h2 className="font-headline-md text-headline-md text-on-surface mb-2">You&rsquo;re subscribed!</h2>
+            <h2 className="font-serif text-2xl sm:text-3xl text-on-surface font-normal mb-2">You&rsquo;re subscribed!</h2>
             <p className="text-sm text-on-surface-variant max-w-xs mb-6">
               Your <strong className="text-on-surface">{tierName}</strong> membership is now active. Head to your portfolio to upload your actor profile and get listed in the Talent directory.
             </p>

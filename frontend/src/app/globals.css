@@ -72,13 +72,18 @@
   --color-on-error: #FFFFFF;
   --color-on-error-container: #FCA5A5;
 
-  /* Dedicated Component Surfaces */
+  /* Dedicated Component Surfaces & Filmic Tones */
   --color-input-bg: #0C0E12;
   --color-input-border: rgba(255, 255, 255, 0.12);
   --color-modal-bg: #121419;
   --color-tooltip-bg: #171A21;
   --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-hairline: rgba(255, 255, 255, 0.08);
   --color-divider: rgba(255, 255, 255, 0.06);
+  --color-surface-warm: #111317;
+  --color-champagne: #E6D5AC;
+  --color-gold-muted: #B89730;
+  --color-gold-hairline: rgba(212, 175, 55, 0.15);
 
   /* ── 2. Restrained Radius Scale ── */
   --radius-xs: 0.25rem;      /* 4px */
@@ -97,6 +102,7 @@
   --spacing-base: 8px;
 
   /* ── 4. Typography Scale & Fonts ── */
+  --font-serif: var(--font-serif), "Cormorant Garamond", Georgia, serif;
   --font-headline-md: "Montserrat", sans-serif;
   --font-body-lg: "Inter", sans-serif;
   --font-body-md: "Inter", sans-serif;
@@ -211,8 +217,41 @@ body {
   }
 }
 
-.hero-overlay {
-  background: linear-gradient(to bottom, rgba(8, 9, 11, 0.2) 0%, rgba(8, 9, 11, 1) 100%);
+/* ── Editorial Typography & Filmic Aesthetics ── */
+.font-serif {
+  font-family: var(--font-serif), "Cormorant Garamond", Georgia, serif;
+}
+
+/* ── Film-Poster & Editorial Cards ── */
+.poster-card {
+  background-color: #0F1115;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
+}
+
+.poster-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background-color: #121419;
+}
+
+.poster-zoom,
+.poster-zoom img {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .poster-zoom,
+.group:hover .poster-zoom img,
+.poster-card:hover .poster-zoom,
+.poster-card:hover .poster-zoom img {
+  transform: scale(1.03);
+}
+
+.editorial-divider {
+  border: 0;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 /* ── Restrained Scrollbars ── */
