@@ -60,6 +60,8 @@ const isOriginAllowed = (origin) => {
   if (!origin) return true; // server-to-server, curl, mobile, same-origin
   if (allowedOrigins.includes(origin)) return true;
   if (vercelPreviewPattern.test(origin)) return true;
+  // Production and preview Vercel apps
+  if (/^https:\/\/25-k-project(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
   // Allow official Arishu domain
   if (/^https:\/\/([a-z0-9-]+\.)?arishufilms\.com$/i.test(origin)) return true;
   // Allow local development ports
@@ -84,7 +86,9 @@ const isOriginAllowed = (origin) => {
 const DEFAULT_APP_ORIGIN = (
   process.env.PUBLIC_APP_URL ||
   allowedOrigins.find((o) => /^https:\/\//i.test(o)) ||
-  "http://localhost:3000"
+  (process.env.VERCEL || process.env.NODE_ENV === "production"
+    ? "https://25-k-project-19gl.vercel.app"
+    : "http://localhost:3000")
 ).replace(/\/+$/, "");
 
 function normaliseOrigin(value) {
@@ -2957,6 +2961,71 @@ async function getUserIdByStripeAccountId(stripeAccountId) {
   return null;
 }
 
+/**
+ * Helper to create a Stripe Standard connected account.
+ * Supports standard Accounts API and falls back to Accounts v2 if enforced by Stripe.
+ */
+async function createStandardConnectedAccount(user, profile) {
+  try {
+    const account = await stripe.accounts.create({
+      type: "standard",
+      email: user.email || profile?.email || undefined,
+      metadata: {
+        userId: user.id,
+        platform: "Arishu Films",
+        role: profile?.role || "creator",
+      },
+    });
+    return account;
+  } catch (stripeErr) {
+    if (
+      stripe.v2?.core?.accounts &&
+      (stripeErr.message?.includes("Accounts v1") ||
+        stripeErr.message?.includes("/v2/core/accounts") ||
+        stripeErr.message?.includes("accounts-v2"))
+    ) {
+      console.log("[Stripe Connect] Creating Standard account via Accounts v2 API...");
+      const v2Account = await stripe.v2.core.accounts.create({
+        contact_email: user.email || profile?.email || undefined,
+        display_name: profile?.full_name || "Arishu Films Creator",
+        identity: { country: "US" },
+        dashboard: "full",
+        defaults: {
+          responsibilities: {
+            losses_collector: "stripe",
+            fees_collector: "stripe",
+          },
+        },
+        configuration: {
+          merchant: {
+            capabilities: {
+              card_payments: {
+                requested: true,
+              },
+            },
+          },
+          recipient: {
+            capabilities: {
+              stripe_balance: {
+                stripe_transfers: {
+                  requested: true,
+                },
+              },
+            },
+          },
+        },
+        metadata: {
+          userId: user.id,
+          platform: "Arishu Films",
+          role: profile?.role || "creator",
+        },
+      });
+      return v2Account;
+    }
+    throw stripeErr;
+  }
+}
+
 // ── Endpoint 2b: Create Stripe Connect Standard Onboarding Session ───────────
 app.post("/api/stripe/connect/onboard", async (req, res) => {
   if (!stripe) {
@@ -2982,84 +3051,73 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
     } catch (_) {}
 
     let stripeAccountId = await getCreatorStripeAccountId(user.id);
+    let account = null;
 
-    // 2. If no Stripe account exists yet, create a Standard connected account
+    // 2. Check existing account: verify it is accessible under the active Stripe credentials
+    if (stripeAccountId) {
+      try {
+        account = await stripe.accounts.retrieve(stripeAccountId);
+      } catch (retrieveErr) {
+        console.warn(
+          `[Stripe Connect] Existing account ${stripeAccountId} for creator ${user.id} cannot be accessed with current Stripe credentials (${retrieveErr.message}). Re-creating connected account.`
+        );
+        stripeAccountId = null;
+        account = null;
+      }
+    }
+
+    // 3. If no valid accessible Stripe account exists, create a fresh Standard connected account
     if (!stripeAccountId) {
       try {
-        const account = await stripe.accounts.create({
-          type: "standard",
-          email: user.email || profile?.email || undefined,
-          metadata: {
-            userId: user.id,
-            platform: "Arishu Films",
-            role: profile?.role || "creator",
-          },
-        });
+        account = await createStandardConnectedAccount(user, profile);
         stripeAccountId = account.id;
-      } catch (stripeErr) {
-        // If Stripe requires Accounts v2 for Standard accounts
-        if (stripe.v2?.core?.accounts && (stripeErr.message?.includes("Accounts v1") || stripeErr.message?.includes("/v2/core/accounts"))) {
-          console.log("[Stripe Connect] Creating Standard account via Accounts v2 API...");
-          const v2Account = await stripe.v2.core.accounts.create({
-            contact_email: user.email || profile?.email || undefined,
-            display_name: profile?.full_name || "Arishu Films Creator",
-            identity: { country: "US" },
-            dashboard: "full",
-            defaults: {
-              responsibilities: {
-                losses_collector: "stripe",
-                fees_collector: "stripe",
-              },
-            },
-            configuration: {
-              merchant: {
-                capabilities: {
-                  card_payments: {
-                    requested: true,
-                  },
-                },
-              },
-              recipient: {
-                capabilities: {
-                  stripe_balance: {
-                    stripe_transfers: {
-                      requested: true,
-                    },
-                  },
-                },
-              },
-            },
-            metadata: {
-              userId: user.id,
-              platform: "Arishu Films",
-              role: profile?.role || "creator",
-            },
+      } catch (createErr) {
+        console.error(`[Stripe Connect] Account creation error: ${createErr.message}`);
+        if (createErr.message && createErr.message.includes("signed up for Connect")) {
+          return res.status(400).json({
+            error: "Stripe Connect is not yet activated on the platform Stripe account. The platform owner must activate Connect at https://dashboard.stripe.com/connect.",
+            connectSetupRequired: true,
           });
-          stripeAccountId = v2Account.id;
-        } else {
-          console.error("Stripe account creation error:", stripeErr.message);
-          if (stripeErr.message && stripeErr.message.includes("signed up for Connect")) {
-            return res.status(400).json({
-              error: "Stripe Connect is not yet activated on the platform Stripe account. The platform owner must activate Connect at https://dashboard.stripe.com/connect.",
-              connectSetupRequired: true,
-            });
-          }
-          return res.status(500).json({ error: "Could not initialise your Stripe account. Please try again." });
         }
+        return res.status(500).json({ error: "Could not initialise your Stripe account. Please try again." });
       }
 
       // Persist to profiles and fallback store
       await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
-      console.log(`[Stripe Connect] Created Standard account ${stripeAccountId} for creator ${user.id}`);
+      console.log(`[Stripe Connect] Created & saved Standard account ${stripeAccountId} for creator ${user.id}`);
     }
 
-    // 3. Create Stripe-hosted AccountLink for onboarding
-    const accountLink = await stripe.accountLinks.create({
-      account: stripeAccountId,
-      refresh_url: `${origin}/creator?stripe_connect=refresh`,
-      return_url: `${origin}/creator?stripe_connect=return`,
-      type: "account_onboarding",
-    });
+    // 4. Create Stripe-hosted AccountLink for onboarding
+    let accountLink;
+    try {
+      accountLink = await stripe.accountLinks.create({
+        account: stripeAccountId,
+        refresh_url: `${origin}/creator?stripe_connect=refresh`,
+        return_url: `${origin}/creator?stripe_connect=return`,
+        type: "account_onboarding",
+      });
+    } catch (linkErr) {
+      // If AccountLink fails because the existing account was deleted or revoked in Stripe
+      if (
+        linkErr.message?.includes("does not have access") ||
+        linkErr.message?.includes("No such account")
+      ) {
+        console.warn(
+          `[Stripe Connect] Account ${stripeAccountId} rejected for link creation (${linkErr.message}). Re-creating account...`
+        );
+        account = await createStandardConnectedAccount(user, profile);
+        stripeAccountId = account.id;
+        await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
+        accountLink = await stripe.accountLinks.create({
+          account: stripeAccountId,
+          refresh_url: `${origin}/creator?stripe_connect=refresh`,
+          return_url: `${origin}/creator?stripe_connect=return`,
+          type: "account_onboarding",
+        });
+      } else {
+        throw linkErr;
+      }
+    }
 
     return res.status(200).json({
       success: true,
@@ -3067,7 +3125,13 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
       stripeAccountId,
     });
   } catch (err) {
-    console.error("Error in /api/stripe/connect/onboard:", err);
+    console.error(`[Stripe Connect Onboard Error] ${err.type || "Error"}: ${err.message} (code: ${err.code || "none"})`);
+    if (err.message && err.message.includes("signed up for Connect")) {
+      return res.status(400).json({
+        error: "Stripe Connect is not yet activated on the platform Stripe account. The platform owner must activate Connect at https://dashboard.stripe.com/connect.",
+        connectSetupRequired: true,
+      });
+    }
     return res.status(500).json({ error: "Could not start Stripe onboarding. Please try again." });
   }
 });
@@ -3102,10 +3166,13 @@ app.get("/api/stripe/connect/status", async (req, res) => {
       account = await stripe.accounts.retrieve(stripeAccountId);
     } catch (retrieveErr) {
       console.warn(`Could not retrieve Stripe account ${stripeAccountId}:`, retrieveErr.message);
+      const isNotFound =
+        retrieveErr.message?.includes("does not have access") ||
+        retrieveErr.message?.includes("No such account");
       return res.status(200).json({
         success: true,
         connected: false,
-        onboardingStatus: "pending",
+        onboardingStatus: isNotFound ? "not_connected" : "pending",
         chargesEnabled: false,
         payoutsEnabled: false,
         detailsSubmitted: false,
@@ -4759,8 +4826,8 @@ async function processPendingSettlementsForCreator(creatorId) {
     console.log(`[Connect Auto-Disburse] Found ${pendingSettlements.length} pending settlement(s) for creator ${creatorId}. Executing automated transfers...`);
 
     for (const settlement of pendingSettlements) {
-      if (settlement.campaigns?.status === "Closed") {
-        await executeAutomatedStripePayout(settlement, creatorId, settlement.campaigns.title);
+      if (settlement.campaigns?.status === "Closed" || settlement.campaigns?.status === "Completed") {
+        await executeAutomatedStripePayout(settlement, creatorId, settlement.campaigns?.title);
       }
     }
   } catch (err) {
@@ -5759,6 +5826,10 @@ if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
 app.checkCampaignDeadlines = checkCampaignDeadlines;
 app.verifyCampaignDeletionEligibility = verifyCampaignDeletionEligibility;
 app.auditAccountDeletionState = auditAccountDeletionState;
+app.processPendingSettlementsForCreator = processPendingSettlementsForCreator;
+app.executeAutomatedStripePayout = executeAutomatedStripePayout;
+app.ensureCampaignSettlementRecord = ensureCampaignSettlementRecord;
+app.handleConnectAccountUpdated = handleConnectAccountUpdated;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test" && !process.env.VERCEL) {

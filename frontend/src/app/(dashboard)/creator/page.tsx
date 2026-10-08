@@ -46,6 +46,7 @@ export default function CreatorDashboardPage() {
   // verification is a barrier for nothing — the client's words: "no need to set
   // up a Stripe account just [for] that talent profile".
   const [hasCampaigns, setHasCampaigns] = useState(false);
+  const [hasPendingSettlement, setHasPendingSettlement] = useState(false);
   const [stripeError, setStripeError] = useState("");
 
 
@@ -154,6 +155,12 @@ export default function CreatorDashboardPage() {
         .select("id", { head: true, count: "exact" })
         .eq("creator_id", session.user.id)
         .then(({ count }) => setHasCampaigns((count ?? 0) > 0));
+      supabase
+        .from("campaign_payouts")
+        .select("id", { head: true, count: "exact" })
+        .eq("creator_id", session.user.id)
+        .eq("status", "pending")
+        .then(({ count }) => setHasPendingSettlement((count ?? 0) > 0));
 
       // Check return from Stripe onboarding
       if (typeof window !== "undefined") {
@@ -542,6 +549,18 @@ export default function CreatorDashboardPage() {
                   )}
                 </div>
               </div>
+
+              {hasPendingSettlement && stripeStatus !== "connected" && (
+                <div className="mt-4 p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2.5">
+                  <span className="material-symbols-outlined text-amber-400 text-base shrink-0 mt-0.5">warning</span>
+                  <div>
+                    <p className="font-semibold text-amber-300">Stripe connection required</p>
+                    <p className="text-[#9DA3AE] mt-0.5 leading-relaxed">
+                      Your campaign has closed, but the settlement is waiting for Stripe Connect onboarding to complete. Once connected, your payout transfer will execute automatically.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {stripeError && (
                 <div className="mt-3 p-3 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-center gap-2">
