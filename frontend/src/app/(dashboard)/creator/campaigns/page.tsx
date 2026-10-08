@@ -81,6 +81,106 @@ const STATUS_PRESENTATION: Record<string, { label: string; className: string }> 
   "Closed":       { label: "Closed",        className: "bg-error/20 text-error" },
 };
 
+export interface DeletionEligibility {
+  eligible: boolean;
+  blockReason: string | null;
+  error: string | null;
+  statusNote: string;
+  financialStatusLabel: string | null;
+  lifecycleStage: string;
+  hasFinancialHistory: boolean;
+  raisedAmount: number;
+  backersCount: number;
+}
+
+export function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligibility) {
+  const payout = c.campaign_payouts?.[0];
+  const hasFunds = Number(c.raised_amount) > 0 || Number(c.backers_count) > 0;
+
+  // Authoritative backend financialStatusLabel if available
+  const effectiveLabel = eligibility?.financialStatusLabel || (() => {
+    if (!hasFunds && !payout) return null;
+    if (!payout) return "Settlement in progress";
+    if (
+      payout.status === "rejected" ||
+      payout.stripe_transfer_status === "failed" ||
+      payout.stripe_transfer_error ||
+      (payout.admin_notes && payout.admin_notes.toLowerCase().includes("fail"))
+    ) {
+      return "Payout failed";
+    }
+    if (payout.status === "paid" || payout.paid_at) {
+      return "Payout completed";
+    }
+    if (payout.stripe_transfer_id || payout.stripe_transfer_status === "transferred") {
+      if (
+        payout.admin_notes &&
+        payout.admin_notes.toLowerCase().includes("transferred") &&
+        !payout.admin_notes.toLowerCase().includes("bank payout") &&
+        payout.status !== "in_transit"
+      ) {
+        return "Transferred to Stripe";
+      }
+      return "Payout pending";
+    }
+    return "Settlement in progress";
+  })();
+
+  if (!effectiveLabel) {
+    return {
+      label: null,
+      badgeClass: "",
+      icon: "",
+      tooltip: "",
+    };
+  }
+
+  switch (effectiveLabel) {
+    case "Settlement in progress":
+      return {
+        label: "Settlement in progress",
+        badgeClass: "bg-amber-500/10 text-amber-400 border border-amber-500/25",
+        icon: "hourglass_top",
+        tooltip: "Platform is processing settlement transfer to your Stripe connected account.",
+      };
+    case "Transferred to Stripe":
+      return {
+        label: "Transferred to Stripe",
+        badgeClass: "bg-sky-500/10 text-sky-400 border border-sky-500/25",
+        icon: "sync_alt",
+        tooltip: "Funds reached your Stripe connected account; disbursement to your bank is queued.",
+      };
+    case "Payout pending":
+      return {
+        label: "Payout pending",
+        badgeClass: "bg-indigo-500/10 text-indigo-300 border border-indigo-500/25",
+        icon: "pending",
+        tooltip: "Payout to your external bank account is in transit via Stripe.",
+      };
+    case "Payout completed":
+      return {
+        label: "Payout completed",
+        badgeClass: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/25",
+        icon: "check_circle",
+        tooltip: "Stripe confirmed that the payout was paid. Campaign is eligible for deletion.",
+      };
+    case "Payout failed":
+      return {
+        label: "Payout failed",
+        badgeClass: "bg-error/10 text-error border border-error/25",
+        icon: "error",
+        tooltip: "Stripe payout failed. Please verify your banking details in Stripe dashboard.",
+      };
+    default:
+      return {
+        label: effectiveLabel,
+        badgeClass: "bg-white/5 text-[#9DA3AE] border border-white/10",
+        icon: "info",
+        tooltip: effectiveLabel,
+      };
+  }
+}
+
 const COUNTRIES_LIST = [
   "United Kingdom",
   "Ireland",
@@ -166,6 +266,7 @@ export default function CreatorCampaignsPage() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteModalCampaign, setDeleteModalCampaign] = useState<Campaign | null>(null);
+  const [eligibilityMap, setEligibilityMap] = useState<Record<string, DeletionEligibility>>({});
 
   // Extend / Close state
   const [showExtend, setShowExtend] = useState(false);
@@ -191,11 +292,32 @@ export default function CreatorCampaignsPage() {
     try {
       const { data, error: err } = await supabase
         .from("campaigns")
-        .select("*, campaign_payouts(id, status, bank_transfer_reference, net_payout_amount, invoice_number)")
+        .select("*, campaign_payouts(id, status, bank_transfer_reference, net_payout_amount, invoice_number, stripe_transfer_id, stripe_transfer_status, stripe_transfer_error, admin_notes, paid_at)")
         .eq("creator_id", userId)
         .order("created_at", { ascending: false });
       if (err) throw err;
-      setCampaigns(data || []);
+      const activeData = (data || []).filter((c: Campaign) => c.review_note !== "DELETED_BY_CREATOR");
+      setCampaigns(activeData);
+
+      // Authoritatively fetch backend deletion eligibility for all creator campaigns
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token && activeData.length > 0) {
+        Promise.allSettled(
+          activeData.map((c: Campaign) =>
+            apiFetch<DeletionEligibility>(`/api/creator/campaigns/${c.id}/deletion-eligibility`, {
+              headers: authHeaders(session.access_token),
+            }).then((eligibility) => ({ id: c.id, eligibility }))
+          )
+        ).then((results) => {
+          const map: Record<string, DeletionEligibility> = {};
+          for (const r of results) {
+            if (r.status === "fulfilled" && r.value?.eligibility) {
+              map[r.value.id] = r.value.eligibility;
+            }
+          }
+          setEligibilityMap(map);
+        }).catch(() => {});
+      }
 
       // If a campaign's deadline has elapsed, nudge the server-side audit so the
       // row flips to Closed while the creator is looking at it.
@@ -209,13 +331,13 @@ export default function CreatorCampaignsPage() {
       // Fire-and-forget: the audit is idempotent, and the creator should never be
       // blocked on it. The bearer token is sent so the endpoint can be locked
       // down server-side without breaking this caller.
-      const hasExpiredPending = (data || []).some((c: Campaign) => getDaysLeft(c) === 0 && c.status !== "Closed");
+      const hasExpiredPending = activeData.some((c: Campaign) => getDaysLeft(c) === 0 && c.status !== "Closed");
       if (hasExpiredPending) {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session: deadlineSession } } = await supabase.auth.getSession();
         fetch(`${BACKEND_URL}/api/creator/campaigns/check-deadlines`, {
           method: "POST",
-          headers: session?.access_token
-            ? { Authorization: `Bearer ${session.access_token}` }
+          headers: deadlineSession?.access_token
+            ? { Authorization: `Bearer ${deadlineSession.access_token}` }
             : undefined,
         }).catch(() => {});
       }
@@ -1253,6 +1375,9 @@ export default function CreatorCampaignsPage() {
                   {/* Days left + Status row */}
                   {(() => {
                     const isClosed = c.status === "Closed" || getDaysLeft(c) === 0;
+                    const eligibility = eligibilityMap[c.id];
+                    const finStatus = getFinancialStatusInfo(c, eligibility);
+
                     return (
                       <>
                         <div className="flex items-center justify-between text-xs mb-3">
@@ -1272,6 +1397,27 @@ export default function CreatorCampaignsPage() {
                             {isClosed ? "Ended" : `${getDaysLeft(c)}d left`}
                           </span>
                         </div>
+
+                        {/* Financial Status Badge on Closed Campaigns */}
+                        {isClosed && finStatus.label && (
+                          <div className="mb-3 px-3 py-2 rounded-lg bg-[#0C0E12] border border-white/[0.06] flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className={`material-symbols-outlined text-[15px] shrink-0 ${
+                                finStatus.label === "Payout completed" ? "text-emerald-400" :
+                                finStatus.label === "Payout failed" ? "text-error" :
+                                finStatus.label === "Transferred to Stripe" ? "text-sky-400" : "text-amber-400"
+                              }`}>
+                                {finStatus.icon}
+                              </span>
+                              <span className="text-[11px] font-medium text-[#F0F0F3] truncate">
+                                {finStatus.label}
+                              </span>
+                            </div>
+                            <span className={`text-[9px] font-mono font-semibold uppercase px-2 py-0.5 rounded ${finStatus.badgeClass} shrink-0`}>
+                              {finStatus.label === "Payout completed" ? "Payout Paid" : "In Progress"}
+                            </span>
+                          </div>
+                        )}
 
                         {/* Actions */}
                         {isClosed ? (
@@ -1295,16 +1441,45 @@ export default function CreatorCampaignsPage() {
                               </span>
                               {downloadingInvoiceId === c.id ? "PDF..." : "Invoice"}
                             </button>
-                            {!hasContributions(c) && (
-                              <button
-                                onClick={() => handleDelete(c)}
-                                title="Delete this campaign permanently"
-                                className="col-span-2 mt-1 w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-md border border-error/30 text-error hover:bg-error/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">delete</span>
-                                Delete
-                              </button>
-                            )}
+
+                            {/* Authoritative Deletion Action */}
+                            <div className="col-span-2 mt-1">
+                              {eligibility?.eligible ? (
+                                <button
+                                  onClick={() => handleDelete(c)}
+                                  title="Delete this campaign"
+                                  className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-md border border-error/30 text-error hover:bg-error/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">delete</span>
+                                  Delete Campaign
+                                </button>
+                              ) : (
+                                <div className="flex flex-col gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(c)}
+                                    title={eligibility?.error || "Deletion currently unavailable"}
+                                    className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-md border border-white/10 text-[#6B7280] bg-white/[0.02] hover:border-white/20 hover:text-[#9DA3AE] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">lock</span>
+                                    Delete Unavailable
+                                  </button>
+                                  <p className="text-[10px] text-[#6B7280] text-center leading-tight">
+                                    {eligibility?.statusNote || (
+                                      finStatus.label === "Settlement in progress"
+                                        ? "Settlement in progress — deletion will be available after funds are transferred."
+                                        : finStatus.label === "Transferred to Stripe"
+                                        ? "Transferred to Stripe — deletion will be available after Stripe confirms the payout."
+                                        : finStatus.label === "Payout pending"
+                                        ? "Payout pending — deletion will be available after Stripe confirms the payout."
+                                        : finStatus.label === "Payout failed"
+                                        ? "Payout failed — resolve the payout issue in Stripe before deleting this campaign."
+                                        : "Payout must be completed before deletion is unlocked"
+                                    )}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         ) : (
                           <div>
@@ -1363,6 +1538,7 @@ export default function CreatorCampaignsPage() {
       {deleteModalCampaign && (
         <DeleteCampaignModal
           campaign={deleteModalCampaign}
+          eligibility={eligibilityMap[deleteModalCampaign.id]}
           onClose={() => setDeleteModalCampaign(null)}
           onDeleted={(id) => {
             setCampaigns((prev) => prev.filter((x) => x.id !== id));
@@ -1385,12 +1561,19 @@ export default function CreatorCampaignsPage() {
 
 interface DeleteCampaignModalProps {
   campaign: Campaign;
+  eligibility?: DeletionEligibility;
   onClose: () => void;
   onDeleted: (campaignId: string) => void;
   onCloseCampaign: (campaign: Campaign) => void;
 }
 
-function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: DeleteCampaignModalProps) {
+function DeleteCampaignModal({
+  campaign,
+  eligibility,
+  onClose,
+  onDeleted,
+  onCloseCampaign,
+}: DeleteCampaignModalProps) {
   const [step, setStep] = useState<1 | 2>(1); // 1: confirm / warning, 2: OTP
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1398,7 +1581,11 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
   const [maskedPhone, setMaskedPhone] = useState("");
   const [cooldown, setCooldown] = useState(0);
 
-  const hasFunds = hasContributions(campaign);
+  const finStatus = getFinancialStatusInfo(campaign, eligibility);
+  const isEligible = eligibility?.eligible ?? false;
+  const hasHistory =
+    eligibility?.hasFinancialHistory ??
+    (Number(campaign.raised_amount) > 0 || Number(campaign.backers_count) > 0);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -1476,7 +1663,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#F0F0F3]">
-              {hasFunds ? "Campaign Has Contributions" : "Delete Campaign"}
+              {!isEligible ? "Campaign Deletion Unavailable" : "Delete Campaign"}
             </h2>
             <p className="text-xs text-[#9DA3AE] font-mono truncate max-w-xs">{campaign.title}</p>
           </div>
@@ -1489,24 +1676,49 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
           </div>
         )}
 
-        {hasFunds ? (
-          /* CAMPAIGN HAS CONTRIBUTIONS -> BLOCKED FROM DELETION */
+        {!isEligible ? (
+          /* BLOCKED FROM DELETION -> EXPLAIN FINANCIAL STATUS */
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 space-y-2">
-              <p className="font-semibold text-white">This campaign cannot be deleted.</p>
+            <div className="p-4 rounded-xl bg-[#0F1115] border border-amber-500/25 text-xs text-amber-200 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-white">Deletion Unavailable</span>
+                {finStatus.label && (
+                  <span className={`text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded ${finStatus.badgeClass}`}>
+                    {finStatus.label}
+                  </span>
+                )}
+              </div>
               <p className="leading-relaxed text-[#9DA3AE]">
-                Campaigns that have received contributions cannot be deleted because their payment, settlement and transaction history must remain available for financial processing and record keeping.
+                {eligibility?.error ||
+                  (eligibility?.lifecycleStage === "PAYOUT_PENDING"
+                    ? "Funds are currently in transit via Stripe Connect. Deletion remains blocked until Stripe webhook payout.paid confirms that the payout was paid."
+                    : eligibility?.lifecycleStage === "TRANSFER_PAID"
+                    ? "Funds have reached your Stripe connected account balance. Deletion remains blocked until Stripe confirms that the payout was paid."
+                    : eligibility?.lifecycleStage === "TRANSFER_PENDING"
+                    ? "Settlement and creator transfer are currently in progress. Deletion will be unlocked once settlement and Stripe payout are completed."
+                    : eligibility?.lifecycleStage === "PAYOUT_FAILED"
+                    ? "A Stripe payout failed for this campaign and requires resolution in your Stripe dashboard before deletion can be unlocked."
+                    : "Campaigns with active or in-transit financial operations cannot be deleted until all settlements and payouts are confirmed.")}
               </p>
               <div className="pt-2 border-t border-white/[0.08] space-y-1 text-white font-mono text-xs">
-                <p>• Total Raised: <strong>${(Number(campaign.raised_amount) || 0).toFixed(2)}</strong></p>
+                <p>• Total Raised: <strong>${(Number(campaign.raised_amount) || 0).toFixed(2)} USD</strong></p>
                 <p>• Backers: <strong>{campaign.backers_count || 0}</strong></p>
-                <p>• Status: <strong>{campaign.status}</strong></p>
+                <p>• Lifecycle Status: <strong>{eligibility?.lifecycleStage || campaign.status}</strong></p>
+                {eligibility?.statusNote && (
+                  <p className="text-[#9DA3AE]">• Note: {eligibility.statusNote}</p>
+                )}
               </div>
             </div>
 
-            <p className="text-xs text-[#9DA3AE] leading-relaxed">
-              If you wish to end fundraising, you can <strong>close the campaign</strong> instead. Closing frees your active campaign slot while safely preserving the financial history.
-            </p>
+            {campaign.status !== "Closed" ? (
+              <p className="text-xs text-[#9DA3AE] leading-relaxed">
+                If you wish to end fundraising, you can <strong>close the campaign</strong> instead. Closing frees your active campaign slot and starts the settlement process.
+              </p>
+            ) : (
+              <p className="text-xs text-[#9DA3AE] leading-relaxed">
+                Once Stripe webhook <span className="text-emerald-400 font-mono">payout.paid</span> confirms that the payout was paid, campaign deletion will automatically become available.
+              </p>
+            )}
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
@@ -1514,7 +1726,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
                 onClick={onClose}
                 className="px-4 py-2 rounded-md text-xs font-semibold text-[#9DA3AE] hover:text-[#F0F0F3] bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 transition-colors"
               >
-                Cancel
+                Close
               </button>
               {campaign.status !== "Closed" && (
                 <button
@@ -1528,11 +1740,32 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
             </div>
           </div>
         ) : step === 1 ? (
-          /* $0 CAMPAIGN -> STEP 1 CONFIRMATION */
+          /* STEP 1: CONFIRMATION (ELIGIBLE) */
           <div className="space-y-4">
-            <p className="text-xs text-[#9DA3AE] leading-relaxed">
-              Are you sure you want to permanently delete <strong>&quot;{campaign.title}&quot;</strong>? This campaign has received zero contributions and will be permanently erased along with its artwork.
-            </p>
+            {hasHistory ? (
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
+                <div className="flex items-center gap-1.5 text-emerald-400 font-semibold text-xs">
+                  <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                  <span>Payout Completed — Eligible for Deletion</span>
+                </div>
+                <p className="text-xs text-[#9DA3AE] leading-relaxed">
+                  The campaign can now be deleted because Stripe confirmed that the payout was paid (${(Number(campaign.raised_amount) || 0).toFixed(2)} USD).
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-[#9DA3AE] leading-relaxed">
+                Are you sure you want to permanently delete <strong>&quot;{campaign.title}&quot;</strong>? This campaign has received zero contributions; the campaign and associated user-facing data will be permanently deleted.
+              </p>
+            )}
+
+            {hasHistory && (
+              <div className="p-3 rounded-lg bg-[#0F1115] border border-white/[0.08] text-xs text-[#9DA3AE] space-y-1.5 leading-relaxed">
+                <p className="font-medium text-[#F0F0F3]">Financial Records Preserved</p>
+                <p>
+                  Financial transaction and settlement records will be retained for financial audit purposes. Deleting will remove this campaign from your creator workspace and public directories.
+                </p>
+              </div>
+            )}
 
             <p className="text-xs text-amber-300 bg-amber-500/10 p-3 rounded-md border border-amber-500/20">
               For security, a verification code will be sent to your registered phone number.
@@ -1558,7 +1791,7 @@ function DeleteCampaignModal({ campaign, onClose, onDeleted, onCloseCampaign }: 
             </div>
           </div>
         ) : (
-          /* $0 CAMPAIGN -> STEP 2 OTP VERIFICATION */
+          /* STEP 2: OTP VERIFICATION */
           <form onSubmit={handleConfirmDelete} className="space-y-4">
             <p className="text-xs text-[#9DA3AE] leading-relaxed">
               We sent a verification code to your registered phone number ending in{" "}

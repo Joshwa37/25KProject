@@ -87,7 +87,18 @@ export interface Campaign {
   /** Why a campaign was rejected — shown back to the creator. */
   review_note?: string | null;
   /** Settlement details from campaign_payouts */
-  campaign_payouts?: { id: string; status: string; bank_transfer_reference?: string | null; net_payout_amount?: number | null; invoice_number?: string | null }[] | null;
+  campaign_payouts?: {
+    id: string;
+    status: string;
+    bank_transfer_reference?: string | null;
+    net_payout_amount?: number | null;
+    invoice_number?: string | null;
+    stripe_transfer_id?: string | null;
+    stripe_transfer_status?: string | null;
+    stripe_transfer_error?: string | null;
+    admin_notes?: string | null;
+    paid_at?: string | null;
+  }[] | null;
 }
 
 /** public.payments — the confirmed-donation ledger */
