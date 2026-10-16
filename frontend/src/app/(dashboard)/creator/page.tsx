@@ -98,21 +98,23 @@ export default function CreatorDashboardPage() {
     }
   };
 
-  const fetchStripeStatus = async () => {
+  const fetchStripeStatus = async (): Promise<StripeConnectStatus | null> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
+      if (!session?.access_token) return null;
       const data = await apiFetch<StripeConnectStatus>("/api/stripe/connect/status", {
         headers: authHeaders(session.access_token),
       });
       setStripeStatus(data.onboardingStatus || "not_connected");
       setStripeChargesEnabled(Boolean(data.chargesEnabled));
       setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
+      return data;
     } catch (err) {
       // A failure here is not actionable by the creator — the Connect card just
       // stays on its "not connected" default. Surfacing the reason in the
       // console keeps a routing/deployment fault diagnosable instead of silent.
       console.warn("Could not fetch Stripe Connect status:", errorMessage(err));
+      return null;
     }
   };
 
@@ -142,6 +144,8 @@ export default function CreatorDashboardPage() {
   };
 
   useEffect(() => {
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
         router.push("/login?redirectTo=/creator");
@@ -162,12 +166,41 @@ export default function CreatorDashboardPage() {
         .eq("status", "pending")
         .then(({ count }) => setHasPendingSettlement((count ?? 0) > 0));
 
-      // Check return from Stripe onboarding
+      // Check return from Stripe onboarding with automated status polling
       if (typeof window !== "undefined") {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get("stripe_connect") === "return") {
-          setSuccess("Returned from Stripe onboarding. Checking account status...");
-          fetchStripeStatus();
+          setSuccess("Returned from Stripe onboarding. Checking account verification status...");
+          
+          let pollAttempts = 0;
+          const maxAttempts = 5;
+          pollInterval = setInterval(async () => {
+            pollAttempts++;
+            const statusData = await fetchStripeStatus();
+            
+            if (statusData?.onboardingStatus === "connected") {
+              if (pollInterval) clearInterval(pollInterval);
+              setSuccess("Stripe account successfully connected! Automated creator payouts are now active.");
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+              }
+            } else if (statusData?.onboardingStatus === "action_required") {
+              if (pollInterval) clearInterval(pollInterval);
+              setSuccess("");
+              setStripeError("Additional information is required by Stripe to enable payouts. Please complete setup below.");
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+              }
+            } else if (pollAttempts >= maxAttempts) {
+              if (pollInterval) clearInterval(pollInterval);
+              if (statusData?.onboardingStatus === "pending") {
+                setSuccess("Stripe account details submitted. Verification is pending with Stripe.");
+              }
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+              }
+            }
+          }, 2500);
         } else if (urlParams.get("stripe_connect") === "refresh") {
           setStripeError("Stripe onboarding session expired or refreshed. Please click below to resume.");
         }
@@ -184,7 +217,10 @@ export default function CreatorDashboardPage() {
       fetchStripeStatus();
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -484,6 +520,8 @@ export default function CreatorDashboardPage() {
                     content={
                       stripeStatus === "connected"
                         ? "Stripe onboarding completed. Automated creator payouts and 1% platform fee deductions are active. Payouts are disbursed directly to your bank through Stripe."
+                        : stripeStatus === "pending"
+                        ? "Your Stripe account details have been submitted and are being verified by Stripe. Automated creator payouts will activate once verification is complete."
                         : stripeStatus === "action_required"
                         ? "Additional verification details are due on your Stripe account. Complete setup on Stripe to enable automated payouts."
                         : "Connect your Stripe Standard account to receive creator payouts. Stripe securely handles identity verification, KYC, and bank information through its hosted onboarding. Arishu Films does not collect your Stripe KYC or bank details."
@@ -495,12 +533,16 @@ export default function CreatorDashboardPage() {
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">verified</span> Connected
                     </span>
+                  ) : stripeStatus === "pending" ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-sky-500/10 text-sky-300 border border-sky-500/20 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">hourglass_empty</span> Verification Pending
+                    </span>
                   ) : stripeStatus === "action_required" ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                      Action Required
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">warning</span> Action Required
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/5 text-[#9DA3AE] border border-white/10">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/5 text-[#9DA3AE] border border-white/10 flex items-center gap-1">
                       Not Connected
                     </span>
                   )}
@@ -519,6 +561,23 @@ export default function CreatorDashboardPage() {
                         <span className="material-symbols-outlined text-[16px]">open_in_new</span>
                       )}
                       Manage Stripe Account
+                    </button>
+                  ) : stripeStatus === "pending" ? (
+                    <button
+                      onClick={async () => {
+                        setStripeConnecting(true);
+                        await fetchStripeStatus();
+                        setStripeConnecting(false);
+                      }}
+                      disabled={stripeConnecting}
+                      className="w-full sm:w-auto px-5 py-2.5 border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {stripeConnecting ? (
+                        <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                      ) : (
+                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                      )}
+                      Check Status
                     </button>
                   ) : stripeStatus === "action_required" ? (
                     <button
@@ -550,13 +609,27 @@ export default function CreatorDashboardPage() {
                 </div>
               </div>
 
+              {stripeStatus === "pending" && (
+                <div className="mt-4 p-3.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200 flex items-start gap-2.5">
+                  <span className="material-symbols-outlined text-sky-400 text-base shrink-0 mt-0.5">hourglass_top</span>
+                  <div>
+                    <p className="font-semibold text-sky-300">Stripe verification in progress</p>
+                    <p className="text-[#9DA3AE] mt-0.5 leading-relaxed">
+                      Stripe is currently reviewing your submitted onboarding documents. Once verification completes, automated payouts will activate.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {hasPendingSettlement && stripeStatus !== "connected" && (
                 <div className="mt-4 p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2.5">
                   <span className="material-symbols-outlined text-amber-400 text-base shrink-0 mt-0.5">warning</span>
                   <div>
-                    <p className="font-semibold text-amber-300">Stripe connection required</p>
+                    <p className="font-semibold text-amber-300">Stripe connection required for settlement</p>
                     <p className="text-[#9DA3AE] mt-0.5 leading-relaxed">
-                      Your campaign has closed, but the settlement is waiting for Stripe Connect onboarding to complete. Once connected, your payout transfer will execute automatically.
+                      {stripeStatus === "pending"
+                        ? "Your campaign has closed. As soon as Stripe finishes reviewing your details, your settlement payout will transfer automatically."
+                        : "Your campaign has closed, but the settlement is waiting for Stripe Connect onboarding to complete. Once connected, your payout transfer will execute automatically."}
                     </p>
                   </div>
                 </div>

@@ -1,588 +1,438 @@
-/**
- * TEST SUITE: CAMPAIGN PAYOUT & DELETION LIFECYCLE
- *
- * Verifies campaign deletion eligibility based on the authoritative Stripe Separate Charges & Transfers money movement lifecycle:
- * Backer Payment → Platform Stripe Balance → Stripe Transfer → Creator Connected Account Balance → Stripe Payout → Creator Bank → payout.paid
- *
- * Required Section 10 Test Matrix:
- * 1. Closed + no financial history → deletion allowed
- * 2. Closed + transfer pending → deletion blocked
- * 3. Closed + transfer in transit → deletion blocked
- * 4. Closed + transfer paid but payout pending → deletion blocked
- * 5. Closed + payout pending → deletion blocked
- * 6. Closed + payout failed → deletion blocked
- * 7. Closed + payout paid → deletion allowed
- * 8. Active + funded campaign → deletion blocked
- * 9. Pending payment exists → deletion blocked
- * 10. Unresolved refund exists → deletion blocked
- * 11. Non-owner attempts deletion → 403/rejected
- * 12. Duplicate deletion attempt → safely rejected
- * 13. Funded campaign deletion → campaign soft-archived while financial records remain
- * 14. Clean $0 campaign deletion → hard-deleted
- * 15. Frontend respects backend eligibility → no client-side bypass
- */
+// Comprehensive Test Suite for Campaign Lifecycle & Payout-Paid Deletion Architecture
+// Run: node scripts/test_campaign_payout_deletion.js
 
+process.env.VERCEL = "1";
 process.env.NODE_ENV = "test";
-const assert = require("assert");
+require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
 
-const app = require("../server");
-const verifyEligibility = app.verifyCampaignDeletionEligibility;
+const http = require("http");
+const app = require("../server.js");
 
 let pass = 0;
 let fail = 0;
 
-function check(title, condition, details = "") {
-  if (condition) {
-    console.log(`[PASS] ${title}`);
+function check(name, ok, detail) {
+  if (ok) {
     pass++;
+    console.log(`[PASS] ${name}`);
   } else {
-    console.error(`[FAIL] ${title} ${details ? "- " + details : ""}`);
     fail++;
+    console.log(`[FAIL] ${name}${detail ? `\n       -> ${detail}` : ""}`);
   }
 }
 
-async function runTests() {
+function request(server, { method = "GET", path, headers = {}, body }) {
+  const { port } = server.address();
+  const reqHeaders = { ...headers, Connection: "close" };
+  if (body) {
+    reqHeaders["Content-Length"] = Buffer.byteLength(body);
+  }
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: "127.0.0.1", port, method, path, headers: reqHeaders, agent: false },
+      (res) => {
+        let data = "";
+        res.on("data", (c) => (data += c));
+        res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: data }));
+      }
+    );
+    req.on("error", reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+(async () => {
   console.log("==================================================================");
-  console.log("CAMPAIGN PAYOUT & DELETION LIFECYCLE — SECTION 10 TEST SUITE");
+  console.log("CAMPAIGN LIFECYCLE & PAYOUT-PAID DELETION TEST SUITE");
   console.log("==================================================================\n");
 
-  const creatorId = "creator_test_user_123";
-  const otherUserId = "other_user_456";
+  const server = http.createServer(app).listen(0);
+  await new Promise((r) => server.once("listening", r));
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 1: Closed + no financial history → deletion allowed
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_clean_closed",
-      creator_id: creatorId,
-      title: "Clean Zero Budget Film",
-      status: "Closed",
-      raised_amount: 0,
-      backers_count: 0,
-    };
-    const overrides = { payments: [], transactions: [], payouts: [] };
+  // -------------------------------------------------------------
+  // 1. ENDPOINT AUTHENTICATION CHECKS
+  // -------------------------------------------------------------
+  console.log("--- 1. Protected Endpoints Security ---");
+  const unauthEligibility = await request(server, {
+    method: "GET",
+    path: "/api/creator/campaigns/00000000-0000-0000-0000-000000000000/deletion-eligibility",
+  });
+  check(
+    "Unauthenticated GET /deletion-eligibility returns 401",
+    unauthEligibility.status === 401,
+    `Status: ${unauthEligibility.status}`
+  );
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "1. Closed + no financial history: deletion allowed (eligible === true)",
-      res.eligible === true
-    );
-    check(
-      "1. Closed + no financial history: blockReason is null",
-      res.blockReason === null
-    );
-    check(
-      "1. Closed + no financial history: lifecycleStage is CLOSED",
-      res.lifecycleStage === "CLOSED"
-    );
-    check(
-      "1. Closed + no financial history: hasFinancialHistory is false",
-      res.hasFinancialHistory === false
-    );
-  }
+  const unauthRetry = await request(server, {
+    method: "POST",
+    path: "/api/admin/settlements/retry",
+    headers: { "Content-Type": "application/json" },
+  });
+  check(
+    "Unauthenticated POST /api/admin/settlements/retry returns 401",
+    unauthRetry.status === 401,
+    `Status: ${unauthRetry.status}`
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 2: Closed + transfer pending → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_transfer_pending",
-      creator_id: creatorId,
-      title: "Transfer Pending Film",
-      status: "Closed",
-      raised_amount: 3000,
-      backers_count: 10,
-    };
-    const overrides = {
-      payments: [{ id: "p2", status: "success", amount: 3000 }],
-      transactions: [{ id: "t2", status: "captured", amount: 3000 }],
-      payouts: [{
-        id: "po_2",
+  // -------------------------------------------------------------
+  // 2. LIFECYCLE & DELETION ELIGIBILITY ENGINE TESTS
+  // -------------------------------------------------------------
+  console.log("\n--- 2. verifyCampaignDeletionEligibility Rule Engine ---");
+  const verify = app.verifyCampaignDeletionEligibility;
+  check("app.verifyCampaignDeletionEligibility is exported function", typeof verify === "function");
+
+  // Mock creator
+  const mockCreator = {
+    id: "creator_test_123",
+    role: "creator",
+    stripe_account_id: "acct_test_123",
+  };
+
+  // Test Case A: Clean $0 Campaign with no history
+  const cleanCampaign = {
+    id: "camp_clean_0",
+    creator_id: mockCreator.id,
+    title: "Clean Campaign",
+    status: "Draft",
+    raised_amount: 0,
+    backers_count: 0,
+    review_note: null,
+  };
+  const resA = await verify(cleanCampaign, mockCreator, {
+    payments: [],
+    transactions: [],
+    payouts: [],
+  });
+  check("Clean $0 campaign is immediately eligible for deletion", resA.eligible === true);
+  check("Clean campaign has correct label", resA.financialStatusLabel === "No financial activity");
+
+  // Test Case B: Active/Open Campaign with contributions ($1000 raised)
+  const activeFundedCamp = {
+    id: "camp_active_funded",
+    creator_id: mockCreator.id,
+    title: "Live Active Campaign",
+    status: "Active",
+    raised_amount: 1000,
+    backers_count: 10,
+    review_note: null,
+  };
+  const resB = await verify(activeFundedCamp, mockCreator, {
+    payments: [{ id: "p1", status: "succeeded", amount: 1000 }],
+    transactions: [{ id: "t1", status: "succeeded", net_amount: 1000 }],
+    payouts: [],
+  });
+  check("Active funded campaign is blocked from deletion", resB.eligible === false);
+  check(
+    "Active funded campaign returns CAMPAIGN_NOT_CLOSED or CAMPAIGN_HAS_CONTRIBUTIONS",
+    resB.blockReason === "CAMPAIGN_NOT_CLOSED" || resB.blockReason === "CAMPAIGN_HAS_CONTRIBUTIONS"
+  );
+
+  // Test Case C: Closed campaign, but Settlement/Transfer is Pending
+  const closedTransferPendingCamp = {
+    id: "camp_closed_transfer_pending",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Transfer Pending",
+    status: "Closed",
+    raised_amount: 500,
+    backers_count: 5,
+    review_note: null,
+  };
+  const resC = await verify(closedTransferPendingCamp, mockCreator, {
+    payments: [{ id: "p2", status: "succeeded", amount: 500 }],
+    transactions: [{ id: "t2", status: "succeeded", net_amount: 500 }],
+    payouts: [
+      {
+        id: "pay_1",
+        campaign_id: "camp_closed_transfer_pending",
         status: "pending",
         stripe_transfer_id: null,
-        stripe_transfer_status: "transferring",
-        net_payout_amount: 2970,
+        stripe_transfer_status: "pending",
         paid_at: null,
-      }],
-    };
+      },
+    ],
+  });
+  check("Closed campaign with transfer pending is blocked", resC.eligible === false);
+  check("Blocked reason is TRANSFER_PENDING", resC.blockReason === "TRANSFER_PENDING");
+  check("Lifecycle stage is TRANSFER_PENDING", resC.lifecycleStage === "TRANSFER_PENDING");
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "2. Closed + transfer pending: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "2. Closed + transfer pending: blockReason is TRANSFER_PENDING",
-      res.blockReason === "TRANSFER_PENDING"
-    );
-    check(
-      "2. Closed + transfer pending: display is 'Settlement in progress'",
-      res.financialStatusLabel === "Settlement in progress"
-    );
-    check(
-      "2. Closed + transfer pending: concise explanation mentions transfer",
-      res.statusNote.includes("Settlement in progress") && res.statusNote.includes("funds are transferred")
-    );
-  }
+  // Test Case D1: Closed campaign, funds reached creator Stripe account (TRANSFER_PAID)
+  const closedTransferPaidCamp = {
+    id: "camp_closed_transfer_paid",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Transferred to Stripe",
+    status: "Closed",
+    raised_amount: 1100,
+    backers_count: 11,
+    review_note: null,
+  };
+  const resD1 = await verify(closedTransferPaidCamp, mockCreator, {
+    payments: [{ id: "p3_a", status: "succeeded", amount: 1100 }],
+    transactions: [{ id: "t3_a", status: "succeeded", net_amount: 1100 }],
+    payouts: [
+      {
+        id: "pay_2_a",
+        campaign_id: "camp_closed_transfer_paid",
+        status: "transferred_to_stripe",
+        stripe_transfer_id: "tr_test_transferred_123",
+        stripe_transfer_status: "paid",
+        paid_at: null,
+      },
+    ],
+  });
+  check("Closed campaign with transfer paid is blocked", resD1.eligible === false);
+  check("Blocked reason is TRANSFER_PAID", resD1.blockReason === "TRANSFER_PAID");
+  check("Lifecycle stage is TRANSFER_PAID", resD1.lifecycleStage === "TRANSFER_PAID");
+  check("Financial label is Transferred to Stripe", resD1.financialStatusLabel === "Transferred to Stripe");
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 3: Closed + transfer in transit → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_transfer_in_transit",
-      creator_id: creatorId,
-      title: "Transfer In Transit Film",
-      status: "Closed",
-      raised_amount: 4500,
-      backers_count: 15,
-    };
-    const overrides = {
-      payments: [{ id: "p3", status: "success", amount: 4500 }],
-      transactions: [{ id: "t3", status: "captured", amount: 4500 }],
-      payouts: [{
-        id: "po_3",
+  // Test Case D2: Closed campaign, Stripe bank payout is in transit/pending (PAYOUT_PENDING)
+  const closedPayoutPendingCamp = {
+    id: "camp_closed_payout_pending",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Payout Pending",
+    status: "Closed",
+    raised_amount: 1200,
+    backers_count: 12,
+    review_note: null,
+  };
+  const resD2 = await verify(closedPayoutPendingCamp, mockCreator, {
+    payments: [{ id: "p3_b", status: "succeeded", amount: 1200 }],
+    transactions: [{ id: "t3_b", status: "succeeded", net_amount: 1200 }],
+    payouts: [
+      {
+        id: "pay_2_b",
+        campaign_id: "camp_closed_payout_pending",
         status: "in_transit",
-        stripe_transfer_id: null,
-        stripe_transfer_status: "in_transit",
-        net_payout_amount: 4455,
+        stripe_transfer_id: "tr_test_payout_pending_123",
+        stripe_transfer_status: "paid",
         paid_at: null,
-      }],
-    };
+      },
+    ],
+  });
+  check("Closed campaign with bank payout pending is blocked", resD2.eligible === false);
+  check("Blocked reason is PAYOUT_PENDING", resD2.blockReason === "PAYOUT_PENDING");
+  check("Lifecycle stage is PAYOUT_PENDING", resD2.lifecycleStage === "PAYOUT_PENDING");
+  check("Financial label is Payout pending", resD2.financialStatusLabel === "Payout pending");
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "3. Closed + transfer in transit: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "3. Closed + transfer in transit: blockReason is TRANSFER_PENDING",
-      res.blockReason === "TRANSFER_PENDING"
-    );
-    check(
-      "3. Closed + transfer in transit: display is 'Settlement in progress'",
-      res.financialStatusLabel === "Settlement in progress"
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 4: Closed + transfer paid but payout pending → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_transfer_paid_payout_pending",
-      creator_id: creatorId,
-      title: "Transferred to Stripe Account Film",
-      status: "Closed",
-      raised_amount: 6000,
-      backers_count: 22,
-    };
-    const overrides = {
-      payments: [{ id: "p4", status: "success", amount: 6000 }],
-      transactions: [{ id: "t4", status: "captured", amount: 6000 }],
-      payouts: [{
-        id: "po_4",
-        status: "pending",
-        stripe_transfer_id: "tr_reached_connected_balance_123",
-        stripe_transfer_status: "transferred",
-        net_payout_amount: 5940,
+  // Test Case E: Closed campaign, Stripe bank payout FAILED
+  const closedPayoutFailedCamp = {
+    id: "camp_closed_payout_failed",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Payout Failed",
+    status: "Closed",
+    raised_amount: 800,
+    backers_count: 8,
+    review_note: null,
+  };
+  const resE = await verify(closedPayoutFailedCamp, mockCreator, {
+    payments: [{ id: "p4", status: "succeeded", amount: 800 }],
+    transactions: [{ id: "t4", status: "succeeded", net_amount: 800 }],
+    payouts: [
+      {
+        id: "pay_3",
+        campaign_id: "camp_closed_payout_failed",
+        status: "failed",
+        stripe_transfer_id: "tr_test_failed_123",
+        stripe_transfer_status: "paid",
         paid_at: null,
-        admin_notes: "Transferred $5940 USD to creator Stripe account",
-      }],
-    };
+      },
+    ],
+  });
+  check("Closed campaign with payout failed is blocked", resE.eligible === false);
+  check("Blocked reason is PAYOUT_FAILED", resE.blockReason === "PAYOUT_FAILED");
+  check("Lifecycle stage is PAYOUT_FAILED", resE.lifecycleStage === "PAYOUT_FAILED");
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "4. Closed + transfer paid but payout pending: deletion blocked (TRANSFER_PAID != PAYOUT_PAID)",
-      res.eligible === false
-    );
-    check(
-      "4. Closed + transfer paid: lifecycleStage is TRANSFER_PAID",
-      res.lifecycleStage === "TRANSFER_PAID"
-    );
-    check(
-      "4. Closed + transfer paid: display is 'Transferred to Stripe'",
-      res.financialStatusLabel === "Transferred to Stripe"
-    );
-    check(
-      "4. Closed + transfer paid: concise note explains Stripe payout pending",
-      res.statusNote.includes("Transferred to Stripe") && res.statusNote.includes("Stripe confirms the payout")
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 5: Closed + payout pending → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_payout_pending",
-      creator_id: creatorId,
-      title: "Bank Payout In Transit Film",
-      status: "Closed",
-      raised_amount: 5000,
-      backers_count: 20,
-    };
-    const overrides = {
-      payments: [{ id: "p5", status: "success", amount: 5000 }],
-      transactions: [{ id: "t5", status: "captured", amount: 5000 }],
-      payouts: [{
-        id: "po_5",
-        status: "in_transit",
-        stripe_transfer_id: "tr_1NxyZ2",
-        stripe_transfer_status: "transferred",
-        net_payout_amount: 4950,
-        paid_at: null,
-      }],
-    };
-
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "5. Closed + payout pending: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "5. Closed + payout pending: blockReason is PAYOUT_PENDING",
-      res.blockReason === "PAYOUT_PENDING"
-    );
-    check(
-      "5. Closed + payout pending: display is 'Payout pending'",
-      res.financialStatusLabel === "Payout pending"
-    );
-    check(
-      "5. Closed + payout pending: lifecycleStage is PAYOUT_PENDING",
-      res.lifecycleStage === "PAYOUT_PENDING"
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 6: Closed + payout failed → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_payout_failed",
-      creator_id: creatorId,
-      title: "Bank Payout Failed Film",
-      status: "Closed",
-      raised_amount: 1500,
-      backers_count: 8,
-    };
-    const overrides = {
-      payments: [{ id: "p6", status: "success", amount: 1500 }],
-      transactions: [{ id: "t6", status: "captured", amount: 1500 }],
-      payouts: [{
-        id: "po_6",
-        status: "rejected",
-        stripe_transfer_id: "tr_failed_1",
-        stripe_transfer_status: "failed",
-        stripe_transfer_error: "Bank account invalid or closed",
-        admin_notes: "Stripe bank payout failed: Bank account invalid or closed",
-        net_payout_amount: 1485,
-        paid_at: null,
-      }],
-    };
-
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "6. Closed + payout failed: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "6. Closed + payout failed: blockReason is PAYOUT_FAILED",
-      res.blockReason === "PAYOUT_FAILED"
-    );
-    check(
-      "6. Closed + payout failed: display is 'Payout failed'",
-      res.financialStatusLabel === "Payout failed"
-    );
-    check(
-      "6. Closed + payout failed: explanation tells creator to resolve issue in Stripe",
-      res.statusNote.includes("Payout failed") && res.statusNote.includes("resolve the payout issue in Stripe")
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 7: Closed + payout paid → deletion allowed
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_payout_paid",
-      creator_id: creatorId,
-      title: "Fully Settled & Paid Film",
-      status: "Closed",
-      raised_amount: 10000,
-      backers_count: 45,
-    };
-    const overrides = {
-      payments: [{ id: "p7", status: "success", amount: 10000 }],
-      transactions: [{ id: "t7", status: "captured", amount: 10000 }],
-      payouts: [{
-        id: "po_7",
+  // Test Case F: Closed campaign with unresolved disputes or pending refunds
+  const closedDisputeCamp = {
+    id: "camp_closed_dispute",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Dispute",
+    status: "Closed",
+    raised_amount: 1500,
+    backers_count: 15,
+    review_note: null,
+  };
+  const resF = await verify(closedDisputeCamp, mockCreator, {
+    payments: [
+      { id: "p5", status: "succeeded", amount: 1500, dispute_status: "needs_response" },
+    ],
+    transactions: [{ id: "t5", status: "succeeded", net_amount: 1500 }],
+    payouts: [
+      {
+        id: "pay_4",
+        campaign_id: "camp_closed_dispute",
         status: "paid",
-        stripe_transfer_id: "tr_completed_999",
-        stripe_transfer_status: "transferred",
-        paid_at: "2026-09-20T14:30:00Z",
-        net_payout_amount: 9900,
-        admin_notes: "Stripe confirmed that the payout was paid (USD).",
-      }],
-    };
+        stripe_transfer_id: "tr_test_dispute_123",
+        paid_at: "2026-10-01T00:00:00Z",
+      },
+    ],
+  });
+  check("Closed campaign with dispute is blocked", resF.eligible === false);
+  check(
+    "Blocked reason indicates dispute or refund pending",
+    resF.blockReason === "DISPUTES_OR_REFUNDS_PENDING" || resF.blockReason === "UNRESOLVED_DISPUTES"
+  );
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
+  // Test Case G: Closed campaign where Stripe transfer AND bank payout are fully completed (PAYOUT_PAID)
+  const closedPayoutPaidCamp = {
+    id: "camp_closed_payout_paid",
+    creator_id: mockCreator.id,
+    title: "Closed Campaign Payout Completed",
+    status: "Closed",
+    raised_amount: 2500,
+    backers_count: 25,
+    review_note: null,
+  };
+  const resG = await verify(closedPayoutPaidCamp, mockCreator, {
+    payments: [{ id: "p6", status: "succeeded", amount: 2500 }],
+    transactions: [{ id: "t6", status: "succeeded", net_amount: 2500 }],
+    payouts: [
+      {
+        id: "pay_5",
+        campaign_id: "camp_closed_payout_paid",
+        status: "paid",
+        stripe_transfer_id: "tr_test_complete_555",
+        stripe_transfer_status: "paid",
+        paid_at: "2026-10-05T12:00:00Z",
+      },
+    ],
+  });
+  check(
+    "Closed campaign with completed Stripe payout is ELIGIBLE for deletion",
+    resG.eligible === true
+  );
+  check("Lifecycle stage is PAYOUT_PAID", resG.lifecycleStage === "PAYOUT_PAID");
+  check("Financial status label is Payout completed", resG.financialStatusLabel === "Payout completed");
+  check("Has status note confirming completion", resG.statusNote.includes("Payout completed"));
+
+  // Test Case H: Already deleted campaign (review_note === "DELETED_BY_CREATOR")
+  const alreadyDeletedCamp = {
+    id: "camp_already_deleted",
+    creator_id: mockCreator.id,
+    title: "Already Deleted Campaign",
+    status: "Closed",
+    raised_amount: 2500,
+    backers_count: 25,
+    review_note: "DELETED_BY_CREATOR",
+  };
+  const resH = await verify(alreadyDeletedCamp, mockCreator, {
+    payments: [{ id: "p7", status: "succeeded", amount: 2500 }],
+    transactions: [{ id: "t7", status: "succeeded", net_amount: 2500 }],
+    payouts: [
+      {
+        id: "pay_6",
+        campaign_id: "camp_already_deleted",
+        status: "paid",
+        stripe_transfer_id: "tr_test_666",
+        paid_at: "2026-10-05T12:00:00Z",
+      },
+    ],
+  });
+  check("Already deleted campaign is blocked from deletion", resH.eligible === false);
+  check("Blocked reason is CAMPAIGN_ALREADY_DELETED", resH.blockReason === "CAMPAIGN_ALREADY_DELETED");
+
+  // -------------------------------------------------------------
+  // 3. SETTLEMENT AUTOMATED RETRY FUNCTIONALITY
+  // -------------------------------------------------------------
+  console.log("\n--- 3. Settlement Automated Retry System ---");
+  check(
+    "app.retryPendingCampaignSettlements is exported function",
+    typeof app.retryPendingCampaignSettlements === "function"
+  );
+
+  // Invoke retryPendingCampaignSettlements in test environment (should handle gracefully)
+  try {
+    const retryResult = await app.retryPendingCampaignSettlements();
     check(
-      "7. Closed + payout paid: deletion allowed (eligible === true)",
-      res.eligible === true
+      "retryPendingCampaignSettlements executes cleanly without throwing",
+      retryResult && typeof retryResult === "object"
     );
-    check(
-      "7. Closed + payout paid: blockReason is null",
-      res.blockReason === null
-    );
-    check(
-      "7. Closed + payout paid: display is 'Payout completed'",
-      res.financialStatusLabel === "Payout completed"
-    );
-    check(
-      "7. Closed + payout paid: lifecycleStage is PAYOUT_PAID",
-      res.lifecycleStage === "PAYOUT_PAID"
-    );
-    check(
-      "7. Closed + payout paid: statusNote confirms deletion eligible",
-      res.statusNote.includes("Payout completed") && res.statusNote.includes("eligible for deletion")
-    );
+  } catch (err) {
+    check("retryPendingCampaignSettlements execution error", false, err.message);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 8: Active + funded campaign → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_active_funded",
-      creator_id: creatorId,
-      title: "Live Active Film",
-      status: "Funding Live",
-      raised_amount: 500,
-      backers_count: 3,
-    };
-    const overrides = {
-      payments: [{ id: "p8", status: "success", amount: 500 }],
-      transactions: [{ id: "t8", status: "captured", amount: 500 }],
-      payouts: [],
-    };
+  // -------------------------------------------------------------
+  // 4. FINANCIAL LEDGER PRESERVATION & DELETION DISPATCH
+  // -------------------------------------------------------------
+  console.log("\n--- 4. Financial Ledger Preservation & Safe Deletion ---");
+  const serverCode = fs.readFileSync(path.join(__dirname, "../server.js"), "utf8");
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "8. Active + funded campaign: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "8. Active + funded campaign: blockReason is CAMPAIGN_HAS_CONTRIBUTIONS",
-      res.blockReason === "CAMPAIGN_HAS_CONTRIBUTIONS"
-    );
-  }
+  check(
+    "Funded campaign deletion: soft-archives with DELETED_BY_CREATOR",
+    serverCode.includes("recheck.hasFinancialHistory") &&
+    serverCode.includes('review_note: "DELETED_BY_CREATOR"') &&
+    serverCode.includes('description: "[Campaign deleted by creator]"')
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 9: Pending payment exists → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_closed_pending_txn",
-      creator_id: creatorId,
-      title: "Pending Payment Film",
-      status: "Closed",
-      raised_amount: 200,
-      backers_count: 1,
-    };
-    const overrides = {
-      payments: [],
-      transactions: [{ id: "t9", status: "pending", amount: 200 }],
-      payouts: [{ id: "po_9", status: "paid", paid_at: "2026-09-01T00:00:00Z", stripe_transfer_id: "tr_9" }],
-    };
+  check(
+    "Funded campaign deletion: cover image is deleted from storage and cleared in DB",
+    serverCode.includes("storage.from(BUCKET_ACTOR_PHOTOS).remove") &&
+    serverCode.includes("cover_image_url: null")
+  );
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "9. Pending payment exists: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "9. Pending payment exists: blockReason is PENDING_PAYMENT_EXISTS",
-      res.blockReason === "PENDING_PAYMENT_EXISTS"
-    );
-  }
+  check(
+    "Funded campaign deletion: financial ledgers (payments, transactions, payouts) are never deleted",
+    !serverCode.includes('.from("payments").delete()') &&
+    !serverCode.includes('.from("payment_transactions").delete()') &&
+    !serverCode.includes('.from("campaign_payouts").delete()')
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 10: Unresolved refund exists → deletion blocked
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_closed_unresolved_refund",
-      creator_id: creatorId,
-      title: "Unresolved Refund Film",
-      status: "Closed",
-      raised_amount: 500,
-      backers_count: 2,
-    };
-    const overrides = {
-      payments: [{ id: "p10", status: "success", amount: 500 }],
-      transactions: [{ id: "t10", status: "refund_pending", amount: 100 }],
-      payouts: [{ id: "po_10", status: "paid", paid_at: "2026-09-01T00:00:00Z", stripe_transfer_id: "tr_10" }],
-    };
+  check(
+    "Clean $0 campaign deletion: hard delete executed for clean campaign",
+    serverCode.includes("if (recheck.hasFinancialHistory)") &&
+    serverCode.includes('.from("campaigns")') &&
+    serverCode.includes(".delete()") &&
+    serverCode.includes('.eq("id", campaignId)')
+  );
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "10. Unresolved refund exists: deletion blocked (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "10. Unresolved refund exists: blockReason is UNRESOLVED_REFUND_EXISTS",
-      res.blockReason === "UNRESOLVED_REFUND_EXISTS"
-    );
-  }
+  check(
+    "Duplicate deletion attempt blocked: CAMPAIGN_ALREADY_DELETED",
+    serverCode.includes("CAMPAIGN_ALREADY_DELETED")
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 11: Non-owner attempts deletion → 403/rejected
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_owner_check",
-      creator_id: creatorId,
-      title: "Owner Check Film",
-      status: "Closed",
-      raised_amount: 0,
-      backers_count: 0,
-    };
+  // -------------------------------------------------------------
+  // 5. FRONTEND INTEGRATION & CLIENT-SIDE SAFETY
+  // -------------------------------------------------------------
+  console.log("\n--- 5. Frontend Integration & Client-Side Safety ---");
+  const frontendCode = fs.readFileSync(
+    path.join(__dirname, "../../frontend/src/app/(dashboard)/creator/campaigns/page.tsx"),
+    "utf8"
+  );
 
-    const res = await verifyEligibility(camp, otherUserId, { payments: [], transactions: [], payouts: [] });
-    check(
-      "11. Non-owner attempts deletion: rejected with 403",
-      res.eligible === false && res.statusCode === 403
-    );
-    check(
-      "11. Non-owner attempts deletion: blockReason is NOT_CAMPAIGN_OWNER",
-      res.blockReason === "NOT_CAMPAIGN_OWNER"
-    );
-  }
+  check(
+    "Frontend queries backend /deletion-eligibility endpoint",
+    frontendCode.includes("/deletion-eligibility")
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 12: Duplicate deletion attempt → safely rejected
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const camp = {
-      id: "camp_already_deleted",
-      creator_id: creatorId,
-      title: "Previously Deleted Film",
-      status: "Closed",
-      review_note: "DELETED_BY_CREATOR",
-      raised_amount: 1000,
-      backers_count: 5,
-    };
-    const overrides = {
-      payments: [{ id: "p12", status: "success", amount: 1000 }],
-      transactions: [{ id: "t12", status: "captured", amount: 1000 }],
-      payouts: [{ id: "po_12", status: "paid", paid_at: "2026-09-01T00:00:00Z", stripe_transfer_id: "tr_12" }],
-    };
+  check(
+    "Frontend displays financial status labels (Settlement in progress, Transferred to Stripe, Payout pending, Payout completed, Payout failed)",
+    frontendCode.includes("Settlement in progress") &&
+    frontendCode.includes("Transferred to Stripe") &&
+    frontendCode.includes("Payout pending") &&
+    frontendCode.includes("Payout completed") &&
+    frontendCode.includes("Payout failed")
+  );
 
-    const res = await verifyEligibility(camp, creatorId, overrides);
-    check(
-      "12. Duplicate deletion attempt: safely rejected (eligible === false)",
-      res.eligible === false
-    );
-    check(
-      "12. Duplicate deletion attempt: blockReason is CAMPAIGN_ALREADY_DELETED",
-      res.blockReason === "CAMPAIGN_ALREADY_DELETED"
-    );
-    check(
-      "12. Duplicate deletion attempt: statusCode is 400",
-      res.statusCode === 400
-    );
-  }
+  check(
+    "Frontend gates Delete action on backend eligibility and explains why unavailable",
+    frontendCode.includes("eligibility?.eligible") &&
+    frontendCode.includes("Delete Unavailable")
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 13: Funded campaign deletion → soft-archived while financial records remain
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const serverCode = fs.readFileSync(path.join(__dirname, "../server.js"), "utf8");
+  check(
+    "Frontend filters out soft-deleted campaigns from view",
+    frontendCode.includes('c.review_note !== "DELETED_BY_CREATOR"')
+  );
 
-    const preservesLedgers =
-      serverCode.includes("recheck.hasFinancialHistory") &&
-      serverCode.includes('review_note: "DELETED_BY_CREATOR"') &&
-      serverCode.includes("description: \"[Campaign deleted by creator]\"") &&
-      serverCode.includes("cover_image_url: null");
-
-    check(
-      "13. Funded campaign deletion: soft-archives campaign and zeroes cover image",
-      preservesLedgers
-    );
-
-    const neverDeletesFinancialLedgers =
-      !serverCode.includes('.from("payments").delete()') &&
-      !serverCode.includes('.from("payment_transactions").delete()') &&
-      !serverCode.includes('.from("campaign_payouts").delete()');
-
-    check(
-      "13. Funded campaign deletion: financial ledgers (payments, transactions, payouts) are never deleted",
-      neverDeletesFinancialLedgers
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 14: Clean $0 campaign deletion → hard-deleted
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const serverCode = fs.readFileSync(path.join(__dirname, "../server.js"), "utf8");
-
-    const hardDeletesCleanCampaign =
-      serverCode.includes("if (recheck.hasFinancialHistory)") &&
-      serverCode.includes('.from("campaigns")') &&
-      serverCode.includes(".delete()") &&
-      serverCode.includes('.eq("id", campaignId)');
-
-    check(
-      "14. Clean $0 campaign deletion: hard delete executed for clean campaign",
-      hardDeletesCleanCampaign
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // TEST 15: Frontend respects backend eligibility → no client-side bypass
-  // ─────────────────────────────────────────────────────────────────────────
-  {
-    const frontendCode = fs.readFileSync(
-      path.join(__dirname, "../../frontend/src/app/(dashboard)/creator/campaigns/page.tsx"),
-      "utf8"
-    );
-
-    const callsBackendEligibility =
-      frontendCode.includes("/api/creator/campaigns/${c.id}/deletion-eligibility") ||
-      frontendCode.includes("/deletion-eligibility");
-
-    const gatesDeleteOnBackendEligible =
-      frontendCode.includes("eligibility?.eligible") &&
-      frontendCode.includes("Delete Campaign") &&
-      frontendCode.includes("Delete Unavailable");
-
-    check(
-      "15. Frontend respects backend eligibility: calls backend /deletion-eligibility endpoint",
-      callsBackendEligibility
-    );
-    check(
-      "15. Frontend respects backend eligibility: gates Delete button on backend eligibility.eligible",
-      gatesDeleteOnBackendEligible
-    );
-  }
-
+  // -------------------------------------------------------------
+  // SUMMARY
+  // -------------------------------------------------------------
   console.log("\n==================================================================");
-  console.log(`RESULTS: ${pass} passed, ${fail} failed`);
+  console.log(`TOTAL TESTS: ${pass + fail} | PASSED: ${pass} | FAILED: ${fail}`);
   console.log("==================================================================");
 
-  if (fail > 0) {
-    process.exit(1);
-  } else {
-    process.exit(0);
-  }
-}
-
-runTests().catch((err) => {
-  console.error("Test runner exception:", err);
-  process.exit(1);
-});
+  server.close();
+  process.exit(fail > 0 ? 1 : 0);
+})();

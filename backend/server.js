@@ -85,7 +85,6 @@ const isOriginAllowed = (origin) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const DEFAULT_APP_ORIGIN = (
   process.env.PUBLIC_APP_URL ||
-  allowedOrigins.find((o) => /^https:\/\//i.test(o)) ||
   (process.env.VERCEL || process.env.NODE_ENV === "production"
     ? "https://25-k-project-19gl.vercel.app"
     : "http://localhost:3000")
@@ -1457,8 +1456,9 @@ app.post("/api/auth/phone/verify-new-otp", verifyLimiter, async (req, res) => {
  * 7. No creator payout is pending (checks campaign_payouts pending/approved status)
  * 8. Authenticated user owns the campaign (checks campaigns.creator_id === userId)
  */
-async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrides = null) {
+async function verifyCampaignDeletionEligibility(campaignOrId, userOrId, dbOverrides = null) {
   let campaign = campaignOrId;
+  const userId = typeof userOrId === "object" && userOrId !== null ? userOrId.id : userOrId;
 
   if (typeof campaignOrId === "string" || !campaignOrId?.creator_id) {
     const cid = typeof campaignOrId === "string" ? campaignOrId : campaignOrId?.id;
@@ -1573,7 +1573,7 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
   );
   const hasPendingPayments = pendingPayments.length > 0 || pendingTransactions.length > 0;
 
-  // 4. No unresolved refund exists
+  // 4. No unresolved refund or dispute exists
   const refundPayments = safePayments.filter(
     (p) =>
       p.status === "refunded" ||
@@ -1592,6 +1592,24 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
   const hasUnresolvedRefunds =
     refundPayments.some((p) => p.status === "pending_refund") ||
     refundTransactions.some((t) => t.status === "pending_refund" || t.status === "refund_pending");
+
+  const hasDisputes =
+    safePayments.some(
+      (p) =>
+        p.status === "disputed" ||
+        Boolean(p.dispute_status) ||
+        p.dispute_status === "needs_response" ||
+        p.dispute_status === "under_review" ||
+        Boolean(p.dispute_id)
+    ) ||
+    safeTransactions.some(
+      (t) =>
+        t.status === "disputed" ||
+        Boolean(t.dispute_status) ||
+        Boolean(t.dispute_id)
+    );
+
+  const hasUnresolvedDisputesOrRefunds = hasUnresolvedRefunds || hasDisputes;
 
   // 5. Stripe transfer & settlement status
   const stripeTransfersInTransit = safePayouts.filter(
@@ -1631,6 +1649,7 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
     hasSuccessfulContributions ||
     hasPendingPayments ||
     hasRefunds ||
+    hasDisputes ||
     hasSettlements ||
     hasStripeTransfers;
 
@@ -1639,6 +1658,7 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
   // Check for payout failure requiring resolution
   const hasPayoutFailure = safePayouts.some(
     (p) =>
+      p.status === "failed" ||
       p.status === "rejected" ||
       p.stripe_transfer_status === "failed" ||
       Boolean(p.stripe_transfer_error) ||
@@ -1669,7 +1689,7 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
     error = null;
     statusNote = "Eligible for deletion";
     lifecycleStage = isClosed ? "CLOSED" : (campaign.status || "ACTIVE");
-    financialStatusLabel = null;
+    financialStatusLabel = "No financial activity";
     inTransit = false;
   } else if (!isClosed) {
     // Campaign has financial history but is NOT closed: strictly block deletion
@@ -1709,11 +1729,15 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
       lifecycleStage = "TRANSFER_PENDING";
       financialStatusLabel = "Settlement in progress";
       inTransit = true;
-    } else if (hasUnresolvedRefunds) {
+    } else if (hasUnresolvedDisputesOrRefunds) {
       eligible = false;
-      blockReason = "UNRESOLVED_REFUND_EXISTS";
-      error = "This campaign contains pending refund transactions that must be resolved before deletion.";
-      statusNote = "Unresolved refund in progress — deletion unavailable";
+      blockReason = hasDisputes ? "UNRESOLVED_DISPUTES" : "UNRESOLVED_REFUND_EXISTS";
+      error = hasDisputes
+        ? "This campaign has an unresolved dispute or chargeback and cannot be deleted."
+        : "This campaign contains pending refund transactions that must be resolved before deletion.";
+      statusNote = hasDisputes
+        ? "Unresolved dispute in progress — deletion unavailable"
+        : "Unresolved refund in progress — deletion unavailable";
       lifecycleStage = "TRANSFER_PENDING";
       financialStatusLabel = "Settlement in progress";
       inTransit = true;
@@ -1738,20 +1762,26 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userId, dbOverrid
     } else if (stripeTransfersExisting.length > 0) {
       // Stage 4: PAYOUT_PENDING / Stage 3: TRANSFER_PAID (Funds transferred to Stripe, awaiting bank payout)
       eligible = false;
-      const isTransferredOnly = safePayouts.some(
+      const isBankPayoutPending = safePayouts.some(
         (p) =>
-          (p.stripe_transfer_status === "transferred" || Boolean(p.stripe_transfer_id)) &&
-          p.status !== "in_transit"
+          p.status === "in_transit" ||
+          p.status === "payout_pending" ||
+          (p.admin_notes && p.admin_notes.toLowerCase().includes("bank payout in transit"))
       );
-      lifecycleStage = isTransferredOnly ? "TRANSFER_PAID" : "PAYOUT_PENDING";
-      financialStatusLabel = isTransferredOnly ? "Transferred to Stripe" : "Payout pending";
-      blockReason = isTransferredOnly ? "TRANSFER_PAID" : "PAYOUT_PENDING";
-      error = isTransferredOnly
-        ? "Stripe transfer has reached your creator account; deletion will be available after Stripe confirms the payout."
-        : "Creator payout to external bank account is still pending confirmation (awaiting Stripe payout.paid).";
-      statusNote = isTransferredOnly
-        ? "Transferred to Stripe — deletion will be available after Stripe confirms the payout."
-        : "Payout pending — deletion will be available after Stripe confirms the payout.";
+
+      if (isBankPayoutPending) {
+        lifecycleStage = "PAYOUT_PENDING";
+        financialStatusLabel = "Payout pending";
+        blockReason = "PAYOUT_PENDING";
+        error = "Creator payout to external bank account is still pending confirmation (awaiting Stripe payout.paid).";
+        statusNote = "Payout pending — deletion will be available after Stripe confirms the payout.";
+      } else {
+        lifecycleStage = "TRANSFER_PAID";
+        financialStatusLabel = "Transferred to Stripe";
+        blockReason = "TRANSFER_PAID";
+        error = "Funds have been transferred to your Stripe connected account; deletion will be available after Stripe confirms the payout.";
+        statusNote = "Transferred to Stripe — deletion will be available after Stripe confirms the payout.";
+      }
       inTransit = true;
     } else {
       // Stage 2: TRANSFER_PENDING / IN_TRANSIT (Platform has not completed creator transfer)
@@ -2536,9 +2566,55 @@ app.get("/api/health", async (req, res) => {
    }
   }
 
+  const stripeFingerprint = (value) => {
+    if (!value) return null;
+    return {
+      kind: value.startsWith("sk_live") ? "live_secret"
+          : value.startsWith("sk_test") ? "test_secret"
+          : value.startsWith("rk_live") ? "live_restricted"
+          : value.startsWith("rk_test") ? "test_restricted"
+          : "unknown",
+      prefix: value.slice(0, 8),
+      length: value.length,
+      sha256_12: crypto.createHash("sha256").update(value.trim()).digest("hex").slice(0, 12),
+    };
+  };
+
+  let stripeCheck = { skipped: true };
+  if (req.query.stripe === "1") {
+    stripeCheck = { ok: false, error: null };
+    if (!stripe) {
+      stripeCheck = { ok: false, error: "Stripe not initialized" };
+    } else {
+      try {
+        const platformAccount = await stripe.accounts.retrieve();
+        stripeCheck = {
+          ok: true,
+          platform_account_id: platformAccount.id,
+          country: platformAccount.country,
+          charges_enabled: platformAccount.charges_enabled,
+          payouts_enabled: platformAccount.payouts_enabled,
+          details_submitted: platformAccount.details_submitted,
+          default_currency: platformAccount.default_currency,
+        };
+      } catch (sErr) {
+        stripeCheck = {
+          ok: false,
+          error_type: sErr.type,
+          error_code: sErr.code,
+          status_code: sErr.statusCode,
+          request_id: sErr.requestId,
+          message: String(sErr.message).slice(0, 160),
+        };
+      }
+    }
+  }
+
   return res.status(200).json({
     status: "backend running",
     stripe_initialized: !!stripe,
+    stripe_key: stripeFingerprint(process.env.STRIPE_SECRET_KEY),
+    stripe_probe: stripeCheck,
     env: envCheck,
     database: dbCheck,
     database_write: writeCheck,
@@ -3028,12 +3104,12 @@ async function createStandardConnectedAccount(user, profile) {
 
 // ── Endpoint 2b: Create Stripe Connect Standard Onboarding Session ───────────
 app.post("/api/stripe/connect/onboard", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured. Add Stripe credentials." });
   }
-
-  const user = await requireUser(req, res);
-  if (!user) return;
 
   try {
     const { origin: clientOrigin } = req.body || {};
@@ -3138,12 +3214,12 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
 
 // ── Endpoint 2c: Retrieve Stripe Connect Status ──────────────────────────────
 app.get("/api/stripe/connect/status", async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
   if (!stripe) {
     return res.status(503).json({ error: "Payment gateway not configured." });
   }
-
-  const user = await requireUser(req, res);
-  if (!user) return;
 
   try {
     const stripeAccountId = await getCreatorStripeAccountId(user.id);
@@ -4801,9 +4877,9 @@ async function ensureCampaignSettlementRecord(campaignId) {
 
 /**
  * Scans for any pending settlements on closed campaigns for a creator who has now enabled payouts,
- * and executes their automated Stripe transfers.
+ * and executes their automated Stripe transfers with controlled backoff.
  */
-async function processPendingSettlementsForCreator(creatorId) {
+async function processPendingSettlementsForCreator(creatorId, options = {}) {
   if (!creatorId) return;
 
   try {
@@ -4825,13 +4901,112 @@ async function processPendingSettlementsForCreator(creatorId) {
 
     console.log(`[Connect Auto-Disburse] Found ${pendingSettlements.length} pending settlement(s) for creator ${creatorId}. Executing automated transfers...`);
 
+    const now = Date.now();
+    const MIN_RETRY_INTERVAL_MS = 60 * 1000; // 60-second backoff for repeated creator dashboard status checks
+
     for (const settlement of pendingSettlements) {
       if (settlement.campaigns?.status === "Closed" || settlement.campaigns?.status === "Completed") {
+        // Throttled backoff on repeated dashboard visits to avoid spamming Stripe API
+        if (!options.force && settlement.stripe_transfer_status === "failed" && settlement.updated_at) {
+          const lastAttempt = new Date(settlement.updated_at).getTime();
+          if (now - lastAttempt < MIN_RETRY_INTERVAL_MS) {
+            continue;
+          }
+        }
         await executeAutomatedStripePayout(settlement, creatorId, settlement.campaigns?.title);
       }
     }
   } catch (err) {
     console.error(`[Connect Auto-Disburse] Error processing pending settlements for creator ${creatorId}:`, err.message);
+  }
+}
+
+/**
+ * Controlled retry engine for pending campaign settlements across all eligible closed campaigns.
+ * Designed to safely recover from insufficient balance or transient Stripe errors.
+ *
+ * Rules:
+ * - Only settlements with status='pending' and stripe_transfer_id=null.
+ * - Never retries settlements that are 'in_transit' or 'paid'.
+ * - Backoff: skips settlements whose last attempt (updated_at) was < 2 minutes ago unless force=true.
+ * - Handles stale locks: if stripe_transfer_status='transferring' for > 15 minutes without transfer ID, allows retry.
+ * - Preserves atomic locks and idempotency keys.
+ */
+async function retryPendingCampaignSettlements(options = {}) {
+  const { force = false, limit = 25 } = options;
+
+  try {
+    const { data: pendingSettlements, error } = await supabaseAdmin
+      .from("campaign_payouts")
+      .select("*, campaigns:campaign_id ( title, id, status )")
+      .eq("status", "pending")
+      .is("stripe_transfer_id", null)
+      .order("updated_at", { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.warn("[Settlement Retry Engine] Could not query pending settlements:", error.message);
+      return { processed: 0, error: error.message };
+    }
+
+    if (!pendingSettlements || pendingSettlements.length === 0) {
+      return { processed: 0, eligible: 0 };
+    }
+
+    const now = Date.now();
+    const MIN_RETRY_INTERVAL_MS = 2 * 60 * 1000; // 2-minute backoff between automated attempts
+    const STALE_LOCK_MS = 15 * 60 * 1000; // 15-minute stale lock timeout
+
+    let processedCount = 0;
+    let succeededCount = 0;
+    let failedCount = 0;
+    let skippedCount = 0;
+
+    for (const settlement of pendingSettlements) {
+      const isClosed = settlement.campaigns?.status === "Closed" || settlement.campaigns?.status === "Completed";
+      if (!isClosed) {
+        skippedCount++;
+        continue;
+      }
+
+      // Check backoff if recently failed
+      if (!force && settlement.stripe_transfer_status === "failed" && settlement.updated_at) {
+        const lastAttempt = new Date(settlement.updated_at).getTime();
+        if (now - lastAttempt < MIN_RETRY_INTERVAL_MS) {
+          skippedCount++;
+          continue;
+        }
+      }
+
+      // Check active transfer lock
+      if (settlement.stripe_transfer_status === "transferring" && settlement.updated_at) {
+        const lockAge = now - new Date(settlement.updated_at).getTime();
+        if (lockAge < STALE_LOCK_MS && !force) {
+          skippedCount++;
+          continue;
+        }
+      }
+
+      processedCount++;
+      const res = await executeAutomatedStripePayout(settlement, settlement.creator_id, settlement.campaigns?.title);
+      if (res && res.stripe_transfer_id) {
+        succeededCount++;
+      } else {
+        failedCount++;
+      }
+    }
+
+    console.log(`[Settlement Retry Engine] Sweep finished: ${processedCount} processed (${succeededCount} transferred, ${failedCount} failed, ${skippedCount} skipped).`);
+    return {
+      processed: processedCount,
+      succeeded: succeededCount,
+      failed: failedCount,
+      skipped: skippedCount,
+      totalFound: pendingSettlements.length,
+    };
+  } catch (err) {
+    console.error("[Settlement Retry Engine] Error during sweep:", err.message);
+    return { processed: 0, error: err.message };
   }
 }
 
@@ -4868,6 +5043,17 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
       return currentPayout || settlement;
     }
 
+    // Guard against active concurrent transfer unless stale (> 15 minutes)
+    if (currentPayout.stripe_transfer_status === "transferring") {
+      const lockAge = Date.now() - new Date(currentPayout.updated_at || 0).getTime();
+      const STALE_LOCK_MS = 15 * 60 * 1000;
+      if (lockAge < STALE_LOCK_MS) {
+        console.log(`[Automated Payout] Settlement ${settlement.id} is currently transferring in another process.`);
+        return currentPayout || settlement;
+      }
+      console.log(`[Automated Payout] Overriding stale transferring lock on settlement ${settlement.id} (age: ${Math.round(lockAge / 1000)}s)`);
+    }
+
     const stripeAccountId = await getCreatorStripeAccountId(creatorId);
     if (!stripeAccountId) {
       console.log(`[Automated Payout] Creator ${creatorId} has no Stripe account connected yet. Settlement remains pending.`);
@@ -4892,6 +5078,7 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
       .from("campaign_payouts")
       .update({
         stripe_transfer_status: "transferring",
+        updated_at: new Date().toISOString(),
         admin_notes: `Initiating automated Stripe Connect transfer to ${stripeAccountId}...`,
       })
       .eq("id", settlement.id)
@@ -4964,6 +5151,7 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
       // stripe_transfer_id.
       bank_transfer_reference: `Stripe Transfer ${transfer.id}`,
       admin_notes: `Transferred $${creatorPayable} USD to creator's Stripe account (${stripeAccountId}) via transfer ${transfer.id}. 1% platform fee of $${settlement.platform_commission_amount} retained. Stripe will disburse to creator's bank on regular payout schedule.`,
+      updated_at: new Date().toISOString(),
     };
 
     let updatedPayout = null;
@@ -4973,6 +5161,7 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
         ...updatePayload,
         stripe_transfer_id: transfer.id,
         stripe_transfer_status: "transferred",
+        stripe_transfer_error: null,
       })
       .eq("id", settlement.id)
       .select()
@@ -5000,7 +5189,8 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
         status: "pending", // Keep pending so it can be retried once resolved
         stripe_transfer_status: "failed",
         stripe_transfer_error: err.message,
-        admin_notes: `Automated Stripe transfer attempted and failed: ${err.message}`,
+        updated_at: new Date().toISOString(),
+        admin_notes: `Automated Stripe transfer attempted and failed: ${err.message} (will retry automatically)`,
       })
       .eq("id", settlement.id)
       .select()
@@ -5730,7 +5920,19 @@ async function checkCampaignDeadlines() {
       }
     }
 
-    return { processed: processedCount, totalEligible: candidates.length };
+    // 4. Automatically retry eligible pending campaign settlements
+    let retrySummary = null;
+    try {
+      retrySummary = await retryPendingCampaignSettlements();
+    } catch (retryErr) {
+      console.warn("[Campaign Deadline Engine] Settlement retry error:", retryErr.message);
+    }
+
+    return {
+      processed: processedCount,
+      totalEligible: candidates.length,
+      settlementRetries: retrySummary,
+    };
   } catch (err) {
     console.error("[Campaign Deadline Engine] Fatal uncaught error:", err);
     return { processed: 0, error: err.message };
@@ -5784,6 +5986,24 @@ async function adminDeadlineRoute(req, res) {
 app.get("/api/admin/check-campaign-deadlines", adminDeadlineRoute);
 app.post("/api/admin/check-campaign-deadlines", adminDeadlineRoute);
 
+// Administrator-triggered manual settlement retry sweep
+app.post("/api/admin/settlements/retry", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  try {
+    const result = await retryPendingCampaignSettlements({ force: true });
+    return res.status(200).json({
+      success: true,
+      message: "Pending settlements retry sweep executed.",
+      result,
+    });
+  } catch (err) {
+    console.error("Admin settlement retry error:", err);
+    return res.status(500).json({ error: "Failed to execute settlement retry sweep." });
+  }
+});
+
 // Scheduler-triggered audit (Vercel cron, see backend/vercel.json).
 async function cronDeadlineRoute(req, res) {
   if (!isAuthorisedCronCall(req)) {
@@ -5830,6 +6050,7 @@ app.processPendingSettlementsForCreator = processPendingSettlementsForCreator;
 app.executeAutomatedStripePayout = executeAutomatedStripePayout;
 app.ensureCampaignSettlementRecord = ensureCampaignSettlementRecord;
 app.handleConnectAccountUpdated = handleConnectAccountUpdated;
+app.retryPendingCampaignSettlements = retryPendingCampaignSettlements;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
