@@ -2772,7 +2772,6 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
 
     // ── Create Stripe Checkout Session (USD ONLY) ──
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
       line_items: [
         {
           price_data: {
@@ -2890,7 +2889,6 @@ app.post("/api/payments/stripe/create-membership-session", checkoutLimiter, asyn
     const origin = resolveSafeOrigin(req, clientOrigin);
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
       line_items: [
         {
           price_data: {
