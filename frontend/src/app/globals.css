@@ -27,36 +27,38 @@
   --color-text-muted: #6B7280;
   --color-outline-variant: rgba(255, 255, 255, 0.08);
 
-  /* Strategic Brand Gold (#D4AF37) */
-  --color-primary: #D4AF37;
+  /* Strategic Brand Gold Palette (Primary Gold: #F2CA50, Secondary Gold: #D4AF37) */
+  --color-primary: #F2CA50;
   --color-secondary: #D4AF37;
   --color-tertiary: #D4AF37;
-  --color-gold-accent: #D4AF37;
-  --color-gold-brand: #D4AF37;
-  --color-surface-tint: #D4AF37;
-  --color-primary-container: #241D09;
+  --color-gold-primary: #F2CA50;
+  --color-gold-secondary: #D4AF37;
+  --color-gold-accent: #F2CA50;
+  --color-gold-brand: #F2CA50;
+  --color-surface-tint: #F2CA50;
+  --color-primary-container: #2E250A;
   --color-secondary-container: #241D09;
   --color-tertiary-container: #241D09;
   --color-on-primary: #08090B;
   --color-on-secondary: #08090B;
   --color-on-tertiary: #08090B;
-  --color-on-primary-container: #D4AF37;
+  --color-on-primary-container: #F2CA50;
   --color-on-secondary-container: #D4AF37;
   --color-on-tertiary-container: #D4AF37;
 
   /* Gold Interactions */
-  --color-primary-hover: #E2BF4A;
-  --color-gold-hover: #E2BF4A;
-  --color-primary-active: #C29D2C;
-  --color-gold-active: #C29D2C;
-  --color-primary-fixed: #D4AF37;
-  --color-primary-fixed-dim: #C29D2C;
+  --color-primary-hover: #F8D975;
+  --color-gold-hover: #F8D975;
+  --color-primary-active: #D4AF37;
+  --color-gold-active: #D4AF37;
+  --color-primary-fixed: #F2CA50;
+  --color-primary-fixed-dim: #D4AF37;
   --color-secondary-fixed: #D4AF37;
   --color-secondary-fixed-dim: #C29D2C;
   --color-tertiary-fixed: #D4AF37;
   --color-tertiary-fixed-dim: #C29D2C;
   --color-on-primary-fixed: #08090B;
-  --color-on-primary-fixed-variant: #241D09;
+  --color-on-primary-fixed-variant: #2E250A;
   --color-on-secondary-fixed: #08090B;
   --color-on-secondary-fixed-variant: #241D09;
   --color-on-tertiary-fixed: #08090B;

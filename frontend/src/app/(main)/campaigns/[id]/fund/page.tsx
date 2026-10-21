@@ -374,7 +374,7 @@ export default function CampaignFundPage() {
             <h1 className="font-headline-md text-headline-md text-on-surface font-bold mb-1 text-center">
               Back this {campaign.project_type || "Film"}
             </h1>
-            <p className="text-sm text-on-surface-variant text-center mb-6">
+            <p className="text-sm text-champagne/90 text-center mb-6">
               Review the campaign before you donate
             </p>
 
@@ -461,7 +461,7 @@ export default function CampaignFundPage() {
             <h1 className="font-headline-md text-headline-md text-on-surface font-bold mb-1">
               Your Contribution
             </h1>
-            <p className="text-sm text-on-surface-variant mb-5">
+            <p className="text-sm text-champagne/90 mb-5">
               All contributions and campaigns are funded and accounted for in USD ($).
             </p>
 
@@ -828,9 +828,9 @@ export default function CampaignFundPage() {
             </div>
 
             <h2 className="font-headline-md text-headline-md text-on-surface mb-2">Thank you!</h2>
-            <p className="text-sm text-on-surface-variant max-w-xs mb-2">
+            <p className="text-sm text-champagne/90 max-w-xs mb-2">
               Your contribution of{" "}
-              <strong className="text-on-surface">{formatMoney(donationAmount)}</strong> has been received and credited to the campaign.
+              <strong className="text-primary font-bold">{formatMoney(donationAmount)}</strong> has been received and credited to the campaign.
             </p>
             {paymentId && (
               <p className="text-[10px] text-on-surface-variant/50 mb-5">

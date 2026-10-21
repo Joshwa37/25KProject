@@ -59,7 +59,7 @@ export default function FilmFestivalPage() {
               </h1>
 
               {/* Lead Paragraph */}
-              <p className="text-text-secondary text-xs sm:text-sm md:text-base leading-relaxed max-w-xl font-sans">
+              <p className="text-champagne/90 text-xs sm:text-sm md:text-base leading-relaxed max-w-xl font-sans">
                 A curated global celebration of independent short films, designed to champion bold storytellers and connect directors with receptive audiences.
               </p>
 
@@ -103,9 +103,10 @@ export default function FilmFestivalPage() {
                 {/* Showcase Artwork Image */}
                 <div className="aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] w-full overflow-hidden relative">
                   <BrandedMedia
+                    src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
                     alt="The Short Spotlight Festival poster"
                     label="The Short Spotlight"
-                    className="w-full h-full opacity-90 group-hover:opacity-100 transition-opacity duration-300"
+                    className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#08090B]/90 via-transparent to-transparent pointer-events-none" />
                 </div>
@@ -146,9 +147,10 @@ export default function FilmFestivalPage() {
             <div className="bg-[#0E1014] rounded-xl overflow-hidden border border-white/[0.08] hover:border-primary/40 flex flex-col transition-colors">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#121418]">
                 <BrandedMedia
+                  src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
                   alt="Second Edition poster"
                   label="Second Edition"
-                  className="w-full h-full opacity-90 hover:opacity-100 transition-opacity duration-300"
+                  className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-300"
                 />
                 <span className="absolute top-3 left-3 bg-black/80 text-warning border border-warning/30 font-mono text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-warning" />
@@ -188,9 +190,10 @@ export default function FilmFestivalPage() {
             <div className="bg-[#0E1014] rounded-xl overflow-hidden border border-white/[0.08] hover:border-primary/40 flex flex-col transition-colors">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#121418]">
                 <BrandedMedia
+                  src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80"
                   alt="Inaugural Edition poster"
                   label="Inaugural Edition"
-                  className="w-full h-full opacity-90 hover:opacity-100 transition-opacity duration-300"
+                  className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-300"
                 />
                 <span className="absolute top-3 left-3 bg-black/80 text-text-secondary border border-white/10 font-mono text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />

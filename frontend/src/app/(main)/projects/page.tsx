@@ -109,7 +109,7 @@ const ALL_PROJECTS: ProjectItem[] = [
     year: "2026",
     tagline:
       "A raw, emotional journey of self-discovery set against the backdrop of a cross-country road trip.",
-    poster: "https://i.postimg.cc/bJy1nKSw/image.png",
+    poster: "/just-a-ride-two-people.jpg",
     director: "by Hariprasath Venkatesan",
     story: [
       "Just a Ride is a quiet reflection on connection, discomfort, and the quiet power of conversation. It's about what happens when two people from different worlds share a few moments of honesty on a silent night.",
@@ -124,7 +124,7 @@ const ALL_PROJECTS: ProjectItem[] = [
       { role: "Release", name: "To Be Announced" },
     ],
     statusText: "In Development",
-    gallery: [{ url: "https://i.postimg.cc/bJy1nKSw/image.png", caption: "Teaser Poster" }],
+    gallery: [{ url: "/just-a-ride-two-people.jpg", caption: "Teaser Poster" }],
   },
   {
     id: "behind-the-actor",
@@ -179,7 +179,7 @@ export default function ProjectsPage() {
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-on-surface font-normal tracking-tight">
             Studio <span className="italic text-primary">Slate</span>
           </h1>
-          <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mt-3 leading-relaxed">
+          <p className="text-champagne/90 text-xs sm:text-sm md:text-base max-w-xl mt-3 leading-relaxed">
             Original short films, festival releases, and narrative productions crafted with uncompromising directorial vision.
           </p>
         </div>

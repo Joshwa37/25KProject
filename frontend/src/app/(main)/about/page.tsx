@@ -12,7 +12,7 @@ export default function AboutPage() {
         <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl text-on-surface font-normal tracking-tight mb-4 sm:mb-6">
           Architects of <span className="italic text-primary">Modern Cinema</span>.
         </h1>
-        <p className="font-sans text-text-secondary text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
+        <p className="font-sans text-champagne/90 text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
           Arishu Creators Hub is a global ecosystem built to bridge the gap between creative vision and cinematic execution, empowering filmmakers and the people who back them.
         </p>
       </div>

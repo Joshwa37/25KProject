@@ -131,7 +131,7 @@ export default function UserDashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">
             Your Contributions
           </h1>
-          <p className="text-xs text-[#9DA3AE] mt-1.5">
+          <p className="text-xs text-champagne/90 mt-1.5">
             Overview of films you backed, pledge receipts, and creative updates.
           </p>
         </div>

@@ -118,7 +118,7 @@ const PROJECTS: ProjectDetail[] = [
     tagline: "A raw, emotional journey of self-discovery set against a cross-country road trip.",
     shortDesc:
       "A raw, emotional journey of self-discovery set against the backdrop of a cross-country road trip.",
-    poster: "https://i.postimg.cc/bJy1nKSw/image.png",
+    poster: "/just-a-ride-two-people.jpg",
     director: "by Hariprasath Venkatesan",
     fullStory: [
       "Just a Ride is a quiet reflection on connection, discomfort, and the quiet power of conversation. It's about what happens when two people from different worlds share a few moments of honesty on a silent night.",
@@ -136,7 +136,7 @@ const PROJECTS: ProjectDetail[] = [
     ],
     statusText: "In Development",
     gallery: [
-      { url: "https://i.postimg.cc/bJy1nKSw/image.png", caption: "Teaser Poster" },
+      { url: "/just-a-ride-two-people.jpg", caption: "Teaser Poster" },
     ],
   },
   {
@@ -228,15 +228,15 @@ export default function HomePage() {
           <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-on-surface font-bold leading-[0.92] mb-6 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
             <span className="text-stroke">STORIES</span>
-            <span className="font-serif italic font-normal tracking-normal text-[#F0F0F3] lowercase first-letter:uppercase">come alive.</span>
+            <span className="font-serif italic font-normal tracking-normal text-primary lowercase first-letter:uppercase">come alive.</span>
           </h1>
 
           {/* Official Client Introductory Copy & Motto — PRESERVED EXACTLY */}
           <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 pl-4 border-l-2 border-primary/40 font-body-md">
-            <p className="text-base sm:text-lg text-on-surface leading-relaxed font-normal">
+            <p className="text-base sm:text-lg text-[#F2CA50] leading-relaxed font-medium">
               Arishu Films is a community of filmmakers, artists and storytellers who believe that art has the power to connect people beyond borders and barriers.
             </p>
-            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            <p className="text-sm sm:text-base text-champagne/90 leading-relaxed font-normal">
               Our mission is to create a space where stories, talent and ideas can come together, connecting people across cultures and countries.
             </p>
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/[0.04] border border-primary/30 text-primary text-xs sm:text-sm font-semibold tracking-wide">
@@ -280,7 +280,7 @@ export default function HomePage() {
               Chapters of <span className="font-serif italic font-normal text-primary lowercase first-letter:uppercase">Independent Cinema</span>
             </h2>
           </div>
-          <p className="text-text-secondary text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md leading-relaxed">
+          <p className="text-champagne/90 text-xs sm:text-sm max-w-md mt-3 sm:mt-0 font-body-md leading-relaxed">
             Four interconnected gateways uniting cinema production, global festival curation, artist discovery, and community funding.
           </p>
         </div>
@@ -458,7 +458,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="space-y-1">
-                    <p className="text-[11px] font-mono text-[#9DA3AE] uppercase tracking-wider truncate">
+                    <p className="text-[11px] font-mono text-primary/90 uppercase tracking-wider truncate font-medium">
                       {project.director}
                     </p>
                     <h3 className="font-serif text-xl sm:text-2xl text-on-surface font-normal tracking-tight group-hover:text-primary transition-colors">
@@ -495,7 +495,7 @@ export default function HomePage() {
                 <h2 className="font-display-md text-3xl md:text-4xl text-on-surface uppercase font-bold tracking-tight">
                   Active Indie <span className="text-primary">Campaigns</span>
                 </h2>
-                <p className="text-text-secondary text-xs sm:text-sm max-w-xl mt-2 leading-relaxed">
+                <p className="text-champagne/90 text-xs sm:text-sm max-w-xl mt-2 leading-relaxed">
                   Directly fund independent filmmakers, creators, and cinema visionaries. Back real projects and bring stories to life.
                 </p>
               </div>
@@ -641,7 +641,7 @@ export default function HomePage() {
           <h2 className="font-display-md text-3xl md:text-5xl text-on-surface font-bold uppercase tracking-tight">
             THE SHORT <span className="text-primary">SPOTLIGHT</span>
           </h2>
-          <p className="text-text-secondary text-xs sm:text-sm max-w-xl mx-auto mt-3">
+          <p className="text-champagne/90 text-xs sm:text-sm max-w-xl mx-auto mt-3 leading-relaxed">
             Celebrating visionary independent short films from across the globe through public screenings and filmmaker networking.
           </p>
         </div>
@@ -651,7 +651,8 @@ export default function HomePage() {
           <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
             <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
-                className="w-full h-full"
+                src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
+                className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                 alt="Short Spotlight Second Edition"
                 label="Short Spotlight — Second Edition"
               />
@@ -693,7 +694,8 @@ export default function HomePage() {
           <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
             <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
-                className="w-full h-full"
+                src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80"
+                className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
                 alt="Short Spotlights Film Festival"
                 label="Short Spotlights Film Festival"
               />
@@ -751,8 +753,8 @@ export default function HomePage() {
               <div className="h-[350px] sm:h-[420px] md:h-[480px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   src="https://i.postimg.cc/G3Nf6b33/image.png"
-                  alt="Behind the scenes"
-                  className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
+                  alt="Behind the scenes on set"
+                  className="w-full h-full object-cover object-[center_20%] transition-opacity duration-300 opacity-95 group-hover:opacity-100"
                 />
                 <div className="absolute bottom-6 left-6 z-10">
                   <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
@@ -804,6 +806,7 @@ export default function HomePage() {
             <div className="md:col-span-6 gallery-item">
               <div className="h-[300px] sm:h-[340px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
+                  src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80"
                   alt="Lighting setup"
                   className="w-full h-full object-cover brightness-90 group-hover:brightness-100 transition-all duration-500"
                 />

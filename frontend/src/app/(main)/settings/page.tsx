@@ -148,7 +148,7 @@ export default function SettingsPage() {
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">
               Account Settings
             </h1>
-            <p className="text-xs text-[#9DA3AE] mt-1.5">
+            <p className="text-xs text-champagne/90 mt-1.5">
               Manage your personal credentials, phone security, creator profile visibility, and account access.
             </p>
           </div>

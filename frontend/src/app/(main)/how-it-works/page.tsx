@@ -84,7 +84,7 @@ export default function HowItWorksPage() {
         <h1 className="font-serif text-3xl sm:text-5xl text-on-surface mb-3 font-normal tracking-tight">
           From Script to Screen, <span className="italic text-primary">Funded in the Open</span>.
         </h1>
-        <p className="font-sans text-xs sm:text-sm md:text-base text-text-secondary leading-relaxed">
+        <p className="font-sans text-xs sm:text-sm md:text-base text-champagne/90 leading-relaxed">
           {SITE.shortName} connects filmmakers with the audiences who believe in independent storytelling.
           Here is exactly what happens at each step — for creators and for supporters.
         </p>

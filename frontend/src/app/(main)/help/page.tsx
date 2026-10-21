@@ -296,7 +296,7 @@ export default function HelpCentrePage() {
         <h1 className="font-serif text-3xl sm:text-5xl text-on-surface mb-3 font-normal tracking-tight">
           How Can We <span className="italic text-primary">Help</span>?
         </h1>
-        <p className="font-sans text-xs sm:text-sm md:text-base text-text-secondary leading-relaxed">
+        <p className="font-sans text-xs sm:text-sm md:text-base text-champagne/90 leading-relaxed">
           Answers to commonly asked questions across accounts, casting, campaigns, and payments. If yours is not here, email us at{" "}
           <ComposeEmailLink
             subject="Help request"

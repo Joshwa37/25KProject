@@ -91,7 +91,7 @@ export default function PremiumMembershipPage() {
             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-on-surface mb-3 font-normal tracking-tight">
               Get Listed. <span className="italic text-primary">Get Discovered.</span>
             </h1>
-            <p className="font-sans text-xs sm:text-sm md:text-base text-text-secondary max-w-lg mx-auto leading-relaxed">
+            <p className="font-sans text-xs sm:text-sm md:text-base text-champagne/90 max-w-lg mx-auto leading-relaxed">
               Membership gives you access to publish your professional portfolio and appear in the <strong className="text-on-surface font-medium">Talent Directory</strong> browsed by independent directors and producers.
             </p>
           </>

@@ -46,6 +46,8 @@ export default function CreatorDashboardPage() {
   // verification is a barrier for nothing — the client's words: "no need to set
   // up a Stripe account just [for] that talent profile".
   const [hasCampaigns, setHasCampaigns] = useState(false);
+  const [campaignCount, setCampaignCount] = useState(0);
+  const [totalRaised, setTotalRaised] = useState(0);
   const [hasPendingSettlement, setHasPendingSettlement] = useState(false);
   const [stripeError, setStripeError] = useState("");
 
@@ -156,9 +158,16 @@ export default function CreatorDashboardPage() {
       fetchStripeStatus();
       supabase
         .from("campaigns")
-        .select("id", { head: true, count: "exact" })
+        .select("id, raised_amount, status")
         .eq("creator_id", session.user.id)
-        .then(({ count }) => setHasCampaigns((count ?? 0) > 0));
+        .then(({ data }) => {
+          if (data) {
+            setCampaignCount(data.length);
+            setHasCampaigns(data.length > 0);
+            const sum = data.reduce((acc, c) => acc + (Number(c.raised_amount) || 0), 0);
+            setTotalRaised(sum);
+          }
+        });
       supabase
         .from("campaign_payouts")
         .select("id", { head: true, count: "exact" })
@@ -343,7 +352,7 @@ export default function CreatorDashboardPage() {
           <div className="mb-8">
             <p className="font-mono text-xs uppercase tracking-wider text-primary mb-2">Onboarding</p>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] mb-2 tracking-tight">Set Up Your Creator Workspace</h1>
-            <p className="text-sm text-[#9DA3AE]">
+            <p className="text-sm text-champagne/90">
               Initialize your creative workspace and role to unlock your dashboard and portfolio.
             </p>
           </div>
@@ -493,8 +502,8 @@ export default function CreatorDashboardPage() {
                 My Creative Workspace
               </h1>
               {profile?.project_name && (
-                <p className="text-xs text-[#9DA3AE] mt-1.5">
-                  Project: <span className="text-[#F0F0F3] font-medium">{profile.project_name}</span>
+                <p className="text-xs text-primary/90 mt-1.5 font-medium">
+                  Project: <span className="text-[#F2CA50] font-semibold">{profile.project_name}</span>
                 </p>
               )}
             </div>
@@ -507,15 +516,12 @@ export default function CreatorDashboardPage() {
             </Link>
           </header>
 
-          {/* Payouts only concern campaign creators. A talent-profile member sees
-              nothing about Stripe unless they already run a campaign, have begun
-              verification, or Stripe is waiting on them. */}
-          {(hasCampaigns || stripeStatus !== "not_connected") && (
-            <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 relative">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className="material-symbols-outlined text-primary text-xl">account_balance</span>
-                  <h3 className="text-base font-semibold text-[#F0F0F3]">Stripe Creator Payouts</h3>
+          {/* Stripe Creator Payouts & Identity Verification */}
+          <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 relative">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="material-symbols-outlined text-primary text-xl">account_balance</span>
+                <h3 className="text-base font-semibold text-[#F0F0F3]">Stripe Creator Payouts</h3>
                   <InfoTooltip
                     content={
                       stripeStatus === "connected"
@@ -635,17 +641,38 @@ export default function CreatorDashboardPage() {
                 </div>
               )}
 
-              {stripeError && (
-                <div className="mt-3 p-3 bg-error/10 border border-error/25 text-error text-xs rounded-md flex items-center gap-2">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  <span>{stripeError}</span>
-                </div>
-              )}
             </div>
-          )}
+
+          {/* Quick Metrics & Dashboard Navigation */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-5">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold block mb-1">
+                Total Funds Raised
+              </span>
+              <p className="text-2xl font-bold text-[#F0F0F3] tracking-tight">
+                ${totalRaised.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs text-text-muted font-normal">USD</span>
+              </p>
+            </div>
+            <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-5">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold block mb-1">
+                Campaign Slots
+              </span>
+              <p className="text-2xl font-bold text-[#F0F0F3] tracking-tight">
+                {campaignCount} <span className="text-xs text-text-muted font-normal">of 3 active max</span>
+              </p>
+            </div>
+            <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-5">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold block mb-1">
+                Stripe Payout Status
+              </span>
+              <p className="text-base font-semibold tracking-tight capitalize mt-1 text-[#F0F0F3]">
+                {stripeStatus.replace("_", " ")}
+              </p>
+            </div>
+          </div>
 
           {/* Minimalist Dashboard Actions */}
-          <div className="max-w-2xl bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 sm:p-7">
+          <div className="bg-[#0F1115] border border-white/[0.08] rounded-xl p-6 sm:p-7">
             <div className="flex items-center gap-2.5 mb-5">
               <span className="material-symbols-outlined text-primary text-xl">dashboard</span>
               <h3 className="text-base sm:text-lg font-bold text-[#F0F0F3]">

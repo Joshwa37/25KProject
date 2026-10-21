@@ -158,7 +158,7 @@ export default function CampaignDetailPage() {
                 {campaign.title}
               </h1>
               {campaign.description && (
-                <p className="font-sans text-text-secondary leading-relaxed text-xs sm:text-sm md:text-base mb-6">
+                <p className="font-sans text-champagne/90 leading-relaxed text-xs sm:text-sm md:text-base mb-6">
                   {campaign.description}
                 </p>
               )}

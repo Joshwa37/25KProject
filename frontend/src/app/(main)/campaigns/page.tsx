@@ -95,7 +95,7 @@ export default function CampaignsPage() {
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-on-surface font-normal tracking-tight leading-tight max-w-2xl">
             Back <span className="italic text-primary">Stories</span> That Matter.
           </h1>
-          <p className="font-sans text-text-secondary text-xs sm:text-sm md:text-base max-w-xl leading-relaxed">
+          <p className="font-sans text-champagne/90 text-xs sm:text-sm md:text-base max-w-xl leading-relaxed">
             Directly fund independent filmmakers, creators, and cinema visionaries. Back real projects and receive behind-the-scenes rewards and official screening credits.
           </p>
         </div>

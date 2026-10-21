@@ -275,6 +275,30 @@ export default function CreatorCampaignsPage() {
   const [extendSaving, setExtendSaving] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [activatingId, setActivatingId] = useState<string | null>(null);
+  const [stripeConnecting, setStripeConnecting] = useState(false);
+
+  const handleConnectStripe = async () => {
+    setStripeConnecting(true);
+    setError("");
+    try {
+      const token = await getFreshAccessToken(supabase);
+      if (!token) {
+        throw new Error("Please log in again.");
+      }
+      const data = await apiFetch<{ url?: string }>("/api/stripe/connect/onboard", {
+        method: "POST",
+        headers: authHeaders(token, true),
+        body: JSON.stringify({ origin: window.location.origin }),
+      });
+      if (!data.url) {
+        throw new Error("Stripe did not return an onboarding link. Please try again.");
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      setError(errorMessage(err, "Failed to connect with Stripe."));
+      setStripeConnecting(false);
+    }
+  };
 
 
 
@@ -398,13 +422,7 @@ export default function CreatorCampaignsPage() {
 
   const openCreate = () => {
     if (!user) return;
-    if (stripeReady === false) {
-      setError(
-        "Before starting a campaign you need to finish Stripe verification — it is what lets the platform pay the money out to you. It takes a few minutes and is handled entirely by Stripe."
-      );
-      return;
-    }
-    setForm({ ...EMPTY_FORM });
+    setForm({ ...EMPTY_FORM, status: stripeReady ? "Funding Live" : "Draft" });
     setEditingId(null);
     setError("");
     setSuccess("");
@@ -599,11 +617,15 @@ export default function CreatorCampaignsPage() {
 
         let publishProblem: string | null = null;
         if (form.status === "Funding Live") {
-          publishProblem = await publishCampaign(editingId);
+          if (stripeReady === false) {
+            setSuccess("Campaign updated and saved as a draft. Connect your Stripe account to launch funding live on the public directory.");
+          } else {
+            publishProblem = await publishCampaign(editingId);
+          }
         }
         if (publishProblem) {
           setError(publishProblem);
-        } else {
+        } else if (!success) {
           setSuccess("Campaign updated successfully!");
         }
       } else {
@@ -617,13 +639,17 @@ export default function CreatorCampaignsPage() {
 
         let publishProblem: string | null = null;
         if (form.status === "Funding Live" && newCamp?.id) {
-          publishProblem = await publishCampaign(newCamp.id);
+          if (stripeReady === false) {
+            setSuccess("Campaign prepared and saved as a draft! Connect your Stripe account to launch funding live on the public directory.");
+          } else {
+            publishProblem = await publishCampaign(newCamp.id);
+          }
         }
         if (publishProblem) {
           setError(publishProblem);
-        } else {
+        } else if (!success) {
           setSuccess(
-            form.status === "Funding Live"
+            form.status === "Funding Live" && stripeReady !== false
               ? "Campaign created! It's now live on the Campaigns page."
               : "Campaign saved as a draft."
           );
@@ -850,17 +876,15 @@ export default function CreatorCampaignsPage() {
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1">Creator Studio</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#F0F0F3] tracking-tight">My Campaigns</h1>
-          <p className="text-sm text-[#9DA3AE] mt-1">Create and manage your funding campaigns. They appear on the public Campaigns directory.</p>
+          <p className="text-sm text-champagne/90 mt-1">Create and manage your funding campaigns. They appear on the public Campaigns directory.</p>
         </div>
         <button
           onClick={openCreate}
-          disabled={atActiveLimit || stripeReady === false}
+          disabled={atActiveLimit}
           title={
-            stripeReady === false
-              ? "Finish Stripe verification before starting a campaign."
-              : atActiveLimit
-                ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
-                : "Start a new campaign"
+            atActiveLimit
+              ? `You have ${activeCampaigns.length} of ${MAX_ACTIVE_CAMPAIGNS} active campaigns. Close one to free a slot.`
+              : "Start a new campaign"
           }
           className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
@@ -875,23 +899,40 @@ export default function CreatorCampaignsPage() {
             <span className="material-symbols-outlined text-primary text-[22px] shrink-0" aria-hidden="true">
               verified_user
             </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <p className="text-sm text-[#F0F0F3] font-semibold">
-                Stripe identity verification required to launch campaigns
+            <div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="text-sm text-[#F0F0F3] font-semibold">
+                  Stripe identity verification required to launch live campaigns
+                </p>
+                <InfoTooltip
+                  content="Running a funding campaign requires Stripe identity verification. Handled entirely on Stripe's hosted onboarding; Arishu Films never handles or stores your bank or identity details."
+                  learnMoreHref="/how-it-works"
+                  learnMoreText="Learn how payouts work"
+                />
+              </div>
+              <p className="text-xs text-champagne/80 mt-0.5">
+                You can draft and prepare your campaign right now without Stripe. Connect Stripe whenever you are ready to publish live.
               </p>
-              <InfoTooltip
-                content="Running a funding campaign requires Stripe identity verification. Handled entirely on Stripe's hosted onboarding; Arishu Films never handles or stores your bank or identity details."
-                learnMoreHref="/how-it-works"
-                learnMoreText="Learn how payouts work"
-              />
             </div>
           </div>
-          <Link
-            href="/creator"
-            className="shrink-0 bg-primary text-[#08090B] font-semibold text-xs px-4 py-2 rounded-md hover:bg-gold-hover transition-colors text-center"
+          <button
+            type="button"
+            onClick={handleConnectStripe}
+            disabled={stripeConnecting}
+            className="shrink-0 bg-primary text-[#08090B] font-semibold text-xs px-4 py-2 rounded-md hover:bg-gold-hover transition-colors text-center cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            Verify with Stripe
-          </Link>
+            {stripeConnecting ? (
+              <>
+                <span className="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
+                <span>Connecting to Stripe...</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[15px]">account_balance</span>
+                <span>Connect Stripe Account</span>
+              </>
+            )}
+          </button>
         </div>
       )}
 
@@ -1230,12 +1271,28 @@ export default function CreatorCampaignsPage() {
               <RequiredLegend className="pt-1" />
 
               {/* Actions */}
+              {form.status === "Funding Live" && stripeReady === false && (
+                <div className="mb-2 p-3 rounded-md bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-amber-400 text-sm">info</span>
+                    <span>Stripe verification is needed before publishing live. Saving will store as a Draft.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConnectStripe}
+                    disabled={stripeConnecting}
+                    className="shrink-0 text-primary hover:text-gold-hover font-semibold underline cursor-pointer"
+                  >
+                    Connect Stripe
+                  </button>
+                </div>
+              )}
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit" disabled={saving}
                   className="flex-1 bg-primary text-[#08090B] font-semibold text-xs py-3 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? "Saving..." : editingId ? "Update Campaign" : "Publish Campaign"}
+                  {saving ? "Saving..." : editingId ? "Update Campaign" : form.status === "Funding Live" && stripeReady !== false ? "Publish Campaign" : "Save Campaign"}
                 </button>
                 <button
                   type="button"
@@ -1319,7 +1376,7 @@ export default function CreatorCampaignsPage() {
           <span className="material-symbols-outlined text-5xl text-primary/40 mb-3 block">campaign</span>
           <p className="text-base font-semibold text-[#F0F0F3]">No campaigns yet.</p>
           <p className="text-xs text-[#9DA3AE] mt-1 mb-6">Create your first film campaign to start raising production funds.</p>
-          <button onClick={openCreate} disabled={atActiveLimit || stripeReady === false} className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+          <button onClick={openCreate} disabled={atActiveLimit} className="bg-primary text-[#08090B] font-semibold text-xs px-5 py-2.5 rounded-md hover:bg-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
             Create Campaign
           </button>
         </div>

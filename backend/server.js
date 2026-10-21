@@ -2837,7 +2837,13 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
 
   } catch (err) {
     console.error("Error in create-checkout-session:", err);
-    return res.status(500).json({ error: "Could not start the payment session. Please try again." });
+    const diagnosticMessage = err?.raw?.message || err?.message || "Could not start the payment session. Please try again.";
+    const requestId = err?.requestId || err?.raw?.requestId || null;
+    return res.status(500).json({
+      error: diagnosticMessage,
+      code: err?.code || err?.raw?.code || "CHECKOUT_SESSION_FAILED",
+      requestId,
+    });
   }
 });
 

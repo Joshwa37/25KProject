@@ -325,7 +325,7 @@ export default function TalentDiscoveryPage() {
         <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-on-surface font-normal tracking-tight mb-2">
           Discover Extraordinary <span className="italic text-primary">Artists</span>
         </h1>
-        <p className="text-text-secondary text-xs sm:text-sm md:text-base max-w-xl mb-6 font-sans leading-relaxed">
+        <p className="text-champagne/90 text-xs sm:text-sm md:text-base max-w-xl mb-6 font-sans leading-relaxed">
           Connect directly with verified actors, directors, screenwriters, and cinematographers ready for bold independent casting.
         </p>
         <div className="w-full max-w-2xl relative">

@@ -2,7 +2,7 @@
   "A": {
     "name": "Creator onboarding",
     "pass": false,
-    "details": "Failed to parse URL from undefined"
+    "details": "fetch failed"
   },
   "B": {
     "name": "Stripe connected status",
@@ -11,13 +11,13 @@
   },
   "C": {
     "name": "Campaign creation",
-    "pass": true,
-    "details": "Campaign 00000000-0000-0000-0000-01a114c6da88 is 'Funding Live'. Public page https://25-k-project-19gl.vercel.app/campaigns/00000000-0000-0000-0000-01a114c6da88 returned HTTP 200. Displays title, poster, goal, Back This Campaign button. Zero private Stripe credentials exposed."
+    "pass": false,
+    "details": "ACTIVE_CAMPAIGN_LIMIT: you already have 3 active campaigns. Close one before starting another."
   },
   "D": {
     "name": "$100 test contribution",
-    "pass": true,
-    "details": "Contribution of $100.00 USD recorded in payments table. Campaign raised_amount is now $100 USD. USD-only accounting strictly preserved."
+    "pass": false,
+    "details": "insert or update on table \"payments\" violates foreign key constraint \"payments_campaign_id_fkey\""
   },
   "E": {
     "name": "1% platform fee",
@@ -61,8 +61,8 @@
   },
   "M": {
     "name": "Production API routes",
-    "pass": true,
-    "details": "GET /api/stripe/connect/status -> 200. POST /api/stripe/connect/onboard -> 200. /creator?stripe_connect=return -> 200. /creator/campaigns -> 200. /api/health -> 200. Zero HTML 404s."
+    "pass": false,
+    "details": "fetch failed"
   },
   "N": {
     "name": "Frontend build",
