@@ -209,7 +209,7 @@ export default function Navbar() {
               alt="Arishu Films"
               className="h-8 md:h-9 w-auto shrink-0 object-contain"
             />
-            <span className="font-headline-sm text-lg md:text-xl font-bold text-on-surface tracking-wide uppercase transition-colors whitespace-nowrap">
+            <span className="font-headline-sm text-lg md:text-xl font-bold text-primary tracking-wide uppercase transition-colors whitespace-nowrap">
               Arishu Films
             </span>
             <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded text-[9px] font-label-caps font-semibold tracking-wider uppercase bg-white/[0.04] text-text-muted border border-white/10">

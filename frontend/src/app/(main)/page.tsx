@@ -207,36 +207,35 @@ export default function HomePage() {
   return (
     <div className="flex-grow flex flex-col bg-[#08090B] text-on-surface antialiased overflow-x-hidden selection:bg-primary selection:text-[#08090B]">
       {/* ── 1. Hero Section ── */}
-      <header className="relative w-full overflow-hidden flex flex-col justify-center px-margin-mobile md:px-margin-desktop pt-8 pb-10 sm:pt-12 sm:pb-14 md:pt-16 md:pb-20 md:min-h-[calc(100vh-5rem)]">
+      <header className="relative min-h-[90vh] md:min-h-screen w-full overflow-hidden flex items-center justify-start px-margin-mobile md:px-margin-desktop pt-24 pb-16 sm:pt-28 md:pt-32">
         <div className="absolute inset-0 z-0">
           <div
-            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.32]"
+            className="w-full h-full zoom-effect bg-center bg-cover brightness-[0.4]"
             style={{
               backgroundImage: "url('/hero-bg.png')",
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/85 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-transparent to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-5xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/10 text-primary font-label-caps tracking-wider uppercase mb-5 sm:mb-6 text-xs font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            ARISHU FILMS • INDEPENDENT STUDIO &amp; CREATORS HUB
-          </div>
+          <span className="text-primary font-label-caps tracking-[0.35em] md:tracking-[0.45em] uppercase mb-5 sm:mb-6 block text-xs md:text-sm font-semibold">
+            Independent Film Studio • Creativity without border
+          </span>
 
-          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-on-surface font-bold leading-[0.92] mb-6 flex flex-col tracking-tight uppercase">
+          <h1 className="font-display-lg text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white font-extrabold leading-[0.95] mb-6 md:mb-8 flex flex-col tracking-tight uppercase">
             <span>WHERE</span>
             <span className="text-stroke">STORIES</span>
-            <span className="font-serif italic font-normal tracking-normal text-primary lowercase first-letter:uppercase">come alive.</span>
+            <span>COME ALIVE.</span>
           </h1>
 
           {/* Official Client Introductory Copy & Motto — PRESERVED EXACTLY */}
           <div className="max-w-2xl space-y-3.5 mb-8 md:mb-10 pl-4 border-l-2 border-primary/40 font-body-md">
-            <p className="text-base sm:text-lg text-[#F2CA50] leading-relaxed font-medium">
+            <p className="text-base sm:text-lg text-white/95 leading-relaxed font-normal">
               Arishu Films is a community of filmmakers, artists and storytellers who believe that art has the power to connect people beyond borders and barriers.
             </p>
-            <p className="text-sm sm:text-base text-champagne/90 leading-relaxed font-normal">
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed font-normal">
               Our mission is to create a space where stories, talent and ideas can come together, connecting people across cultures and countries.
             </p>
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/[0.04] border border-primary/30 text-primary text-xs sm:text-sm font-semibold tracking-wide">
@@ -244,25 +243,25 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-8">
             <Link
               href="/projects"
-              className="group inline-flex items-center justify-center px-7 md:px-8 py-3.5 bg-primary text-[#08090B] font-button-text text-sm font-semibold rounded-md transition-colors hover:bg-gold-hover cursor-pointer shadow-sm"
+              className="group relative inline-flex items-center justify-center px-8 md:px-10 py-3.5 sm:py-4 bg-primary text-[#08090B] font-label-caps uppercase tracking-[0.2em] text-xs md:text-sm font-bold rounded-full transition-all duration-500 hover:bg-gold-hover hover:scale-[1.02] shadow-[0_0_30px_rgba(242,202,80,0.25)] cursor-pointer"
             >
               Explore Our Films
               <span className="material-symbols-outlined ml-2 text-sm transition-transform group-hover:translate-x-1">arrow_forward</span>
             </Link>
             <a
               href="#film-festival"
-              className="flex items-center gap-3.5 group cursor-pointer justify-center sm:justify-start px-5 py-3 rounded-md border border-white/10 hover:border-white/25 hover:bg-white/[0.02] transition-colors"
+              className="flex items-center gap-4 group cursor-pointer justify-center sm:justify-start"
             >
-              <div className="w-8 h-8 rounded-full border border-primary/40 flex items-center justify-center transition-colors group-hover:border-primary group-hover:bg-primary/10">
-                <span className="material-symbols-outlined text-primary text-base">
+              <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-white/20 flex items-center justify-center transition-all duration-500 group-hover:border-primary group-hover:bg-primary/10">
+                <span className="material-symbols-outlined text-primary text-lg md:text-xl transition-transform duration-500 group-hover:translate-x-1">
                   play_arrow
                 </span>
               </div>
-              <span className="font-button-text text-xs md:text-sm font-semibold text-text-secondary transition-colors group-hover:text-on-surface">
-                Festival &amp; Events
+              <span className="font-label-caps tracking-[0.2em] uppercase text-white/70 text-xs md:text-sm font-semibold transition-all duration-500 group-hover:text-white">
+                Our Events
               </span>
             </a>
           </div>
