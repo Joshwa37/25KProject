@@ -384,9 +384,9 @@ export default function HomePage() {
         <div className="lg:col-span-5">
           <div className="w-full aspect-[4/5] md:aspect-[3/4] rounded-xl overflow-hidden border border-white/10 relative group bg-[#0F1115]">
             <BrandedMedia
-              src="https://i.postimg.cc/6p6ybdBz/image.png"
-              alt="Vintage 35mm film reel"
-              className="w-full h-full object-cover brightness-90 group-hover:brightness-100 transition-all duration-500"
+              src="/arishu-manifesto-team.png"
+              alt="Arishu Films Team - The Visionaries"
+              className="w-full h-full object-cover object-top brightness-95 group-hover:brightness-100 transition-all duration-500"
             />
           </div>
         </div>
