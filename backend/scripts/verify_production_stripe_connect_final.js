@@ -338,18 +338,20 @@ async function runLiveVerification() {
   await supabaseAdmin.from("payment_webhooks").insert({
     event_id: testEventId,
     event_type: "account.updated",
-    status: "processed",
+    gateway: "stripe",
+    payload: {},
+    processed: true,
   });
   const { data: dedupRow } = await supabaseAdmin
     .from("payment_webhooks")
-    .select("event_id, status")
+    .select("event_id, processed")
     .eq("event_id", testEventId)
     .single();
 
   record(
     "5. Webhooks",
     "Webhook deduplication table payment_webhooks tracks processed events",
-    dedupRow && dedupRow.event_id === testEventId,
+    dedupRow && dedupRow.event_id === testEventId && dedupRow.processed === true,
     `Event ${testEventId} recorded in payment_webhooks. Duplicate webhook calls query this table to ignore replays.`
   );
   // Clean up test dedup row
