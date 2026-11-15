@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { BACKEND_URL, readJson, authHeaders } from "@/lib/api";
+import { BACKEND_URL, readJson, authHeaders, StripeConnectedAccountDetails } from "@/lib/api";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -102,6 +102,53 @@ export default function AdminDashboardPage() {
   const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+
+  // ── Stripe Connected Account Modal ──
+  const [selectedCreatorStripe, setSelectedCreatorStripe] = useState<{
+    creatorName: string;
+    creatorEmail: string;
+    loading: boolean;
+    error: string | null;
+    details: StripeConnectedAccountDetails | null;
+    statusResult: any;
+  } | null>(null);
+
+  const handleViewCreatorStripe = async (creatorId: string, name: string, email: string) => {
+    setSelectedCreatorStripe({
+      creatorName: name,
+      creatorEmail: email,
+      loading: true,
+      error: null,
+      details: null,
+      statusResult: null,
+    });
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Unauthorized");
+      const res = await fetch(`${BACKEND_URL}/api/admin/creators/${creatorId}/stripe-connect`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to load Stripe account details`);
+      const body = await readJson<any>(res);
+      setSelectedCreatorStripe({
+        creatorName: name,
+        creatorEmail: email,
+        loading: false,
+        error: null,
+        details: body.accountDetails || null,
+        statusResult: body,
+      });
+    } catch (err: any) {
+      setSelectedCreatorStripe({
+        creatorName: name,
+        creatorEmail: email,
+        loading: false,
+        error: err.message || "Failed to load Stripe account details",
+        details: null,
+        statusResult: null,
+      });
+    }
+  };
 
   const load = useCallback(async () => {
     setError("");
@@ -730,6 +777,16 @@ export default function AdminDashboardPage() {
                         <span className="text-[11px] text-on-surface-variant/60 block">
                           {p.payout_sort_code ? `Sort: ${p.payout_sort_code}` : `IFSC: ${p.payout_ifsc_code || "—"}`} ({p.payout_country_code})
                         </span>
+                        {p.payout_bank_name === "Stripe Connect" && (
+                          <button
+                            onClick={() => handleViewCreatorStripe(p.creator_id, p.profiles?.full_name || "Creator", p.profiles?.email || "")}
+                            className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#635BFF]/20 text-[#9b96ff] hover:bg-[#635BFF]/30 hover:text-white border border-[#635BFF]/40 transition-colors cursor-pointer"
+                            title="Inspect live Stripe Connected Account capabilities, verification, and balance"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">account_balance</span>
+                            View Stripe Account
+                          </button>
+                        )}
                       </td>
                       <td className="p-4 whitespace-nowrap">
                         <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
@@ -820,9 +877,21 @@ export default function AdminDashboardPage() {
                     <td className="p-4 font-semibold">{u.fullName || "—"}</td>
                     <td className="p-4 text-on-surface-variant text-sm">{u.email}</td>
                     <td className="p-4">
-                      <span className="font-label-caps text-label-caps border border-white/10 bg-white/5 px-2 py-1 rounded capitalize">
-                        {u.role || "user"}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-label-caps text-label-caps border border-white/10 bg-white/5 px-2 py-1 rounded capitalize">
+                          {u.role || "user"}
+                        </span>
+                        {u.role === "creator" && (
+                          <button
+                            onClick={() => handleViewCreatorStripe(u.id, u.fullName || "Creator", u.email)}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#635BFF]/20 text-[#a5a0ff] hover:text-white hover:bg-[#635BFF]/30 border border-[#635BFF]/30 transition-colors cursor-pointer"
+                            title="Inspect creator's Stripe Connected Account"
+                          >
+                            <span className="material-symbols-outlined text-[12px]">account_balance</span>
+                            Stripe
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="p-4">
                       {u.isSubscribed ? (
@@ -846,6 +915,171 @@ export default function AdminDashboardPage() {
         )}
       </section>
 
+      {/* ── Stripe Connect Account Modal for Admin ── */}
+      {selectedCreatorStripe && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0F1115] border border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl overflow-y-auto max-h-[90vh] relative">
+            <div className="flex items-start justify-between pb-4 border-b border-white/10">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[#635BFF] text-2xl">account_balance</span>
+                  <h3 className="text-lg font-bold text-white">Stripe Connected Account</h3>
+                </div>
+                <p className="text-xs text-on-surface-variant mt-1">
+                  Creator: <span className="text-white font-medium">{selectedCreatorStripe.creatorName}</span> ({selectedCreatorStripe.creatorEmail})
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedCreatorStripe(null)}
+                className="p-1 rounded-lg text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-xl">close</span>
+              </button>
+            </div>
+
+            <div className="py-4 space-y-4">
+              {selectedCreatorStripe.loading && (
+                <div className="py-12 flex flex-col items-center justify-center gap-3">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-on-surface-variant">Retrieving live Stripe Connect status…</p>
+                </div>
+              )}
+
+              {selectedCreatorStripe.error && (
+                <div className="p-4 rounded-xl bg-error/10 border border-error/30 text-error text-xs flex items-center gap-2">
+                  <span className="material-symbols-outlined text-base">error</span>
+                  <span>{selectedCreatorStripe.error}</span>
+                </div>
+              )}
+
+              {!selectedCreatorStripe.loading && !selectedCreatorStripe.error && !selectedCreatorStripe.details && (
+                <div className="py-8 text-center">
+                  <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-2">link_off</span>
+                  <p className="text-sm text-white font-medium">No Stripe Connect Account</p>
+                  <p className="text-xs text-on-surface-variant mt-1">This creator has not initiated or linked a Stripe Connected Account yet.</p>
+                </div>
+              )}
+
+              {!selectedCreatorStripe.loading && selectedCreatorStripe.details && (
+                <>
+                  {/* Account Overview Header */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Account ID</span>
+                      <p className="font-mono text-xs text-white font-semibold mt-0.5">{selectedCreatorStripe.details.id}</p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Status</span>
+                      <div className="mt-0.5">
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
+                          selectedCreatorStripe.statusResult?.onboardingStatus === "connected"
+                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                            : selectedCreatorStripe.statusResult?.onboardingStatus === "restricted"
+                            ? "bg-error/20 text-error border border-error/30"
+                            : "bg-primary/20 text-primary border border-primary/30"
+                        }`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                          {selectedCreatorStripe.statusResult?.onboardingStatus?.replace("_", " ")}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Display Name</span>
+                      <p className="text-xs text-white mt-0.5">{selectedCreatorStripe.details.displayName || "—"}</p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Country & Currency</span>
+                      <p className="text-xs text-white mt-0.5">
+                        {selectedCreatorStripe.details.country || "—"} ({selectedCreatorStripe.details.defaultCurrency?.toUpperCase() || "USD"})
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Capabilities & Verification */}
+                  <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                    <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block">Live Capabilities</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
+                        <span className="text-[10px] text-on-surface-variant block">Charges</span>
+                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.chargesEnabled ? "text-green-400" : "text-on-surface-variant"}`}>
+                          {selectedCreatorStripe.details.chargesEnabled ? "✓ Enabled" : "✗ Disabled"}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
+                        <span className="text-[10px] text-on-surface-variant block">Payouts</span>
+                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.payoutsEnabled ? "text-green-400" : "text-on-surface-variant"}`}>
+                          {selectedCreatorStripe.details.payoutsEnabled ? "✓ Enabled" : "✗ Disabled"}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
+                        <span className="text-[10px] text-on-surface-variant block">Details</span>
+                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.detailsSubmitted ? "text-green-400" : "text-amber-400"}`}>
+                          {selectedCreatorStripe.details.detailsSubmitted ? "✓ Submitted" : "Pending"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Financial Balances (if accessible) */}
+                  {selectedCreatorStripe.details.balances?.accessible && (
+                    <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-primary tracking-wider block">Stripe Available Balance</span>
+                        <span className="text-lg font-bold text-white mt-0.5 font-mono">
+                          ${(selectedCreatorStripe.details.balances.available || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedCreatorStripe.details.balances.currency}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block">Pending Balance</span>
+                        <span className="text-sm font-semibold text-on-surface-variant mt-0.5 font-mono">
+                          ${(selectedCreatorStripe.details.balances.pending || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedCreatorStripe.details.balances.currency}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Outstanding Requirements */}
+                  {selectedCreatorStripe.details.requirements?.currentlyDue?.length > 0 && (
+                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
+                      <div className="flex items-center gap-1.5 text-amber-400 font-bold mb-2">
+                        <span className="material-symbols-outlined text-sm">warning</span>
+                        <span>Pending Requirements ({selectedCreatorStripe.details.requirements.currentlyDue.length})</span>
+                      </div>
+                      <ul className="list-disc list-inside space-y-1 text-on-surface-variant">
+                        {selectedCreatorStripe.details.requirements.currentlyDue.map((reqKey) => (
+                          <li key={reqKey} className="font-mono text-[11px]">{reqKey}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Disabled Reason */}
+                  {selectedCreatorStripe.details.disabledReason && (
+                    <div className="p-4 rounded-xl bg-error/10 border border-error/30 text-xs">
+                      <div className="flex items-center gap-1.5 text-error font-bold mb-1">
+                        <span className="material-symbols-outlined text-sm">block</span>
+                        <span>Account Restriction</span>
+                      </div>
+                      <p className="text-on-surface-variant font-mono text-[11px]">
+                        Reason: {selectedCreatorStripe.details.disabledReason}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-white/10 flex justify-end">
+              <button
+                onClick={() => setSelectedCreatorStripe(null)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

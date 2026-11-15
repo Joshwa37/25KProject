@@ -142,8 +142,39 @@ export function authHeaders(token: string, json = false): HeadersInit {
     : { Authorization: `Bearer ${token}` };
 }
 
+export interface StripeConnectedAccountDetails {
+  id: string;
+  type: string;
+  email: string | null;
+  displayName: string;
+  country: string | null;
+  defaultCurrency: string;
+  businessType: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  requirements: {
+    currentlyDue: string[];
+    eventuallyDue: string[];
+    pastDue: string[];
+    pendingVerification: string[];
+  };
+  disabledReason: string | null;
+  capabilities: Record<string, string>;
+  payoutSchedule: {
+    interval: string;
+    delayDays: number;
+  } | null;
+  balances: {
+    available: number | null;
+    pending: number | null;
+    currency: string;
+    accessible: boolean;
+  };
+}
+
 /**
- * Shape of `GET /api/stripe/connect/status`.
+ * Shape of `GET /api/stripe/connect/status` and `POST /api/stripe/connect/sync`.
  *
  * `onboardingStatus` is the field the creator dashboard renders from:
  *   not_connected  — no connected account exists yet
@@ -162,6 +193,9 @@ export interface StripeConnectStatus {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
+  requirementsDue?: string[];
+  stripeAccountId?: string;
+  accountDetails?: StripeConnectedAccountDetails | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

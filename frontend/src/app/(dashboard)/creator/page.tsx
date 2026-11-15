@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { errorMessage } from "@/lib/types";
 import type { Profile } from "@/lib/types";
-import { apiFetch, authHeaders, type StripeConnectStatus } from "@/lib/api";
+import { apiFetch, authHeaders, type StripeConnectStatus, type StripeConnectedAccountDetails } from "@/lib/api";
 import { FieldLabel, FieldError, RequiredLegend, fieldStateProps, invalidRing } from "@/components/FormField";
 import InfoTooltip from "@/components/InfoTooltip";
 import {
@@ -41,6 +41,7 @@ export default function CreatorDashboardPage() {
   const [stripeChargesEnabled, setStripeChargesEnabled] = useState(false);
   const [stripePayoutsEnabled, setStripePayoutsEnabled] = useState(false);
   const [stripeConnecting, setStripeConnecting] = useState(false);
+  const [stripeAccountDetails, setStripeAccountDetails] = useState<StripeConnectedAccountDetails | null>(null);
   // Whether this member runs campaigns at all. Someone who only wants a talent
   // profile never takes money, so asking them to complete Stripe identity
   // verification is a barrier for nothing — the client's words: "no need to set
@@ -110,6 +111,7 @@ export default function CreatorDashboardPage() {
       setStripeStatus(data.onboardingStatus || "not_connected");
       setStripeChargesEnabled(Boolean(data.chargesEnabled));
       setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
+      setStripeAccountDetails(data.accountDetails || null);
       return data;
     } catch (err) {
       // A failure here is not actionable by the creator — the Connect card just
@@ -133,6 +135,7 @@ export default function CreatorDashboardPage() {
       setStripeStatus(data.onboardingStatus || "not_connected");
       setStripeChargesEnabled(Boolean(data.chargesEnabled));
       setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
+      setStripeAccountDetails(data.accountDetails || null);
       if (data.onboardingStatus === "connected") {
         setSuccess("Stripe account successfully connected! Automated creator payouts are now active.");
       } else if (data.detailsSubmitted) {
@@ -673,6 +676,177 @@ export default function CreatorDashboardPage() {
                         ? "Your campaign has closed. As soon as Stripe finishes reviewing your details, your settlement payout will transfer automatically."
                         : "Your campaign has closed, but the settlement is waiting for Stripe Connect onboarding to complete. Once connected, your payout transfer will execute automatically."}
                     </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Connected Account Detailed Diagnostics (Real Stripe Truth) */}
+              {stripeAccountDetails && (
+                <div className="mt-6 pt-6 border-t border-white/[0.08] space-y-5">
+                  {/* Grid 1: Connected Account & Identity */}
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-primary mb-3 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px]">badge</span>
+                      Connected Account Information
+                    </h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Account Holder</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] block truncate" title={stripeAccountDetails.displayName}>
+                          {stripeAccountDetails.displayName || "Not provided"}
+                        </span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Account Email</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] block truncate" title={stripeAccountDetails.email || "—"}>
+                          {stripeAccountDetails.email || "Not provided"}
+                        </span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Stripe Account ID</span>
+                        <span className="text-xs font-mono font-medium text-primary block truncate" title={stripeAccountDetails.id}>
+                          {stripeAccountDetails.id}
+                        </span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Country</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] block">
+                          {stripeAccountDetails.country ? stripeAccountDetails.country.toUpperCase() : "Unavailable"}
+                        </span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Account Type</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] capitalize block">
+                          {stripeAccountDetails.type || "Standard"}
+                        </span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Default Currency</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] uppercase block">
+                          {stripeAccountDetails.defaultCurrency || "USD"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Grid 2: Account Verification & Capabilities */}
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-primary mb-3 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px]">verified_user</span>
+                      Account Verification & Capabilities
+                    </h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-1">Charges Capability</span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          stripeAccountDetails.chargesEnabled
+                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                            : "bg-red-500/10 text-red-400 border border-red-500/20"
+                        }`}>
+                          <span className="material-symbols-outlined text-[13px]">
+                            {stripeAccountDetails.chargesEnabled ? "check_circle" : "cancel"}
+                          </span>
+                          {stripeAccountDetails.chargesEnabled ? "Enabled" : "Disabled"}
+                        </span>
+                      </div>
+
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-1">Payouts Capability</span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          stripeAccountDetails.payoutsEnabled
+                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                            : "bg-red-500/10 text-red-400 border border-red-500/20"
+                        }`}>
+                          <span className="material-symbols-outlined text-[13px]">
+                            {stripeAccountDetails.payoutsEnabled ? "check_circle" : "cancel"}
+                          </span>
+                          {stripeAccountDetails.payoutsEnabled ? "Enabled" : "Disabled"}
+                        </span>
+                      </div>
+
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-1">Details Submitted</span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          stripeAccountDetails.detailsSubmitted
+                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                            : "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                        }`}>
+                          <span className="material-symbols-outlined text-[13px]">
+                            {stripeAccountDetails.detailsSubmitted ? "check_circle" : "pending"}
+                          </span>
+                          {stripeAccountDetails.detailsSubmitted ? "Submitted" : "Pending Submission"}
+                        </span>
+                      </div>
+
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-2.5">
+                        <span className="text-[10px] text-[#9DA3AE] uppercase block mb-1">Payout Schedule</span>
+                        <span className="text-xs font-medium text-[#F0F0F3] capitalize block">
+                          {stripeAccountDetails.payoutSchedule?.interval
+                            ? `${stripeAccountDetails.payoutSchedule.interval} (${stripeAccountDetails.payoutSchedule.delayDays}d delay)`
+                            : "Standard rolling"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Outstanding Requirements Badges */}
+                    {stripeAccountDetails.requirements.currentlyDue.length > 0 && (
+                      <div className="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+                        <div className="flex items-center gap-2 font-semibold text-amber-300 mb-1.5">
+                          <span className="material-symbols-outlined text-[16px]">assignment_late</span>
+                          Outstanding Requirements Due
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {stripeAccountDetails.requirements.currentlyDue.map((reqKey) => (
+                            <span key={reqKey} className="px-2 py-0.5 rounded bg-black/40 border border-amber-500/30 text-[11px] font-mono text-amber-200">
+                              {reqKey}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Disabled Reason Alert */}
+                    {stripeAccountDetails.disabledReason && (
+                      <div className="mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-xs text-red-200 flex items-start gap-2">
+                        <span className="material-symbols-outlined text-red-400 text-[16px] shrink-0 mt-0.5">error</span>
+                        <div>
+                          <p className="font-semibold text-red-300">Stripe Restriction Reason</p>
+                          <p className="font-mono text-[11px] text-red-200/90 mt-0.5">{stripeAccountDetails.disabledReason}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Grid 3: Financial Information & Balances */}
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-primary mb-3 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+                      Stripe Financial Information
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-3 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Available Balance</span>
+                          <span className="text-sm font-bold text-emerald-400">
+                            {stripeAccountDetails.balances.available !== null
+                              ? `$${stripeAccountDetails.balances.available.toFixed(2)} ${stripeAccountDetails.balances.currency}`
+                              : "Unavailable until onboarded"}
+                          </span>
+                        </div>
+                        <span className="material-symbols-outlined text-emerald-400/40 text-xl">savings</span>
+                      </div>
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-3 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] text-[#9DA3AE] uppercase block mb-0.5">Pending Balance</span>
+                          <span className="text-sm font-bold text-[#F0F0F3]">
+                            {stripeAccountDetails.balances.pending !== null
+                              ? `$${stripeAccountDetails.balances.pending.toFixed(2)} ${stripeAccountDetails.balances.currency}`
+                              : "Unavailable until onboarded"}
+                          </span>
+                        </div>
+                        <span className="material-symbols-outlined text-white/30 text-xl">schedule</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}

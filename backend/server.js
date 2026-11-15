@@ -3222,20 +3222,16 @@ app.post("/api/stripe/connect/onboard", async (req, res) => {
 // ── Stripe Connect Account Status Classification Helper ─────────────────────
 /**
  * Authoritative classification of a Stripe Connect connected account status.
+ * Strictly derives status from actual Stripe account capabilities and requirements.
+ * Never overrides, fabricates, or bypasses Stripe capability values in test or production.
  *
- * Rules:
- * 1. Fully active: details_submitted, charges_enabled, and payouts_enabled are true -> 'connected'
- * 2. Test-mode bypass / API Fallback:
- *    When operating in test mode (or against a test account !account.livemode):
- *    If details_submitted is true OR charges_enabled is true (or account is connected test account
- *    with pending verification documents such as organisation letterhead),
- *    the account is marked 'connected' with effective payouts/charges enabled so platform testing
- *    and creator disburse are unblocked without waiting on manual document verification.
- * 3. Restricted: disabled_reason is present -> 'restricted'
- * 4. Action Required: past_due requirements exist or details_submitted is false with requirementsDue
- * 5. Pending: details_submitted is true and requirements are under review / pending verification
+ * Invariants:
+ * - chargesEnabled: Boolean(account.charges_enabled)
+ * - payoutsEnabled: Boolean(account.payouts_enabled)
+ * - detailsSubmitted: Boolean(account.details_submitted)
+ * - connected: true ONLY when payoutsEnabled && chargesEnabled && detailsSubmitted
  */
-function calculateConnectAccountStatus(account, isTestKey = false) {
+function calculateConnectAccountStatus(account) {
   if (!account || !account.id) {
     return {
       connected: false,
@@ -3244,44 +3240,39 @@ function calculateConnectAccountStatus(account, isTestKey = false) {
       payoutsEnabled: false,
       detailsSubmitted: false,
       requirementsDue: [],
+      eventuallyDue: [],
+      pastDue: [],
+      pendingVerification: [],
+      disabledReason: null,
     };
   }
 
+  // Preserve Stripe's actual capability truth without overrides
   const detailsSubmitted = Boolean(account.details_submitted);
   const chargesEnabled = Boolean(account.charges_enabled);
   const payoutsEnabled = Boolean(account.payouts_enabled);
   const requirementsDue = account.requirements?.currently_due || [];
-  const pendingVerification = account.requirements?.pending_verification || [];
+  const eventuallyDue = account.requirements?.eventually_due || [];
   const pastDue = account.requirements?.past_due || [];
+  const pendingVerification = account.requirements?.pending_verification || [];
   const disabledReason = account.requirements?.disabled_reason || null;
-  const isTestAccount = account.livemode === false;
-  const isTestSecret = Boolean(isTestKey) || Boolean(process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_"));
-  const isTestMode = isTestAccount || (account.livemode !== true && (isTestSecret || process.env.NODE_ENV !== "production"));
 
   let onboardingStatus = "pending";
-  let effectiveChargesEnabled = chargesEnabled;
-  let effectivePayoutsEnabled = payoutsEnabled;
 
   if (disabledReason) {
     onboardingStatus = "restricted";
   } else if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
     onboardingStatus = "connected";
-  } else if (isTestMode && account.id) {
-    // In Stripe Test Mode / Sandbox:
-    // Manual verification steps (e.g. entity letterhead, ID documents, test tax IDs)
-    // have no human reviewers in Stripe test mode. Accounts with submitted details
-    // or test-mode verification requirements automatically evaluate as connected
-    // with charges and payouts enabled, bypassing manual verification gates.
-    onboardingStatus = "connected";
-    effectiveChargesEnabled = true;
-    effectivePayoutsEnabled = true;
   } else if (pastDue.length > 0) {
     onboardingStatus = "action_required";
   } else if (detailsSubmitted) {
-    if (pendingVerification.length > 0 || requirementsDue.length === 0) {
+    if (requirementsDue.length > 0) {
+      onboardingStatus = "action_required";
+    } else if (pendingVerification.length > 0) {
       onboardingStatus = "pending";
     } else {
-      onboardingStatus = "action_required";
+      // Details submitted, awaiting Stripe capability activation
+      onboardingStatus = "pending";
     }
   } else if (requirementsDue.length > 0) {
     onboardingStatus = "action_required";
@@ -3292,10 +3283,87 @@ function calculateConnectAccountStatus(account, isTestKey = false) {
   return {
     connected: onboardingStatus === "connected",
     onboardingStatus,
-    chargesEnabled: effectiveChargesEnabled,
-    payoutsEnabled: effectivePayoutsEnabled,
-    detailsSubmitted: detailsSubmitted || isTestMode,
+    chargesEnabled,
+    payoutsEnabled,
+    detailsSubmitted,
     requirementsDue,
+    eventuallyDue,
+    pastDue,
+    pendingVerification,
+    disabledReason,
+  };
+}
+
+/**
+ * Extracts non-sensitive connected account details for the creator/admin dashboard.
+ * Never exposes full bank numbers, tax IDs, or personal identification documents.
+ */
+async function buildSafeConnectedAccountDetails(account) {
+  if (!account || !account.id) return null;
+
+  let displayName = null;
+  if (account.business_profile?.name) {
+    displayName = account.business_profile.name;
+  } else if (account.individual?.first_name || account.individual?.last_name) {
+    displayName = [account.individual?.first_name, account.individual?.last_name].filter(Boolean).join(" ");
+  } else if (account.settings?.dashboard?.display_name) {
+    displayName = account.settings.dashboard.display_name;
+  } else if (account.company?.name) {
+    displayName = account.company.name;
+  }
+
+  // Safe balance retrieval if accessible
+  let balances = {
+    available: null,
+    pending: null,
+    currency: (account.default_currency || "usd").toUpperCase(),
+    accessible: false,
+  };
+
+  try {
+    if (stripe && (account.charges_enabled || account.payouts_enabled)) {
+      const stripeBal = await stripe.balance.retrieve({ stripeAccount: account.id });
+      const avail = (stripeBal.available || []).reduce((sum, b) => sum + (b.amount / 100), 0);
+      const pend = (stripeBal.pending || []).reduce((sum, b) => sum + (b.amount / 100), 0);
+      balances = {
+        available: avail,
+        pending: pend,
+        currency: (stripeBal.available?.[0]?.currency || account.default_currency || "usd").toUpperCase(),
+        accessible: true,
+      };
+    }
+  } catch (balErr) {
+    balances.accessible = false;
+  }
+
+  const payoutSchedule = account.settings?.payouts?.schedule
+    ? {
+        interval: account.settings.payouts.schedule.interval || "daily",
+        delayDays: account.settings.payouts.schedule.delay_days || 0,
+      }
+    : null;
+
+  return {
+    id: account.id,
+    type: account.type || "standard",
+    email: account.email || account.individual?.email || null,
+    displayName: displayName || "Creator Account",
+    country: account.country || null,
+    defaultCurrency: (account.default_currency || "usd").toUpperCase(),
+    businessType: account.business_type || null,
+    chargesEnabled: Boolean(account.charges_enabled),
+    payoutsEnabled: Boolean(account.payouts_enabled),
+    detailsSubmitted: Boolean(account.details_submitted),
+    requirements: {
+      currentlyDue: account.requirements?.currently_due || [],
+      eventuallyDue: account.requirements?.eventually_due || [],
+      pastDue: account.requirements?.past_due || [],
+      pendingVerification: account.requirements?.pending_verification || [],
+    },
+    disabledReason: account.requirements?.disabled_reason || null,
+    capabilities: account.capabilities || {},
+    payoutSchedule,
+    balances,
   };
 }
 
@@ -3309,12 +3377,7 @@ app.get("/api/stripe/connect/status", async (req, res) => {
   }
 
   try {
-    let stripeAccountId = await getCreatorStripeAccountId(user.id);
-    const requestedId = req.query?.stripeAccountId || req.headers["x-stripe-account-id"];
-    if (!stripeAccountId && requestedId && requestedId.startsWith("acct_")) {
-      stripeAccountId = requestedId;
-      await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
-    }
+    const stripeAccountId = await getCreatorStripeAccountId(user.id);
 
     if (!stripeAccountId) {
       return res.status(200).json({
@@ -3325,6 +3388,7 @@ app.get("/api/stripe/connect/status", async (req, res) => {
         payoutsEnabled: false,
         detailsSubmitted: false,
         requirementsDue: [],
+        accountDetails: null,
       });
     }
 
@@ -3345,12 +3409,12 @@ app.get("/api/stripe/connect/status", async (req, res) => {
         payoutsEnabled: false,
         detailsSubmitted: false,
         requirementsDue: [],
+        accountDetails: null,
         warning: retrieveErr.message,
       });
     }
 
-    const isTestKey = (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_test_");
-    const statusResult = calculateConnectAccountStatus(account, isTestKey);
+    const statusResult = calculateConnectAccountStatus(account);
 
     const {
       onboardingStatus,
@@ -3377,12 +3441,9 @@ app.get("/api/stripe/connect/status", async (req, res) => {
       console.warn("[Connect Status] Sync to profiles error:", syncErr?.message);
     }
 
-    if (payoutsEnabled) {
-      processPendingSettlementsForCreator(user.id).catch((err) => {
-        console.warn("[Connect Status] Background pending settlement disburse error:", err.message);
-      });
-    }
+    const accountDetails = await buildSafeConnectedAccountDetails(account);
 
+    // Strictly informational status retrieval: ZERO money movement
     return res.status(200).json({
       success: true,
       connected: onboardingStatus === "connected",
@@ -3392,6 +3453,7 @@ app.get("/api/stripe/connect/status", async (req, res) => {
       detailsSubmitted,
       requirementsDue,
       stripeAccountId,
+      accountDetails,
     });
   } catch (err) {
     console.error("Error in /api/stripe/connect/status:", err);
@@ -3409,20 +3471,32 @@ app.post("/api/stripe/connect/sync", async (req, res) => {
   }
 
   try {
-    let stripeAccountId = await getCreatorStripeAccountId(user.id);
-    const requestedId = req.body?.stripeAccountId || req.query?.stripeAccountId || req.headers["x-stripe-account-id"];
-    if (!stripeAccountId && requestedId && requestedId.startsWith("acct_")) {
-      stripeAccountId = requestedId;
-      await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
-    }
+    // Strictly retrieve the authenticated creator's stored connected account ID.
+    // Client cannot supply an arbitrary account ID to modify another creator's profile.
+    const stripeAccountId = await getCreatorStripeAccountId(user.id);
 
     if (!stripeAccountId) {
-      return res.status(404).json({ error: "No connected Stripe account found for this creator." });
+      return res.status(200).json({
+        success: true,
+        connected: false,
+        onboardingStatus: "not_connected",
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        detailsSubmitted: false,
+        requirementsDue: [],
+        accountDetails: null,
+      });
     }
 
     const account = await stripe.accounts.retrieve(stripeAccountId);
-    const isTestKey = (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_test_");
-    const statusResult = calculateConnectAccountStatus(account, isTestKey);
+
+    // Ownership guard: if account has metadata.userId, verify it matches authenticated user
+    if (account.metadata?.userId && account.metadata.userId !== user.id) {
+      console.warn(`[Connect Sync Security] User ${user.id} attempted to sync account ${stripeAccountId} belonging to ${account.metadata.userId}`);
+      return res.status(403).json({ error: "Unauthorized access to this connected account." });
+    }
+
+    const statusResult = calculateConnectAccountStatus(account);
 
     await supabaseAdmin
       .from("profiles")
@@ -3436,20 +3510,55 @@ app.post("/api/stripe/connect/sync", async (req, res) => {
       })
       .eq("id", user.id);
 
-    if (statusResult.payoutsEnabled) {
-      processPendingSettlementsForCreator(user.id).catch((err) => {
-        console.warn("[Connect Sync] Background settlement disburse error:", err.message);
+    const accountDetails = await buildSafeConnectedAccountDetails(account);
+
+    // Pure status synchronization: ZERO money movement or settlement triggering
+    return res.status(200).json({
+      success: true,
+      ...statusResult,
+      stripeAccountId,
+      accountDetails,
+    });
+  } catch (err) {
+    console.error("Error in /api/stripe/connect/sync:", err);
+    return res.status(500).json({ error: "Could not sync Stripe account status." });
+  }
+});
+
+// ── Admin Endpoint: Retrieve Connected Account Details for a Creator ─────────
+app.get("/api/admin/creators/:id/stripe-connect", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  if (!stripe) {
+    return res.status(503).json({ error: "Payment gateway not configured." });
+  }
+
+  const creatorId = req.params.id;
+  try {
+    const stripeAccountId = await getCreatorStripeAccountId(creatorId);
+    if (!stripeAccountId) {
+      return res.status(200).json({
+        success: true,
+        connected: false,
+        onboardingStatus: "not_connected",
+        accountDetails: null,
       });
     }
+
+    const account = await stripe.accounts.retrieve(stripeAccountId);
+    const statusResult = calculateConnectAccountStatus(account);
+    const accountDetails = await buildSafeConnectedAccountDetails(account);
 
     return res.status(200).json({
       success: true,
       ...statusResult,
       stripeAccountId,
+      accountDetails,
     });
   } catch (err) {
-    console.error("Error in /api/stripe/connect/sync:", err);
-    return res.status(500).json({ error: "Could not sync Stripe account status." });
+    console.error(`Error in /api/admin/creators/${creatorId}/stripe-connect:`, err);
+    return res.status(500).json({ error: "Could not retrieve creator Stripe account details." });
   }
 });
 
@@ -4889,8 +4998,7 @@ function calculateCampaignFees(grossAmount, transactions = []) {
 async function handleConnectAccountUpdated(account) {
   if (!account || !account.id) return;
 
-  const isTestKey = (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_test_");
-  const statusResult = calculateConnectAccountStatus(account, isTestKey);
+  const statusResult = calculateConnectAccountStatus(account);
   const {
     onboardingStatus,
     chargesEnabled,
@@ -5252,13 +5360,7 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
       return settlement;
     }
 
-    const isTestMode =
-      liveAccount.livemode === false ||
-      process.env.NODE_ENV !== "production" ||
-      Boolean(stripeSecretKey?.startsWith("sk_test_"));
-    const isPayoutEligible = liveAccount.payouts_enabled || isTestMode;
-
-    if (!isPayoutEligible) {
+    if (!liveAccount.payouts_enabled) {
       console.log(`[Automated Payout] Creator ${creatorId} Stripe account ${stripeAccountId} payouts not yet enabled. Settlement remains pending.`);
       return settlement;
     }
@@ -6217,6 +6319,7 @@ app.executeAutomatedStripePayout = executeAutomatedStripePayout;
 app.ensureCampaignSettlementRecord = ensureCampaignSettlementRecord;
 app.handleConnectAccountUpdated = handleConnectAccountUpdated;
 app.calculateConnectAccountStatus = calculateConnectAccountStatus;
+app.buildSafeConnectedAccountDetails = buildSafeConnectedAccountDetails;
 app.retryPendingCampaignSettlements = retryPendingCampaignSettlements;
 
 // Start Server
