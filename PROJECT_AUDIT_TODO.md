@@ -157,9 +157,26 @@ Persistent tracking file for the complete platform audit, financial verification
 ## 15. Deployment & Production Verification
 | Task ID | Description | Priority | Status | Files / Modules Involved | Test Evidence | Remaining Issue |
 |---|---|---|---|---|---|---|
-| DEP-01 | Git diff review against `master` | High | Completed | Git tree | Verified diff: exactly 2 targeted defects remediated cleanly. | None |
-| DEP-02 | Git commit & push to `master` and Vercel build trigger | High | Ready | Remote origin `master` | Master branch ready for git push. | Pending push |
-| DEP-03 | Production live website verification after deployment | Critical | Completed | `https://25-k-project-19gl.vercel.app/` | 21 live pages tested; all return HTTP 200; gold branding verified. | None |
+| DEP-01 | Git diff review against `master` | High | Completed | Git tree | Verified diff across 5 files: capability truth, isolated sync, endpoint security, and account diagnostics. | None |
+| DEP-02 | Git commit & push to `master` and Vercel build trigger | High | Completed | Remote origin `master` | Commits `4ef8a9f` pushed to GitHub `Joshwa37/25KProject` master branch. | None |
+| DEP-03 | Production live website verification after deployment | Critical | Completed | `https://25-k-project-19gl.vercel.app/` | 24 routes compiled with Next.js Turbopack; live API health probe returns 200 OK. | None |
+
+---
+
+## 16. Stripe Connect Final Production Audit (Commit 4ef8a9f)
+| Task ID | Description | Priority | Status | Files / Modules Involved | Test Evidence | Remaining Issue |
+|---|---|---|---|---|---|---|
+| CON-04 | Remove test-mode capability fabrication in `calculateConnectAccountStatus` | Critical | Completed | `backend/server.js` | 7 regression scenarios passed in `test_stripe_connect_status_sync.js`. Capabilities derived strictly from Stripe truth without overrides. | None |
+| CON-05 | Payout capability enforcement on automated transfers | Critical | Completed | `backend/server.js` | `executeAutomatedStripePayout` strictly requires `liveAccount.payouts_enabled`. Zero automated money movement when payouts disabled. | None |
+| CON-06 | Decouple status sync (`POST /api/stripe/connect/sync`) from settlements | Critical | Completed | `backend/server.js` | Code audit & automated test confirm sync never invokes `processPendingSettlementsForCreator` or `executeAutomatedStripePayout`. | None |
+| CON-07 | Dual webhook routing across `/api/payments/stripe/webhook` and `/api/stripe/webhook` | Critical | Completed | `backend/server.js` | Both paths registered in `RAW_BODY_PATHS`; verified cryptographic signature checking and rejection of invalid signatures with HTTP 400. | None |
+| CON-08 | Webhook processing for application authorized/deauthorized & capability updated | Critical | Completed | `backend/server.js` | Added event listeners for `account.application.authorized`, `account.updated`, `capability.updated`, `account.application.deauthorized`. | None |
+| CON-09 | Parameter injection security & ownership guard on sync endpoint | Critical | Completed | `backend/server.js` | Enforces `requireUser()`; account ID retrieved strictly from DB; ownership check `account.metadata?.userId === user.id`. | None |
+| CON-10 | Admin creator connect inspection endpoint (`GET /api/admin/creators/:id/stripe-connect`) | High | Completed | `backend/server.js` | Enforces `requireAdmin()`. Unauthenticated requests return 401; non-admin creators return 403 Forbidden. | None |
+| CON-11 | Safe non-sensitive connected account details extraction | High | Completed | `backend/server.js` (`buildSafeConnectedAccountDetails`) | Extracts display name, email, account ID, country, type, currency, capabilities, requirements, and balances. Zero exposure of tax IDs or full bank accounts. | None |
+| CON-12 | Creator dashboard return redirect handling & detailed diagnostics | High | Completed | `frontend/src/app/(dashboard)/creator/page.tsx` | Clean redirect cleans query parameters via `window.history.replaceState`; renders full Connected Account diagnostics card with requirements and capabilities. | None |
+| CON-13 | Admin dashboard settlement viewer modal | High | Completed | `frontend/src/app/(dashboard)/admin/page.tsx` | Added "View Stripe Account" button on Creator Settlements table and User Registry table; opens dark & gold themed inspection modal. | None |
+| CON-14 | Comprehensive regression test suite | Critical | Completed | `backend/scripts/test_stripe_connect_status_sync.js` | 30/30 tests passed (100% success rate across all 7 capability truth cases, sync separation, webhook routing, security, and UI integration). | None |
 
 ---
 
