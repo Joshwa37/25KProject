@@ -181,6 +181,18 @@ export default function Navbar() {
           <span className="font-medium">Creator Portal</span>
         </Link>
 
+        <Link
+          href="/membership"
+          onClick={() => setDropdownOpen(false)}
+          role="menuitem"
+          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors group"
+        >
+          <span className="material-symbols-outlined text-[18px] text-primary group-hover:text-primary transition-colors">
+            workspace_premium
+          </span>
+          <span className="font-medium">Membership</span>
+        </Link>
+
         {/* 3. Sign Out */}
         <button
           onClick={handleSignOut}
@@ -373,6 +385,14 @@ export default function Navbar() {
               >
                 <span className="material-symbols-outlined text-[18px] text-primary">palette</span>
                 <span className="font-medium">Creator Portal</span>
+              </Link>
+              <Link
+                href="/membership"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-md text-sm font-medium text-on-surface/90 hover:text-on-surface hover:bg-white/[0.05] transition-colors min-h-[44px]"
+              >
+                <span className="material-symbols-outlined text-[18px] text-primary">workspace_premium</span>
+                <span className="font-medium">Membership</span>
               </Link>
               <button
                 onClick={() => {
