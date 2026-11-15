@@ -271,6 +271,7 @@ function getWebhookSecrets() {
 // The application does not perform multi-currency conversion or maintain FX tables.
 // ─────────────────────────────────────────────────────────────────────────────
 const PLATFORM_ACCOUNTING_CURRENCY = "USD";
+const PLATFORM_CURRENCY = PLATFORM_ACCOUNTING_CURRENCY;
 const PLATFORM_LOCALE = "en-US";
 
 const CURRENCY_LIMITS = {
@@ -5103,46 +5104,22 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
 
     console.log(`[Automated Payout] Initiating automated Stripe transfer of $${creatorPayable} USD to ${creatorProfile.stripe_account_id}...`);
     
-    // 4. Execute Stripe Transfer with guaranteed Idempotency Key
-    let transfer;
-    try {
-      transfer = await stripe.transfers.create({
-        amount: amountInCents,
-        currency: "usd",
-        destination: creatorProfile.stripe_account_id,
-        description: `Arishu Films Transfer: "${campaignTitle || 'Campaign'}"`,
-        metadata: {
-          campaignId: settlement.campaign_id,
-          settlementId: settlement.id,
-          creatorId: creatorId,
-          netPayout: String(creatorPayable),
-          platformCommission: String(settlement.platform_commission_amount || 0),
-        },
-      }, {
-        idempotencyKey: `transfer_settlement_${settlement.id}`,
-      });
-    } catch (transferErr) {
-      if (transferErr.message?.includes("insufficient available funds") || transferErr.message?.includes("currency")) {
-        console.warn(`[Automated Payout] USD transfer limitation encountered (${transferErr.message}). Attempting transfer via available platform balance currency...`);
-        transfer = await stripe.transfers.create({
-          amount: amountInCents,
-          currency: "eur",
-          destination: creatorProfile.stripe_account_id,
-          description: `Arishu Films Transfer: "${campaignTitle || 'Campaign'}"`,
-          metadata: {
-            campaignId: settlement.campaign_id,
-            settlementId: settlement.id,
-            creatorId: creatorId,
-            netPayout: String(creatorPayable),
-            platformCommission: String(settlement.platform_commission_amount || 0),
-          },
-        }, {
-          idempotencyKey: `transfer_settlement_${settlement.id}_eur`,
-        });
-      } else {
-        throw transferErr;
-      }
-    }
+    // 4. Execute Stripe Transfer with guaranteed Idempotency Key (Strictly USD only)
+    const transfer = await stripe.transfers.create({
+      amount: amountInCents,
+      currency: "usd",
+      destination: creatorProfile.stripe_account_id,
+      description: `Arishu Films Transfer: "${campaignTitle || 'Campaign'}"`,
+      metadata: {
+        campaignId: settlement.campaign_id,
+        settlementId: settlement.id,
+        creatorId: creatorId,
+        netPayout: String(creatorPayable),
+        platformCommission: String(settlement.platform_commission_amount || 0),
+      },
+    }, {
+      idempotencyKey: `transfer_settlement_${settlement.id}`,
+    });
 
     // 5. Update settlement to "in_transit" (funds in creator's Stripe balance, awaiting bank payout)
     const updatePayload = {
