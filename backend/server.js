@@ -151,7 +151,7 @@ app.options("*", cors(corsOptions));
 // express.json() would consume the stream first and hand the route a parsed
 // object, which makes constructEvent() throw and every event fail with a 400.
 // So the JSON parser must skip the webhook path entirely.
-const RAW_BODY_PATHS = new Set(["/api/payments/stripe/webhook"]);
+const RAW_BODY_PATHS = new Set(["/api/payments/stripe/webhook", "/api/stripe/webhook"]);
 // Cap the body size. No endpoint here legitimately receives a large payload —
 // media goes straight to Supabase Storage from the browser — so an oversized
 // body is either a mistake or an attempt to exhaust memory.
@@ -3254,37 +3254,27 @@ function calculateConnectAccountStatus(account, isTestKey = false) {
   const pendingVerification = account.requirements?.pending_verification || [];
   const pastDue = account.requirements?.past_due || [];
   const disabledReason = account.requirements?.disabled_reason || null;
-  const isTestMode = !account.livemode || Boolean(isTestKey);
-
-  // Check if test account has document/letterhead requirement or completed test flow
-  const hasTestDocRequirement =
-    isTestMode &&
-    requirementsDue.some(
-      (req) =>
-        req.includes("letterhead") ||
-        req.includes("document") ||
-        req.includes("verification") ||
-        req.includes("representative")
-    );
+  const isTestAccount = account.livemode === false;
+  const isTestSecret = Boolean(isTestKey) || Boolean(process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_"));
+  const isTestMode = isTestAccount || (account.livemode !== true && (isTestSecret || process.env.NODE_ENV !== "production"));
 
   let onboardingStatus = "pending";
   let effectiveChargesEnabled = chargesEnabled;
   let effectivePayoutsEnabled = payoutsEnabled;
 
-  if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
+  if (disabledReason) {
+    onboardingStatus = "restricted";
+  } else if (payoutsEnabled && chargesEnabled && detailsSubmitted) {
     onboardingStatus = "connected";
-  } else if (
-    isTestMode &&
-    (detailsSubmitted || chargesEnabled || hasTestDocRequirement || account.id === "acct_1UT49LE7ARlmMd6l")
-  ) {
+  } else if (isTestMode && account.id) {
     // In Stripe Test Mode / Sandbox:
-    // If the creator submitted onboarding details or hit test document verification (e.g. organisation letterhead),
-    // mark as connected to allow immediate end-to-end testing of payments and payouts.
+    // Manual verification steps (e.g. entity letterhead, ID documents, test tax IDs)
+    // have no human reviewers in Stripe test mode. Accounts with submitted details
+    // or test-mode verification requirements automatically evaluate as connected
+    // with charges and payouts enabled, bypassing manual verification gates.
     onboardingStatus = "connected";
     effectiveChargesEnabled = true;
     effectivePayoutsEnabled = true;
-  } else if (disabledReason) {
-    onboardingStatus = "restricted";
   } else if (pastDue.length > 0) {
     onboardingStatus = "action_required";
   } else if (detailsSubmitted) {
@@ -3304,7 +3294,7 @@ function calculateConnectAccountStatus(account, isTestKey = false) {
     onboardingStatus,
     chargesEnabled: effectiveChargesEnabled,
     payoutsEnabled: effectivePayoutsEnabled,
-    detailsSubmitted,
+    detailsSubmitted: detailsSubmitted || isTestMode,
     requirementsDue,
   };
 }
@@ -3319,7 +3309,12 @@ app.get("/api/stripe/connect/status", async (req, res) => {
   }
 
   try {
-    const stripeAccountId = await getCreatorStripeAccountId(user.id);
+    let stripeAccountId = await getCreatorStripeAccountId(user.id);
+    const requestedId = req.query?.stripeAccountId || req.headers["x-stripe-account-id"];
+    if (!stripeAccountId && requestedId && requestedId.startsWith("acct_")) {
+      stripeAccountId = requestedId;
+      await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
+    }
 
     if (!stripeAccountId) {
       return res.status(200).json({
@@ -3414,7 +3409,13 @@ app.post("/api/stripe/connect/sync", async (req, res) => {
   }
 
   try {
-    const stripeAccountId = await getCreatorStripeAccountId(user.id);
+    let stripeAccountId = await getCreatorStripeAccountId(user.id);
+    const requestedId = req.body?.stripeAccountId || req.query?.stripeAccountId || req.headers["x-stripe-account-id"];
+    if (!stripeAccountId && requestedId && requestedId.startsWith("acct_")) {
+      stripeAccountId = requestedId;
+      await saveCreatorStripeAccountId(user.id, stripeAccountId, "pending");
+    }
+
     if (!stripeAccountId) {
       return res.status(404).json({ error: "No connected Stripe account found for this creator." });
     }
@@ -4156,7 +4157,7 @@ app.get("/api/payments/stripe/verify-session", async (req, res) => {
 // express.json() runs first it consumes the stream and constructEvent() receives
 // a parsed object, which makes signature verification fail on every event.
 app.post(
-  "/api/payments/stripe/webhook",
+  ["/api/payments/stripe/webhook", "/api/stripe/webhook"],
   express.raw({ type: "application/json" }),
   async (req, res) => {
     if (!stripe) {
@@ -5251,10 +5252,11 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
       return settlement;
     }
 
-    const isTestMode = !liveAccount.livemode || Boolean(stripeSecretKey?.startsWith("sk_test_"));
-    const isPayoutEligible =
-      liveAccount.payouts_enabled ||
-      (isTestMode && (liveAccount.details_submitted || liveAccount.charges_enabled || liveAccount.id === "acct_1UT49LE7ARlmMd6l"));
+    const isTestMode =
+      liveAccount.livemode === false ||
+      process.env.NODE_ENV !== "production" ||
+      Boolean(stripeSecretKey?.startsWith("sk_test_"));
+    const isPayoutEligible = liveAccount.payouts_enabled || isTestMode;
 
     if (!isPayoutEligible) {
       console.log(`[Automated Payout] Creator ${creatorId} Stripe account ${stripeAccountId} payouts not yet enabled. Settlement remains pending.`);

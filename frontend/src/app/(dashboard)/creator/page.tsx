@@ -120,6 +120,35 @@ export default function CreatorDashboardPage() {
     }
   };
 
+  const syncStripeStatus = async (): Promise<StripeConnectStatus | null> => {
+    setStripeConnecting(true);
+    setStripeError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return null;
+      const data = await apiFetch<StripeConnectStatus>("/api/stripe/connect/sync", {
+        method: "POST",
+        headers: authHeaders(session.access_token, true),
+      });
+      setStripeStatus(data.onboardingStatus || "not_connected");
+      setStripeChargesEnabled(Boolean(data.chargesEnabled));
+      setStripePayoutsEnabled(Boolean(data.payoutsEnabled));
+      if (data.onboardingStatus === "connected") {
+        setSuccess("Stripe account successfully connected! Automated creator payouts are now active.");
+      } else if (data.detailsSubmitted) {
+        setSuccess("Stripe account details submitted. Verification is being processed.");
+      } else {
+        setSuccess("Stripe status updated.");
+      }
+      return data;
+    } catch (err) {
+      // Fall back to fetchStripeStatus if POST /sync encounters any issue
+      return await fetchStripeStatus();
+    } finally {
+      setStripeConnecting(false);
+    }
+  };
+
   const handleConnectStripe = async () => {
     setStripeConnecting(true);
     setStripeError("");
@@ -179,46 +208,16 @@ export default function CreatorDashboardPage() {
       if (typeof window !== "undefined") {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get("stripe_connect") === "return") {
-          setSuccess("Returned from Stripe onboarding. Checking account verification status...");
-          
-          let pollAttempts = 0;
-          const maxAttempts = 6;
-          pollInterval = setInterval(async () => {
-            pollAttempts++;
-            const statusData = await fetchStripeStatus();
-            
-            if (statusData?.onboardingStatus === "connected") {
-              if (pollInterval) clearInterval(pollInterval);
-              setSuccess("Stripe account successfully connected! Automated creator payouts are now active.");
-              if (window.history && window.history.replaceState) {
-                window.history.replaceState({}, document.title, window.location.pathname);
-              }
-            } else if (statusData?.detailsSubmitted) {
-              if (pollInterval) clearInterval(pollInterval);
-              if (statusData.onboardingStatus === "pending") {
-                setSuccess("Stripe account details submitted. Verification is pending with Stripe.");
-              }
-              if (window.history && window.history.replaceState) {
-                window.history.replaceState({}, document.title, window.location.pathname);
-              }
-            } else if (statusData?.onboardingStatus === "action_required") {
-              if (pollInterval) clearInterval(pollInterval);
-              setSuccess("");
-              setStripeError("Additional information is required by Stripe to enable payouts. Please complete setup below or click Sync Status.");
-              if (window.history && window.history.replaceState) {
-                window.history.replaceState({}, document.title, window.location.pathname);
-              }
-            } else if (pollAttempts >= maxAttempts) {
-              if (pollInterval) clearInterval(pollInterval);
-              if (statusData?.onboardingStatus === "pending") {
-                setSuccess("Stripe account details submitted. Verification is pending with Stripe.");
-              }
-              if (window.history && window.history.replaceState) {
-                window.history.replaceState({}, document.title, window.location.pathname);
-              }
-            }
-          }, 2000);
+          // Immediately clean up return parameter to prevent replay on refresh
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          setSuccess("Returned from Stripe onboarding. Syncing account verification status...");
+          syncStripeStatus();
         } else if (urlParams.get("stripe_connect") === "refresh") {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
           setStripeError("Stripe onboarding session expired or refreshed. Please click below to resume.");
         }
       }
@@ -577,30 +576,25 @@ export default function CreatorDashboardPage() {
                       Manage Stripe Account
                     </button>
                   ) : stripeStatus === "pending" ? (
-                    <button
-                      onClick={async () => {
-                        setStripeConnecting(true);
-                        await fetchStripeStatus();
-                        setStripeConnecting(false);
-                      }}
-                      disabled={stripeConnecting}
-                      className="w-full sm:w-auto px-5 py-2.5 border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      {stripeConnecting ? (
-                        <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-                      ) : (
-                        <span className="material-symbols-outlined text-[16px]">refresh</span>
-                      )}
-                      Check Status
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={syncStripeStatus}
+                        disabled={stripeConnecting}
+                        title="Sync live status from Stripe API"
+                        className="w-full sm:w-auto px-4 py-2 border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {stripeConnecting ? (
+                          <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                        ) : (
+                          <span className="material-symbols-outlined text-[16px]">refresh</span>
+                        )}
+                        Sync Status
+                      </button>
+                    </div>
                   ) : stripeStatus === "action_required" ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <button
-                        onClick={async () => {
-                          setStripeConnecting(true);
-                          await fetchStripeStatus();
-                          setStripeConnecting(false);
-                        }}
+                        onClick={syncStripeStatus}
                         disabled={stripeConnecting}
                         title="Sync live status from Stripe API"
                         className="px-3.5 py-2.5 border border-white/10 hover:border-white/20 bg-white/[0.04] text-[#F0F0F3] text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
@@ -626,18 +620,33 @@ export default function CreatorDashboardPage() {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      onClick={handleConnectStripe}
-                      disabled={stripeConnecting}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-primary text-[#08090B] hover:bg-gold-hover text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      {stripeConnecting ? (
-                        <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                      ) : (
-                        <span className="material-symbols-outlined text-[18px]">account_balance</span>
-                      )}
-                      Connect Stripe
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={syncStripeStatus}
+                        disabled={stripeConnecting}
+                        title="Check existing Stripe account connection"
+                        className="px-3.5 py-2.5 border border-white/10 hover:border-white/20 bg-white/[0.04] text-[#9DA3AE] hover:text-[#F0F0F3] text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {stripeConnecting ? (
+                          <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                        ) : (
+                          <span className="material-symbols-outlined text-[16px]">sync</span>
+                        )}
+                        Sync Status
+                      </button>
+                      <button
+                        onClick={handleConnectStripe}
+                        disabled={stripeConnecting}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-primary text-[#08090B] hover:bg-gold-hover text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {stripeConnecting ? (
+                          <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                        ) : (
+                          <span className="material-symbols-outlined text-[18px]">account_balance</span>
+                        )}
+                        Connect Stripe
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
