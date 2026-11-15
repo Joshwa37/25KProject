@@ -339,6 +339,8 @@ async function runTests() {
 
   const creatorPageContent = fs.readFileSync(path.join(__dirname, "../../frontend/src/app/(dashboard)/creator/page.tsx"), "utf8");
   const adminPageContent = fs.readFileSync(path.join(__dirname, "../../frontend/src/app/(dashboard)/admin/page.tsx"), "utf8");
+  const viewerPath = path.join(__dirname, "../../frontend/src/components/StripeConnectedAccountViewer.tsx");
+  const viewerContent = fs.existsSync(viewerPath) ? fs.readFileSync(viewerPath, "utf8") : "";
 
   check(
     "6.1 Creator dashboard provides Sync Status button",
@@ -355,7 +357,8 @@ async function runTests() {
   check(
     "6.3 Creator dashboard renders account diagnostics card with live capabilities and requirements",
     creatorPageContent.includes("stripeAccountDetails") &&
-    creatorPageContent.includes("Outstanding Requirements")
+    (creatorPageContent.includes("Outstanding Requirements") ||
+      (creatorPageContent.includes("StripeConnectedAccountViewer") && viewerContent.includes("Outstanding Verification Requirements")))
   );
 
   check(
@@ -367,7 +370,8 @@ async function runTests() {
   check(
     "6.5 Admin dashboard renders Connected Account details modal with capabilities and balances",
     adminPageContent.includes("selectedCreatorStripe") &&
-    adminPageContent.includes("Live Capabilities")
+    (adminPageContent.includes("Live Capabilities") ||
+      (adminPageContent.includes("StripeConnectedAccountViewer") && viewerContent.includes("Account Verification & Capabilities")))
   );
 
   // Summary

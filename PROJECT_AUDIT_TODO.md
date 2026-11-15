@@ -180,6 +180,18 @@ Persistent tracking file for the complete platform audit, financial verification
 
 ---
 
+## 17. UI/UX Elevation — Stripe Connected Account Information Dashboard
+| Task ID | Description | Priority | Status | Files / Modules Involved | Test Evidence | Remaining Issue |
+|---|---|---|---|---|---|---|
+| UI-11 | Component Modularization & Brand Aesthetic (`StripeConnectedAccountViewer.tsx`) | High | Completed | `frontend/src/components/StripeConnectedAccountViewer.tsx` | Unified component with dark `#0F1115` / `#12141A` and gold `#F2CA50` styling. | None |
+| UI-12 | Responsive 3-Column Layout with 1-Click ID Copy & Truncation | High | Completed | `StripeConnectedAccountViewer.tsx` | Responsive grid (3 cols desktop, 2 cols tablet, 1 col mobile) with copy button and feedback. | None |
+| UI-13 | Human-Readable Requirement Translation | High | Completed | `StripeConnectedAccountViewer.tsx` | Regex normalizer parses `person_<id>.<field>` to human titles, categories, and descriptions. | None |
+| UI-14 | Non-Alarming Restriction & Status Banners | High | Completed | `StripeConnectedAccountViewer.tsx` | Replaced alarming red blocks with context-aware amber/info banners for pending verification. | None |
+| UI-15 | Segregated Creator-Owned Balance Display & Empty State | High | Completed | `StripeConnectedAccountViewer.tsx` | Clear separation between platform funds and creator Stripe funds; descriptive empty state. | None |
+| UI-16 | Creator & Admin Dashboard Integration | High | Completed | `creator/page.tsx`, `admin/page.tsx` | Both dashboards use shared component with sync timestamps and modal scaling. | None |
+
+---
+
 ## Special Tracking Sections
 
 ### Known Issues & Historical Records

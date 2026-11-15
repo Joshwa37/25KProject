@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { BACKEND_URL, readJson, authHeaders, StripeConnectedAccountDetails } from "@/lib/api";
+import StripeConnectedAccountViewer from "@/components/StripeConnectedAccountViewer";
 import { errorMessage } from "@/lib/types";
 import { formatMoney, LOCALE, formatDate } from "@/lib/money";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -918,7 +919,7 @@ export default function AdminDashboardPage() {
       {/* ── Stripe Connect Account Modal for Admin ── */}
       {selectedCreatorStripe && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0F1115] border border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl overflow-y-auto max-h-[90vh] relative">
+          <div className="bg-[#0F1115] border border-white/10 rounded-2xl max-w-3xl w-full p-6 shadow-2xl overflow-y-auto max-h-[90vh] relative">
             <div className="flex items-start justify-between pb-4 border-b border-white/10">
               <div>
                 <div className="flex items-center gap-2">
@@ -961,111 +962,13 @@ export default function AdminDashboardPage() {
               )}
 
               {!selectedCreatorStripe.loading && selectedCreatorStripe.details && (
-                <>
-                  {/* Account Overview Header */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/5">
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Account ID</span>
-                      <p className="font-mono text-xs text-white font-semibold mt-0.5">{selectedCreatorStripe.details.id}</p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Status</span>
-                      <div className="mt-0.5">
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
-                          selectedCreatorStripe.statusResult?.onboardingStatus === "connected"
-                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                            : selectedCreatorStripe.statusResult?.onboardingStatus === "restricted"
-                            ? "bg-error/20 text-error border border-error/30"
-                            : "bg-primary/20 text-primary border border-primary/30"
-                        }`}>
-                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                          {selectedCreatorStripe.statusResult?.onboardingStatus?.replace("_", " ")}
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Display Name</span>
-                      <p className="text-xs text-white mt-0.5">{selectedCreatorStripe.details.displayName || "—"}</p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Country & Currency</span>
-                      <p className="text-xs text-white mt-0.5">
-                        {selectedCreatorStripe.details.country || "—"} ({selectedCreatorStripe.details.defaultCurrency?.toUpperCase() || "USD"})
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Capabilities & Verification */}
-                  <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                    <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block">Live Capabilities</span>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
-                        <span className="text-[10px] text-on-surface-variant block">Charges</span>
-                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.chargesEnabled ? "text-green-400" : "text-on-surface-variant"}`}>
-                          {selectedCreatorStripe.details.chargesEnabled ? "✓ Enabled" : "✗ Disabled"}
-                        </span>
-                      </div>
-                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
-                        <span className="text-[10px] text-on-surface-variant block">Payouts</span>
-                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.payoutsEnabled ? "text-green-400" : "text-on-surface-variant"}`}>
-                          {selectedCreatorStripe.details.payoutsEnabled ? "✓ Enabled" : "✗ Disabled"}
-                        </span>
-                      </div>
-                      <div className="p-2.5 rounded-lg bg-surface/50 border border-white/5">
-                        <span className="text-[10px] text-on-surface-variant block">Details</span>
-                        <span className={`text-xs font-bold ${selectedCreatorStripe.details.detailsSubmitted ? "text-green-400" : "text-amber-400"}`}>
-                          {selectedCreatorStripe.details.detailsSubmitted ? "✓ Submitted" : "Pending"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Financial Balances (if accessible) */}
-                  {selectedCreatorStripe.details.balances?.accessible && (
-                    <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-primary tracking-wider block">Stripe Available Balance</span>
-                        <span className="text-lg font-bold text-white mt-0.5 font-mono">
-                          ${(selectedCreatorStripe.details.balances.available || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedCreatorStripe.details.balances.currency}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block">Pending Balance</span>
-                        <span className="text-sm font-semibold text-on-surface-variant mt-0.5 font-mono">
-                          ${(selectedCreatorStripe.details.balances.pending || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedCreatorStripe.details.balances.currency}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Outstanding Requirements */}
-                  {selectedCreatorStripe.details.requirements?.currentlyDue?.length > 0 && (
-                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
-                      <div className="flex items-center gap-1.5 text-amber-400 font-bold mb-2">
-                        <span className="material-symbols-outlined text-sm">warning</span>
-                        <span>Pending Requirements ({selectedCreatorStripe.details.requirements.currentlyDue.length})</span>
-                      </div>
-                      <ul className="list-disc list-inside space-y-1 text-on-surface-variant">
-                        {selectedCreatorStripe.details.requirements.currentlyDue.map((reqKey) => (
-                          <li key={reqKey} className="font-mono text-[11px]">{reqKey}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Disabled Reason */}
-                  {selectedCreatorStripe.details.disabledReason && (
-                    <div className="p-4 rounded-xl bg-error/10 border border-error/30 text-xs">
-                      <div className="flex items-center gap-1.5 text-error font-bold mb-1">
-                        <span className="material-symbols-outlined text-sm">block</span>
-                        <span>Account Restriction</span>
-                      </div>
-                      <p className="text-on-surface-variant font-mono text-[11px]">
-                        Reason: {selectedCreatorStripe.details.disabledReason}
-                      </p>
-                    </div>
-                  )}
-                </>
+                <div className="pt-2">
+                  <StripeConnectedAccountViewer
+                    details={selectedCreatorStripe.details}
+                    onboardingStatus={selectedCreatorStripe.statusResult?.onboardingStatus}
+                    isAdminView={true}
+                  />
+                </div>
               )}
             </div>
 
