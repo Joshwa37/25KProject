@@ -196,13 +196,14 @@ export default function CreatorDashboardPage() {
       fetchStripeStatus();
       supabase
         .from("campaigns")
-        .select("id, raised_amount, status")
+        .select("id, raised_amount, status, review_note")
         .eq("creator_id", session.user.id)
         .then(({ data }) => {
           if (data) {
-            setCampaignCount(data.length);
-            setHasCampaigns(data.length > 0);
-            const sum = data.reduce((acc, c) => acc + (Number(c.raised_amount) || 0), 0);
+            const activeCampaigns = data.filter((c: any) => c.review_note !== "DELETED_BY_CREATOR");
+            setCampaignCount(activeCampaigns.length);
+            setHasCampaigns(activeCampaigns.length > 0);
+            const sum = activeCampaigns.reduce((acc, c) => acc + (Number(c.raised_amount) || 0), 0);
             setTotalRaised(sum);
           }
         });

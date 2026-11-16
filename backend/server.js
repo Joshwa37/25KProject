@@ -4621,7 +4621,7 @@ app.get("/api/admin/overview", async (req, res) => {
       { data: txns,      error: txnErr },
     ] = await Promise.all([
       supabaseAdmin.from("campaigns")
-        .select("id, title, status, goal_amount, raised_amount, backers_count, deadline, created_at, creator_id")
+        .select("id, title, status, goal_amount, raised_amount, backers_count, deadline, created_at, creator_id, review_note")
         .order("created_at", { ascending: false }),
       supabaseAdmin.from("profiles")
         .select("id, full_name, email, role, is_subscribed, created_at")
@@ -4639,13 +4639,14 @@ app.get("/api/admin/overview", async (req, res) => {
       return res.status(500).json({ error: "Could not load platform data." });
     }
 
-    const allCampaigns = campaigns || [];
-    const allProfiles  = profiles  || [];
-    const allPayments  = payments  || [];
-    const allTxns      = txns      || [];
+    const allCampaignsRaw = campaigns || [];
+    const allCampaigns    = allCampaignsRaw.filter((c) => c.review_note !== "DELETED_BY_CREATOR");
+    const allProfiles     = profiles  || [];
+    const allPayments     = payments  || [];
+    const allTxns         = txns      || [];
 
     const nameById = new Map(allProfiles.map((p) => [p.id, p.full_name]));
-    const titleById = new Map(allCampaigns.map((c) => [c.id, c.title]));
+    const titleById = new Map(allCampaignsRaw.map((c) => [c.id, c.title]));
 
     // Sum in integer paise so repeated addition cannot drift.
     const sumPaise = (rows) => rows.reduce((acc, r) => acc + Math.round((Number(r.amount) || 0) * 100), 0);
@@ -5268,7 +5269,7 @@ async function processPendingSettlementsForCreator(creatorId, options = {}) {
   try {
     const { data: pendingSettlements, error } = await supabaseAdmin
       .from("campaign_payouts")
-      .select("*, campaigns:campaign_id ( title, id, status )")
+      .select("*, campaigns:campaign_id ( title, id, status, review_note )")
       .eq("creator_id", creatorId)
       .eq("status", "pending")
       .is("stripe_transfer_id", null);
@@ -5288,7 +5289,20 @@ async function processPendingSettlementsForCreator(creatorId, options = {}) {
     const MIN_RETRY_INTERVAL_MS = 60 * 1000; // 60-second backoff for repeated creator dashboard status checks
 
     for (const settlement of pendingSettlements) {
+      // Exclude soft-archived / deleted campaigns
+      if (settlement.campaigns?.review_note === "DELETED_BY_CREATOR") {
+        console.warn(`[Connect Auto-Disburse] Skipping archived settlement ${settlement.id} ("${settlement.campaigns?.title}")`);
+        continue;
+      }
+
       if (settlement.campaigns?.status === "Closed" || settlement.campaigns?.status === "Completed") {
+        // Guard against unbacked settlements before disbursing
+        const fundingCheck = await verifyCampaignStripeFunding(settlement.campaign_id, settlement.gross_amount);
+        if (!fundingCheck.verified) {
+          console.warn(`[Connect Auto-Disburse] Skipping unbacked settlement ${settlement.id}: ${fundingCheck.reason}`);
+          continue;
+        }
+
         // Throttled backoff on repeated dashboard visits to avoid spamming Stripe API
         if (!options.force && settlement.stripe_transfer_status === "failed" && settlement.updated_at) {
           const lastAttempt = new Date(settlement.updated_at).getTime();
@@ -5321,7 +5335,7 @@ async function retryPendingCampaignSettlements(options = {}) {
   try {
     const { data: pendingSettlements, error } = await supabaseAdmin
       .from("campaign_payouts")
-      .select("*, campaigns:campaign_id ( title, id, status )")
+      .select("*, campaigns:campaign_id ( title, id, status, review_note )")
       .eq("status", "pending")
       .is("stripe_transfer_id", null)
       .order("updated_at", { ascending: true })
@@ -5346,6 +5360,13 @@ async function retryPendingCampaignSettlements(options = {}) {
     let skippedCount = 0;
 
     for (const settlement of pendingSettlements) {
+      // Exclude soft-archived / deleted campaigns
+      if (settlement.campaigns?.review_note === "DELETED_BY_CREATOR") {
+        console.warn(`[Settlement Retry Engine] Skipping archived settlement ${settlement.id} ("${settlement.campaigns?.title}")`);
+        skippedCount++;
+        continue;
+      }
+
       const isClosed = settlement.campaigns?.status === "Closed" || settlement.campaigns?.status === "Completed";
       if (!isClosed) {
         skippedCount++;
@@ -5418,10 +5439,29 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
     return settlement;
   }
 
+  // Guard against soft-archived campaigns
+  if (settlement.campaigns?.review_note === "DELETED_BY_CREATOR") {
+    console.warn(`[Automated Payout] Transfer blocked: campaign is soft-archived for settlement ${settlement.id}`);
+    return settlement;
+  }
+
   const creatorPayable = Number(settlement.net_payout_amount) || 0;
   if (creatorPayable <= 0) return settlement;
 
   try {
+    // Verify parent campaign review_note from database
+    if (settlement.campaign_id) {
+      const { data: parentCamp } = await supabaseAdmin
+        .from("campaigns")
+        .select("review_note")
+        .eq("id", settlement.campaign_id)
+        .maybeSingle();
+      if (parentCamp?.review_note === "DELETED_BY_CREATOR") {
+        console.warn(`[Automated Payout] Transfer blocked: parent campaign is soft-archived for settlement ${settlement.id}`);
+        return settlement;
+      }
+    }
+
     // 2. Fetch latest live settlement state from DB to prevent concurrent races
     const { data: currentPayout } = await supabaseAdmin
       .from("campaign_payouts")
@@ -5713,6 +5753,10 @@ app.post("/api/creator/campaigns/:id/close", async (req, res) => {
 
     if (campaign.creator_id !== user.id) {
       return res.status(403).json({ error: "Unauthorized: You can only close your own campaigns." });
+    }
+
+    if (campaign.review_note === "DELETED_BY_CREATOR") {
+      return res.status(400).json({ error: "Archived campaigns cannot be closed or processed." });
     }
 
     if (campaign.status === "Closed") {
@@ -6424,7 +6468,7 @@ app.post("/api/admin/settlements/targeted-retry", async (req, res) => {
       // 1. Fetch settlement with campaign and creator profile
       const { data: settlement, error: sErr } = await supabaseAdmin
         .from("campaign_payouts")
-        .select("*, campaigns:campaign_id ( id, title, status, raised_amount, creator_id ), profiles:creator_id ( id, email, full_name, stripe_account_id, stripe_payouts_enabled )")
+        .select("*, campaigns:campaign_id ( id, title, status, raised_amount, creator_id, review_note ), profiles:creator_id ( id, email, full_name, stripe_account_id, stripe_payouts_enabled )")
         .eq("id", id)
         .maybeSingle();
 
@@ -6434,6 +6478,17 @@ app.post("/api/admin/settlements/targeted-retry", async (req, res) => {
           eligible: false,
           status: "not_found",
           error: sErr ? sErr.message : "Settlement record not found.",
+        });
+        continue;
+      }
+
+      // Check if campaign is soft-archived / deleted
+      if (settlement.campaigns?.review_note === "DELETED_BY_CREATOR") {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "campaign_archived",
+          error: "Campaign is soft-archived (DELETED_BY_CREATOR) and excluded from settlement processing.",
         });
         continue;
       }
