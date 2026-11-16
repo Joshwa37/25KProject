@@ -4857,6 +4857,16 @@ app.post("/api/admin/campaigns/:id/review", async (req, res) => {
 
     if (updateErr) throw updateErr;
 
+    // Automatically ensure authoritative settlement record exists if campaign is closed
+    if (status === "Closed" || status === "Completed") {
+      try {
+        const settlement = await ensureCampaignSettlementRecord(campaignId);
+        console.log(`[Admin Review] Authoritative settlement record ensured for closed campaign ${campaignId}: ${settlement?.id}`);
+      } catch (settleErr) {
+        console.error(`[Admin Review] Failed to ensure settlement record for campaign ${campaignId}:`, settleErr?.message);
+      }
+    }
+
     const { error: auditErr } = await supabaseAdmin.from("campaign_reviews").insert({
       campaign_id: campaignId,
       reviewer_id: admin.id,
@@ -5061,6 +5071,87 @@ function generateInvoiceNumber(campaignId) {
   const rand = Math.floor(1000 + Math.random() * 9000);
   const prefix = (campaignId || "").slice(0, 4).toUpperCase();
   return `INV-${dateStr}-${prefix || "ARSH"}-${rand}`;
+}
+
+/**
+ * Verifies that a campaign has authentic Stripe-backed funding records in payment_transactions
+ * before allowing any platform balance transfer.
+ *
+ * Rules:
+ * 1. Checks payment_transactions for campaign_id.
+ * 2. Status must be in ['captured', 'success'].
+ * 3. stripe_charge_id or stripe_payment_intent_id must be non-null.
+ * 4. Sums the captured amounts (in USD accounting terms).
+ * 5. Requires verified USD funding >= settlement gross_amount (with $0.01 tolerance).
+ *
+ * Prevents:
+ * - Draining platform pool funds for mock/seeded campaigns.
+ * - Processing legacy campaigns (like Intersteallar) that had no real Stripe checkout charges.
+ * - Cross-campaign fund contamination (paying Creator A using donor funds from Creator B's live campaign).
+ */
+async function verifyCampaignStripeFunding(campaignId, requiredGrossAmount) {
+  if (!campaignId) {
+    return { verified: false, verifiedAmount: 0, reason: "Missing campaignId" };
+  }
+
+  try {
+    const { data: txns, error } = await supabaseAdmin
+      .from("payment_transactions")
+      .select("id, amount, currency, accounting_amount, accounting_currency, status, stripe_charge_id, stripe_payment_intent_id")
+      .eq("campaign_id", campaignId)
+      .in("status", ["captured", "success"]);
+
+    if (error) {
+      return { verified: false, verifiedAmount: 0, reason: `Database error querying transactions: ${error.message}` };
+    }
+
+    if (!txns || txns.length === 0) {
+      return {
+        verified: false,
+        verifiedAmount: 0,
+        requiredAmount: requiredGrossAmount,
+        reason: "No captured payment transactions found for this campaign.",
+      };
+    }
+
+    // Filter strictly for transactions backed by real Stripe charges or PaymentIntents
+    const backedTxns = txns.filter(t => t.stripe_charge_id || t.stripe_payment_intent_id);
+    if (backedTxns.length === 0) {
+      return {
+        verified: false,
+        verifiedAmount: 0,
+        requiredAmount: requiredGrossAmount,
+        reason: "Transactions exist but none have verified Stripe charge or payment intent IDs.",
+      };
+    }
+
+    // Calculate verified USD amount
+    const verifiedAmount = backedTxns.reduce((sum, t) => {
+      const val = Number(t.accounting_amount || t.amount || 0);
+      return sum + (isNaN(val) ? 0 : val);
+    }, 0);
+
+    const required = Number(requiredGrossAmount || 0);
+
+    if (required > 0 && verifiedAmount < (required - 0.01)) {
+      return {
+        verified: false,
+        verifiedAmount,
+        requiredAmount: required,
+        reason: `Verified Stripe funding ($${verifiedAmount.toFixed(2)}) is less than campaign gross amount ($${required.toFixed(2)}).`,
+      };
+    }
+
+    return {
+      verified: true,
+      verifiedAmount,
+      requiredAmount: required,
+      transactionsCount: backedTxns.length,
+      backedTxnIds: backedTxns.map(t => t.id),
+    };
+  } catch (err) {
+    return { verified: false, verifiedAmount: 0, reason: `Verification exception: ${err.message}` };
+  }
 }
 
 /**
@@ -5279,6 +5370,14 @@ async function retryPendingCampaignSettlements(options = {}) {
         }
       }
 
+      // Guard against unbacked settlements in general retry sweep (protects Intersteallar and mock test campaigns)
+      const fundingCheck = await verifyCampaignStripeFunding(settlement.campaign_id, settlement.gross_amount);
+      if (!fundingCheck.verified) {
+        console.warn(`[Settlement Retry Engine] Skipping settlement ${settlement.id} ("${settlement.campaigns?.title}"): ${fundingCheck.reason}`);
+        skippedCount++;
+        continue;
+      }
+
       processedCount++;
       const res = await executeAutomatedStripePayout(settlement, settlement.creator_id, settlement.campaigns?.title);
       if (res && res.stripe_transfer_id) {
@@ -5363,6 +5462,31 @@ async function executeAutomatedStripePayout(settlement, creatorId, campaignTitle
     if (!liveAccount.payouts_enabled) {
       console.log(`[Automated Payout] Creator ${creatorId} Stripe account ${stripeAccountId} payouts not yet enabled. Settlement remains pending.`);
       return settlement;
+    }
+
+    // Guard against settlements without verified Stripe funding before creating transfer
+    const fundingCheck = await verifyCampaignStripeFunding(settlement.campaign_id, settlement.gross_amount);
+    if (!fundingCheck.verified) {
+      console.warn(`[Automated Payout] Transfer blocked for settlement ${settlement.id}: ${fundingCheck.reason}`);
+      const blockedNotes = `Transfer blocked: Missing verified Stripe-backed funding (${fundingCheck.reason}). Platform pooled balance will not be allocated.`;
+      const { data: updatedPayout } = await supabaseAdmin
+        .from("campaign_payouts")
+        .update({
+          stripe_transfer_status: "failed",
+          stripe_transfer_error: blockedNotes,
+          admin_notes: blockedNotes,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", settlement.id)
+        .is("stripe_transfer_id", null)
+        .select()
+        .maybeSingle();
+
+      return updatedPayout || {
+        ...settlement,
+        stripe_transfer_status: "failed",
+        stripe_transfer_error: blockedNotes,
+      };
     }
 
     // 3. Mark in-flight transfer state atomically to block duplicate executions
@@ -6272,6 +6396,230 @@ app.post("/api/admin/settlements/retry", async (req, res) => {
   }
 });
 
+// Administrator-triggered targeted recovery for explicitly specified settlement IDs
+app.post("/api/admin/settlements/targeted-retry", async (req, res) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+
+  const { settlementIds, force = false, dryRun = false } = req.body || {};
+
+  if (!Array.isArray(settlementIds) || settlementIds.length === 0) {
+    return res.status(400).json({
+      error: "settlementIds must be a non-empty array of settlement UUIDs.",
+    });
+  }
+
+  const uniqueIds = [...new Set(settlementIds.map(id => String(id).trim()))];
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  for (const id of uniqueIds) {
+    if (!uuidRegex.test(id)) {
+      return res.status(400).json({ error: `Invalid settlement ID format: ${id}` });
+    }
+  }
+
+  const results = [];
+
+  for (const id of uniqueIds) {
+    try {
+      // 1. Fetch settlement with campaign and creator profile
+      const { data: settlement, error: sErr } = await supabaseAdmin
+        .from("campaign_payouts")
+        .select("*, campaigns:campaign_id ( id, title, status, raised_amount, creator_id ), profiles:creator_id ( id, email, full_name, stripe_account_id, stripe_payouts_enabled )")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (sErr || !settlement) {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "not_found",
+          error: sErr ? sErr.message : "Settlement record not found.",
+        });
+        continue;
+      }
+
+      // 2. Reject already completed or transferred settlements
+      if (settlement.stripe_transfer_id || settlement.status === "in_transit" || settlement.status === "paid") {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "already_completed",
+          stripe_transfer_id: settlement.stripe_transfer_id,
+          settlementStatus: settlement.status,
+          error: `Settlement is already ${settlement.status} with transfer ${settlement.stripe_transfer_id || 'reference'}.`,
+        });
+        continue;
+      }
+
+      // 3. Verify campaign closure
+      const campStatus = settlement.campaigns?.status;
+      if (campStatus !== "Closed" && campStatus !== "Completed") {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "campaign_not_closed",
+          campaignStatus: campStatus,
+          error: `Campaign is currently "${campStatus}". Settlements can only be processed for Closed or Completed campaigns.`,
+        });
+        continue;
+      }
+
+      // 4. Reconcile existing Stripe transfers (check if transfer was previously completed on Stripe)
+      let existingStripeTransfer = null;
+      if (stripe) {
+        try {
+          const transferList = await stripe.transfers.list({ limit: 100 });
+          existingStripeTransfer = transferList.data.find(
+            t => t.metadata && (t.metadata.settlementId === settlement.id || t.metadata.settlement_id === settlement.id)
+          );
+        } catch (tListErr) {
+          console.warn(`[Targeted Retry] Could not list transfers to check existing transfer for ${settlement.id}:`, tListErr.message);
+        }
+      }
+
+      if (existingStripeTransfer) {
+        await supabaseAdmin
+          .from("campaign_payouts")
+          .update({
+            status: "in_transit",
+            stripe_transfer_id: existingStripeTransfer.id,
+            stripe_transfer_status: "transferred",
+            stripe_transfer_error: null,
+            bank_transfer_reference: `Stripe Transfer ${existingStripeTransfer.id}`,
+            admin_notes: `Reconciled with existing Stripe transfer ${existingStripeTransfer.id}.`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", settlement.id);
+
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "reconciled_existing_transfer",
+          stripe_transfer_id: existingStripeTransfer.id,
+          message: `Reconciled with existing Stripe transfer ${existingStripeTransfer.id}. No new transfer created.`,
+        });
+        continue;
+      }
+
+      // 5. Check active locks
+      if (settlement.stripe_transfer_status === "transferring" && settlement.updated_at) {
+        const lockAge = Date.now() - new Date(settlement.updated_at).getTime();
+        const STALE_LOCK_MS = 15 * 60 * 1000;
+        if (lockAge < STALE_LOCK_MS && !force) {
+          results.push({
+            settlementId: id,
+            eligible: false,
+            status: "active_lock",
+            lockAgeSeconds: Math.round(lockAge / 1000),
+            error: "Settlement is locked by an active transfer in another process (lock < 15 minutes old). Use force=true to override.",
+          });
+          continue;
+        }
+      }
+
+      // 6. Creator account verification & Stripe capabilities
+      const creatorId = settlement.creator_id || settlement.campaigns?.creator_id;
+      const stripeAccountId = await getCreatorStripeAccountId(creatorId);
+      if (!stripeAccountId) {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "creator_unconnected",
+          creatorId,
+          error: "Creator has not connected a Stripe account.",
+        });
+        continue;
+      }
+
+      if (stripe) {
+        try {
+          const liveAccount = await stripe.accounts.retrieve(stripeAccountId);
+          if (!liveAccount.payouts_enabled) {
+            results.push({
+              settlementId: id,
+              eligible: false,
+              status: "creator_payouts_disabled",
+              stripeAccountId,
+              chargesEnabled: liveAccount.charges_enabled,
+              payoutsEnabled: liveAccount.payouts_enabled,
+              error: `Creator Stripe account ${stripeAccountId} does not have payouts enabled.`,
+            });
+            continue;
+          }
+        } catch (acctErr) {
+          results.push({
+            settlementId: id,
+            eligible: false,
+            status: "stripe_account_error",
+            stripeAccountId,
+            error: `Could not retrieve creator Stripe account: ${acctErr.message}`,
+          });
+          continue;
+        }
+      }
+
+      // 7. Strictly verify campaign-specific Stripe funding
+      const fundingCheck = await verifyCampaignStripeFunding(settlement.campaign_id, settlement.gross_amount);
+      if (!fundingCheck.verified) {
+        results.push({
+          settlementId: id,
+          eligible: false,
+          status: "unbacked_funding",
+          campaignId: settlement.campaign_id,
+          grossAmount: settlement.gross_amount,
+          netPayoutAmount: settlement.net_payout_amount,
+          verifiedAmount: fundingCheck.verifiedAmount,
+          error: `Missing Stripe-backed funding: ${fundingCheck.reason}`,
+        });
+        continue;
+      }
+
+      // 8. Dry run verification
+      if (dryRun) {
+        results.push({
+          settlementId: id,
+          eligible: true,
+          status: "dry_run_passed",
+          grossAmount: settlement.gross_amount,
+          netPayoutAmount: settlement.net_payout_amount,
+          stripeAccountId,
+          message: "All pre-transfer eligibility and funding checks passed.",
+        });
+        continue;
+      }
+
+      // 9. Execute transfer
+      const payoutResult = await executeAutomatedStripePayout(
+        settlement,
+        creatorId,
+        settlement.campaigns?.title
+      );
+
+      results.push({
+        settlementId: id,
+        eligible: true,
+        status: payoutResult.stripe_transfer_id ? "transferred" : "failed",
+        stripe_transfer_id: payoutResult.stripe_transfer_id || null,
+        stripe_transfer_status: payoutResult.stripe_transfer_status || null,
+        error: payoutResult.stripe_transfer_error || null,
+      });
+    } catch (err) {
+      results.push({
+        settlementId: id,
+        eligible: false,
+        status: "error",
+        error: err.message,
+      });
+    }
+  }
+
+  return res.status(200).json({
+    success: true,
+    totalRequested: uniqueIds.length,
+    results,
+  });
+});
+
 // Scheduler-triggered audit (Vercel cron, see backend/vercel.json).
 async function cronDeadlineRoute(req, res) {
   if (!isAuthorisedCronCall(req)) {
@@ -6321,6 +6669,7 @@ app.handleConnectAccountUpdated = handleConnectAccountUpdated;
 app.calculateConnectAccountStatus = calculateConnectAccountStatus;
 app.buildSafeConnectedAccountDetails = buildSafeConnectedAccountDetails;
 app.retryPendingCampaignSettlements = retryPendingCampaignSettlements;
+app.verifyCampaignStripeFunding = verifyCampaignStripeFunding;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
