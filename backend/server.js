@@ -214,6 +214,7 @@ const verifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, name: "verify" }
 // Initialize Supabase Admin Client
 const supabaseUrl = process.env.SUPABASE_URL || "https://acsixfdoysbnuypyzypt.supabase.co";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "sb_secret_OWG1wiNsckxcowfMD1nX1Q_Bfl3O9Mn";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_oo59aJZl6k939WHRc5yqJA_CpQsPcds";
 
 if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
   console.warn("WARNING: Supabase environment variables unset; using project production defaults.");
@@ -224,6 +225,8 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
     persistSession: false
   }
 });
+// Ensure admin client is never bound to any residual user session
+supabaseAdmin.auth.signOut().catch(() => {});
 
 // Initialize Twilio Client
 const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
@@ -946,8 +949,12 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
         return res.status(500).json({ error: "Failed to create user profile database record." });
       }
 
-      // Sign in the user to obtain session, using the password just minted.
-      const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
+      // Sign in the user to obtain session, using an ephemeral unprivileged client
+      // so the administrative client (supabaseAdmin) never has its auth context mutated.
+      const userAuthClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: sessionData, error: sessionError } = await userAuthClient.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password: ephemeralPassword
       });
@@ -987,7 +994,12 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
         return res.status(500).json({ error: "Failed to sign in. Please try again." });
       }
 
-      const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
+      // Sign in the user to obtain session, using an ephemeral unprivileged client
+      // so the administrative client (supabaseAdmin) never has its auth context mutated.
+      const userAuthClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: sessionData, error: sessionError } = await userAuthClient.auth.signInWithPassword({
         email: profile.email,
         password: loginPassword
       });
@@ -2764,7 +2776,7 @@ app.post("/api/payments/stripe/create-checkout-session", checkoutLimiter, async 
       .single();
 
     if (insertErr) {
-      console.error("Failed to insert pending transaction:", insertErr);
+      console.error("Failed to insert pending transaction:", insertErr.message || insertErr, insertErr.code, insertErr.details);
       return res.status(500).json({ error: "Failed to create payment record." });
     }
 
