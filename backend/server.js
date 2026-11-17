@@ -1,4 +1,15 @@
 require("dotenv").config();
+if (!globalThis.WebSocket) {
+  try {
+    globalThis.WebSocket = require("ws");
+  } catch (err) {
+    const errorMsg =
+      "[CRITICAL] A WebSocket implementation is required for Supabase Realtime in Node < 22, but the 'ws' package failed to load: " +
+      (err && err.message ? err.message : String(err));
+    console.error(errorMsg);
+    throw new Error(errorMsg);
+  }
+}
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
@@ -212,14 +223,20 @@ const otpLimiter = rateLimit({ windowMs: 60 * 1000, max: 10, name: "otp" });
 const verifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, name: "verify" });
 
 // Initialize Supabase Admin Client
-const supabaseUrl = process.env.SUPABASE_URL || "https://acsixfdoysbnuypyzypt.supabase.co";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "sb_secret_OWG1wiNsckxcowfMD1nX1Q_Bfl3O9Mn";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_oo59aJZl6k939WHRc5yqJA_CpQsPcds";
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 
-if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  console.warn("WARNING: Supabase environment variables unset; using project production defaults.");
+if (!supabaseUrl || !supabaseServiceKey) {
+  const missing = [];
+  if (!supabaseUrl) missing.push("SUPABASE_URL");
+  if (!supabaseServiceKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  const errorMsg = `[FATAL] Missing required Supabase environment variable(s): ${missing.join(", ")}. Server cannot start without database credentials.`;
+  console.error(errorMsg);
+  throw new Error(errorMsg);
 }
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+
+let supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
     autoRefreshToken: false,
     persistSession: false
@@ -358,6 +375,60 @@ function isMissingColumnError(err) {
   );
 }
 
+function isMissingTableError(err) {
+  if (!err) return false;
+
+  // Non-missing-table error codes must never be classified as missing table:
+  // 57014 (query_canceled / statement_timeout)
+  // 55P03 (lock_not_available)
+  // 08000, 08003, 08006 (connection exceptions)
+  // 42501 (insufficient_privilege)
+  // 23505 (unique_violation)
+  const NON_MISSING_TABLE_CODES = new Set(["57014", "55P03", "08000", "08003", "08006", "42501", "23505"]);
+  if (err.code && NON_MISSING_TABLE_CODES.has(err.code)) {
+    return false;
+  }
+
+  // Recognized PostgreSQL and PostgREST missing table codes
+  if (err.code === "42P01" || err.code === "PGRST205") {
+    return true;
+  }
+
+  // Fallback text check with strict evidence that relation/table does not exist
+  if (typeof err.message === "string") {
+    const msg = err.message.toLowerCase();
+    // Exclude explicit timeouts, connection drops, query cancellations, or lock errors
+    if (
+      msg.includes("timeout") ||
+      msg.includes("connection") ||
+      msg.includes("canceling statement") ||
+      msg.includes("query_canceled") ||
+      msg.includes("statement timeout") ||
+      msg.includes("lock")
+    ) {
+      return false;
+    }
+    return (
+      (msg.includes("relation") && msg.includes("does not exist")) ||
+      (msg.includes("could not find the table") && msg.includes("schema cache"))
+    );
+  }
+
+  return false;
+}
+
+function isMissingFunctionError(err) {
+  return !!err && (
+    err.code === "42883" ||
+    err.code === "PGRST202" ||
+    (typeof err.message === "string" && (
+      (err.message.includes("function") && err.message.includes("does not exist")) ||
+      err.message.includes("Could not find the function") ||
+      err.message.includes("record_creator_bank_payout")
+    ))
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // OTP STORAGE & PURPOSE SEPARATION
 //
@@ -372,18 +443,106 @@ function isMissingColumnError(err) {
 // stored in whatsapp_otps.purpose. This prevents cross-purpose reuse even if an
 // attacker attempts to use a login OTP for account deletion.
 // ─────────────────────────────────────────────────────────────────────────────
-const OTP_HMAC_KEY = (process.env.SERVER_SECRET || "").trim();
+function getOtpHmacKey() {
+  return (process.env.SERVER_SECRET || "").trim();
+}
 let otpHashColumnAvailable = true;
 
 function hashOtpCode(code, purpose = "AUTH") {
-  if (!OTP_HMAC_KEY) return null;
+  const key = getOtpHmacKey();
+  if (!key) return null;
   const payload = purpose && purpose !== "AUTH" ? `${code}:${purpose}` : String(code);
-  return crypto.createHmac("sha256", OTP_HMAC_KEY).update(payload).digest("hex");
+  return crypto.createHmac("sha256", key).update(payload).digest("hex");
+}
+
+/**
+ * Safely inserts an OTP record into public.whatsapp_otps.
+ * Fail-closed policy:
+ * - Plaintext storage is permitted ONLY when NODE_ENV === "development" AND VERCEL is unset.
+ * - In any other environment (production, Vercel, staging, test, or undefined/unidentified):
+ *   * Requires SERVER_SECRET (throws SERVER_SECRET_MISSING if unset).
+ *   * Requires whatsapp_otps.code_hash column (throws OTP_HASH_COLUMN_MISSING if missing).
+ *   * NEVER stores OTP code in plaintext under any circumstances.
+ */
+let isExecutingInsertSecureOtp = false;
+async function insertSecureOtpRecord(params) {
+  if (!isExecutingInsertSecureOtp && app.insertSecureOtpRecord && app.insertSecureOtpRecord !== insertSecureOtpRecord) {
+    try {
+      isExecutingInsertSecureOtp = true;
+      return await app.insertSecureOtpRecord(params);
+    } finally {
+      isExecutingInsertSecureOtp = false;
+    }
+  }
+  const { phone, code, purpose = "AUTH", userId = null, expiresAt } = params;
+  const isDev = process.env.NODE_ENV === "development" && !process.env.VERCEL;
+  const hmacKey = getOtpHmacKey();
+
+  if (!hmacKey) {
+    if (!isDev) {
+      console.error("[SECURITY] Refusing to generate OTP: SERVER_SECRET is required in non-development environment.");
+      const err = new Error("Authentication service configuration error: SERVER_SECRET is required.");
+      err.statusCode = 500;
+      err.code = "SERVER_SECRET_MISSING";
+      throw err;
+    }
+    console.warn("[SECURITY WARNING] SERVER_SECRET is not set — verification codes stored in plaintext for local dev only.");
+  }
+
+  const codeHash = hmacKey ? hashOtpCode(code, purpose) : null;
+  const otpRow = {
+    phone,
+    expires_at: expiresAt,
+    verified: false,
+    user_id: userId || null,
+  };
+
+  if (purpose && purpose !== "AUTH") {
+    otpRow.purpose = purpose;
+  }
+
+  if (codeHash && otpHashColumnAvailable) {
+    otpRow.code_hash = codeHash;
+  } else if (isDev) {
+    // Only permitted in isolated local development
+    otpRow.code = code;
+  } else {
+    console.error("[SECURITY] Refusing to generate OTP: code_hash column or digest unavailable in non-development environment.");
+    const err = new Error("Authentication database schema error: whatsapp_otps.code_hash column is missing.");
+    err.statusCode = 500;
+    err.code = "OTP_HASH_COLUMN_MISSING";
+    throw err;
+  }
+
+  let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
+
+  if (insertErr && isMissingColumnError(insertErr)) {
+    if (!isDev) {
+      console.error("[SECURITY] whatsapp_otps schema error: code_hash column is missing in non-development database.");
+      const err = new Error("Authentication database schema error: whatsapp_otps.code_hash column is missing.");
+      err.statusCode = 500;
+      err.code = "OTP_HASH_COLUMN_MISSING";
+      throw err;
+    }
+    otpHashColumnAvailable = false;
+    console.warn("[SCHEMA WARNING] whatsapp_otps.code_hash missing in local dev. Retrying plaintext insert.");
+    delete otpRow.code_hash;
+    delete otpRow.purpose;
+    otpRow.code = code;
+    ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
+  }
+
+  if (insertErr) {
+    throw insertErr;
+  }
+
+  return { success: true };
 }
 
 /**
  * Constant-time comparison of a submitted code against a stored row, preferring
- * the digest and accepting a plaintext row only while one still exists.
+ * the digest and accepting a plaintext row only in isolated local development.
+ * Never allows legacy plaintext verification in production or non-dev environments.
  */
 function otpCodeMatches(submitted, row, purpose = "AUTH") {
   const candidate = String(submitted).trim();
@@ -397,7 +556,13 @@ function otpCodeMatches(submitted, row, purpose = "AUTH") {
   }
 
   // Legacy row written before migration 0012 / the matching deploy.
+  // Permitted strictly in isolated local development; rejected in all other environments.
   if (row.code) {
+    const isDev = process.env.NODE_ENV === "development" && !process.env.VERCEL;
+    if (!isDev) {
+      console.error("[SECURITY] Plaintext OTP verification rejected in non-development environment.");
+      return false;
+    }
     const a = Buffer.from(candidate);
     const b = Buffer.from(String(row.code));
     return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -420,27 +585,35 @@ function maskPhoneNumber(phone) {
 }
 
 /**
- * Creates a cryptographically signed verification ticket (HMAC-SHA256)
+ * Creates a cryptographically signed verification ticket (HMAC-SHA256).
+ * Requires SERVER_SECRET; fails closed if unavailable.
  */
 function createSignedTicket(payload, expiresInMs = 10 * 60 * 1000) {
+  const secret = (process.env.SERVER_SECRET || "").trim();
+  if (!secret) {
+    throw new Error("SERVER_SECRET is required to create signed tickets.");
+  }
   const data = {
     ...payload,
     exp: Date.now() + expiresInMs,
   };
   const jsonStr = JSON.stringify(data);
   const b64 = Buffer.from(jsonStr).toString("base64url");
-  const secret = OTP_HMAC_KEY || "arishu_secure_ticket_key_fallback";
   const sig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
   return `${b64}.${sig}`;
 }
 
 /**
- * Verifies a cryptographically signed verification ticket
+ * Verifies a cryptographically signed verification ticket.
+ * Requires SERVER_SECRET; fails closed if unavailable.
  */
 function verifySignedTicket(ticket) {
   if (!ticket || typeof ticket !== "string" || !ticket.includes(".")) return null;
+  const secret = (process.env.SERVER_SECRET || "").trim();
+  if (!secret) {
+    return null; // Fail closed if SERVER_SECRET is unavailable
+  }
   const [b64, sig] = ticket.split(".");
-  const secret = OTP_HMAC_KEY || "arishu_secure_ticket_key_fallback";
   const expectedSig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
   if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
     return null;
@@ -632,7 +805,7 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
               .maybeSingle();
 
             if (!profile) {
-              console.log(`Found orphaned auth user ${orphanedUser.id} with phone ${cleanPhone} / email ${cleanEmail}. Deleting...`);
+              console.log(`Found orphaned auth user ${orphanedUser.id} with phone ${maskPhoneNumber(cleanPhone)}. Deleting...`);
               const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(orphanedUser.id);
               if (deleteError) {
                 console.error("Error deleting orphaned auth user:", deleteError);
@@ -667,7 +840,7 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
     // spam this phone number or run up the Twilio bill.
     const rateCheck = await enforceOtpSendRateLimit(cleanPhone);
     if (!rateCheck.allowed) {
-      console.warn(`OTP send rate limit hit for ${cleanPhone}`);
+      console.warn(`OTP send rate limit hit for ${maskPhoneNumber(cleanPhone)}`);
       return res.status(rateCheck.status).json({ error: rateCheck.error });
     }
     await purgeExpiredOtps(cleanPhone);
@@ -695,49 +868,19 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
       .eq("phone", cleanPhone)
       .eq("verified", false);
 
-    // Store the digest, not the code. `code` is left out entirely once the
-    // column is nullable (migration 0012); if that migration has not run, or
-    // SERVER_SECRET is unset, fall back to the plaintext column so login keeps
-    // working and log it loudly.
-    const codeHash = hashOtpCode(code);
-    const otpRow = {
-      phone: cleanPhone,
-      expires_at: expiresAt,
-      verified: false,
-      user_id: linkedUserId  // NULL for new registrations; set for sign-in
-    };
-
-    if (codeHash && otpHashColumnAvailable) {
-      otpRow.code_hash = codeHash;
-    } else {
-      if (!codeHash) {
-        console.warn(
-          "SERVER_SECRET is not set — verification codes are being stored in " +
-          "plaintext. Set SERVER_SECRET to enable hashed OTP storage."
-        );
+    try {
+      await insertSecureOtpRecord({
+        phone: cleanPhone,
+        code,
+        purpose: "AUTH",
+        userId: linkedUserId,
+        expiresAt,
+      });
+    } catch (otpErr) {
+      if (otpErr.code === "SERVER_SECRET_MISSING" || otpErr.code === "OTP_HASH_COLUMN_MISSING") {
+        return res.status(500).json({ error: otpErr.message });
       }
-      otpRow.code = code;
-    }
-
-    let { error: dbError } = await supabaseAdmin
-      .from("whatsapp_otps")
-      .insert(otpRow);
-
-    if (isMissingColumnError(dbError) && otpRow.code_hash) {
-      // Migration 0012 has not been applied. Retry the old way, once, and stop
-      // trying the new column until the process restarts.
-      otpHashColumnAvailable = false;
-      console.warn(
-        "whatsapp_otps.code_hash not found — OTP codes are being stored in " +
-        "plaintext. Apply migration 0012_otp_hash_at_rest.sql to enable hashing."
-      );
-      delete otpRow.code_hash;
-      otpRow.code = code;
-      ({ error: dbError } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
-    }
-
-    if (dbError) {
-      console.error("Database insert error:", dbError);
+      console.error("Database insert error:", otpErr);
       return res.status(500).json({ error: "Failed to generate OTP record." });
     }
 
@@ -749,7 +892,7 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
           from: twilioWhatsAppNumber,
           to: `whatsapp:${cleanPhone}`
         });
-        console.log(`OTP ${code} sent to ${cleanPhone}`);
+        console.log(`[Security] WhatsApp OTP sent to ${maskPhoneNumber(cleanPhone)}`);
       } catch (twilioError) {
         console.error("Twilio send error:", twilioError);
         return res.status(500).json({ 
@@ -759,18 +902,17 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
       }
     } else {
       // Dev mode fallback
-      console.log(`[MOCK MODE] Send WhatsApp OTP: ${code} to ${cleanPhone}`);
+      console.log(`[Security] [MOCK MODE] WhatsApp OTP generated for ${maskPhoneNumber(cleanPhone)}`);
     }
 
     // NEVER return the OTP in the HTTP response — a backend deployed without
     // Twilio credentials would otherwise hand out a valid code to any caller,
-    // which is a complete authentication bypass. In mock mode the code is only
-    // written to the server logs (above).
+    // which is a complete authentication bypass.
     return res.json({
       success: true,
       message: twilioClient
         ? "OTP sent successfully to WhatsApp."
-        : "[MOCK MODE] OTP generated. Check the server logs for the code."
+        : "[MOCK MODE] OTP generated successfully."
     });
   } catch (err) {
     console.error("Unexpected error in send-otp:", err);
@@ -818,7 +960,7 @@ app.post("/api/auth/verify-otp", verifyLimiter, async (req, res) => {
         .from("whatsapp_otps")
         .update({ verified: true })
         .eq("id", liveOtp.id);
-      console.warn(`OTP attempt limit exceeded for ${cleanPhone} — code invalidated.`);
+      console.warn(`OTP attempt limit exceeded for ${maskPhoneNumber(cleanPhone)} — code invalidated.`);
       return res.status(429).json({
         error: "Too many incorrect attempts. Please request a new verification code.",
       });
@@ -1144,31 +1286,18 @@ app.post("/api/auth/phone/send-current-otp", otpLimiter, async (req, res) => {
 
     const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
-    const codeHash = hashOtpCode(code, "PHONE_CHANGE_CURRENT");
-
-    await supabaseAdmin
-      .from("whatsapp_otps")
-      .update({ verified: true })
-      .eq("phone", cleanPhone)
-      .eq("verified", false);
-
-    const otpRow = {
-      phone: cleanPhone,
-      expires_at: expiresAt,
-      verified: false,
-      user_id: user.id,
-      code_hash: codeHash,
-      purpose: "PHONE_CHANGE_CURRENT",
-    };
-    if (!codeHash) otpRow.code = code;
-
-    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
-    if (isMissingColumnError(insertErr)) {
-      delete otpRow.purpose;
-      if (!codeHash) delete otpRow.code_hash;
-      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
-    }
-    if (insertErr) {
+    try {
+      await insertSecureOtpRecord({
+        phone: cleanPhone,
+        code,
+        purpose: "PHONE_CHANGE_CURRENT",
+        userId: user.id,
+        expiresAt,
+      });
+    } catch (insertErr) {
+      if (insertErr.code === "SERVER_SECRET_MISSING" || insertErr.code === "OTP_HASH_COLUMN_MISSING") {
+        return res.status(500).json({ error: insertErr.message });
+      }
       console.error("Error inserting phone change OTP:", insertErr);
       return res.status(500).json({ error: "Failed to generate verification code." });
     }
@@ -1180,13 +1309,13 @@ app.post("/api/auth/phone/send-current-otp", otpLimiter, async (req, res) => {
           from: twilioWhatsAppNumber,
           to: `whatsapp:${cleanPhone}`,
         });
-        console.log(`[Security] Current phone OTP sent to ${cleanPhone}`);
+        console.log(`[Security] Current phone OTP sent to ${maskPhoneNumber(cleanPhone)}`);
       } catch (twErr) {
         console.error("Twilio send error:", twErr);
         return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
       }
     } else {
-      console.log(`[MOCK MODE] Current phone OTP: ${code} to ${cleanPhone}`);
+      console.log(`[Security] [MOCK MODE] Current phone OTP generated for ${maskPhoneNumber(cleanPhone)}`);
     }
 
     await logSecurityAudit("PHONE_CHANGE_STARTED", user.id, { maskedPhone: maskPhoneNumber(cleanPhone) }, req);
@@ -1320,34 +1449,21 @@ app.post("/api/auth/phone/send-new-otp", otpLimiter, async (req, res) => {
 
   const code = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
-  const codeHash = hashOtpCode(code, "PHONE_CHANGE_NEW");
-
-  await supabaseAdmin
-    .from("whatsapp_otps")
-    .update({ verified: true })
-    .eq("phone", cleanNewPhone)
-    .eq("verified", false);
-
-  const otpRow = {
-    phone: cleanNewPhone,
-    expires_at: expiresAt,
-    verified: false,
-    user_id: user.id,
-    code_hash: codeHash,
-    purpose: "PHONE_CHANGE_NEW",
-  };
-  if (!codeHash) otpRow.code = code;
-
-  let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
-  if (isMissingColumnError(insertErr)) {
-    delete otpRow.purpose;
-    if (!codeHash) delete otpRow.code_hash;
-    ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
-  }
-  if (insertErr) {
-    console.error("Error inserting new phone OTP:", insertErr);
-    return res.status(500).json({ error: "Failed to generate verification code." });
-  }
+    try {
+      await insertSecureOtpRecord({
+        phone: cleanNewPhone,
+        code,
+        purpose: "PHONE_CHANGE_NEW",
+        userId: user.id,
+        expiresAt,
+      });
+    } catch (insertErr) {
+      if (insertErr.code === "SERVER_SECRET_MISSING" || insertErr.code === "OTP_HASH_COLUMN_MISSING") {
+        return res.status(500).json({ error: insertErr.message });
+      }
+      console.error("Error inserting new phone OTP:", insertErr);
+      return res.status(500).json({ error: "Failed to generate verification code." });
+    }
 
   if (twilioClient) {
     try {
@@ -1356,13 +1472,13 @@ app.post("/api/auth/phone/send-new-otp", otpLimiter, async (req, res) => {
         from: twilioWhatsAppNumber,
         to: `whatsapp:${cleanNewPhone}`,
       });
-      console.log(`[Security] New phone OTP sent to ${cleanNewPhone}`);
+      console.log(`[Security] New phone OTP sent to ${maskPhoneNumber(cleanNewPhone)}`);
     } catch (twErr) {
       console.error("Twilio send error:", twErr);
       return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
     }
   } else {
-    console.log(`[MOCK MODE] New phone OTP: ${code} to ${cleanNewPhone}`);
+    console.log(`[Security] [MOCK MODE] New phone OTP generated for ${maskPhoneNumber(cleanNewPhone)}`);
   }
 
   return res.json({
@@ -1572,17 +1688,55 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userOrId, dbOverr
   );
   const hasSuccessfulContributions = successfulPayments.length > 0 || successfulTransactions.length > 0;
 
-  // 3. No pending payment exists
+  // 3. No pending payment exists.
+  // Fail-closed policy: Treat pending payments as active unless proven to be stale abandoned drafts.
+  // A pending transaction is considered legitimately active if:
+  // - It has an active Stripe PaymentIntent (stripe_payment_intent_id)
+  // - It was created within the last 24 hours (Stripe Checkout maximum session duration)
+  // - Its creation timestamp is missing, unparseable, or invalid (fail closed to protect funds)
+  const isPendingPaymentActive = (row) => {
+    if (!row) return false;
+
+    // Any pending row with an active Stripe PaymentIntent is actively clearing or authorizing
+    if (row.stripe_payment_intent_id) {
+      return true;
+    }
+
+    // Fail closed: Missing creation timestamp cannot be verified as expired
+    if (!row.created_at) {
+      return true;
+    }
+
+    const createdTime = new Date(row.created_at).getTime();
+    // Fail closed: Invalid or unparseable timestamp cannot be verified as expired
+    if (isNaN(createdTime) || createdTime <= 0) {
+      return true;
+    }
+
+    // Stripe Checkout Sessions remain valid for up to 24 hours (86,400s)
+    const STRIPE_CHECKOUT_MAX_LIFETIME_MS = 24 * 60 * 60 * 1000;
+    const ageMs = Date.now() - createdTime;
+
+    // Fail closed if timestamp is in the future (clock skew)
+    if (ageMs < 0) {
+      return true;
+    }
+
+    // Only abandoned drafts older than the full 24-hour Checkout Session window without payment intent are stale
+    return ageMs < STRIPE_CHECKOUT_MAX_LIFETIME_MS;
+  };
+
   const pendingPayments = safePayments.filter(
-    (p) => p.status === "pending" || p.status === "processing"
+    (p) => (p.status === "pending" || p.status === "processing") && isPendingPaymentActive(p)
   );
   const pendingTransactions = safeTransactions.filter(
     (t) =>
-      t.status === "pending" ||
+      (t.status === "pending" ||
       t.status === "authorized" ||
       t.status === "processing" ||
       t.status === "requires_action" ||
-      t.status === "requires_capture"
+      t.status === "requires_capture") &&
+      isPendingPaymentActive(t)
   );
   const hasPendingPayments = pendingPayments.length > 0 || pendingTransactions.length > 0;
 
@@ -1683,7 +1837,8 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userOrId, dbOverr
     safePayouts.length > 0 &&
     safePayouts.every(
       (p) =>
-        (p.status === "paid" || Boolean(p.paid_at)) &&
+        p.status === "paid" &&
+        Boolean(p.paid_at) &&
         (Boolean(p.stripe_transfer_id) || Boolean(p.bank_transfer_reference) || p.stripe_transfer_status === "transferred")
     );
 
@@ -1777,9 +1932,9 @@ async function verifyCampaignDeletionEligibility(campaignOrId, userOrId, dbOverr
       eligible = false;
       const isBankPayoutPending = safePayouts.some(
         (p) =>
-          p.status === "in_transit" ||
-          p.status === "payout_pending" ||
-          (p.admin_notes && p.admin_notes.toLowerCase().includes("bank payout in transit"))
+          p.bank_transfer_reference &&
+          p.bank_transfer_reference.startsWith("po_") &&
+          (p.status === "in_transit" || p.status === "payout_pending")
       );
 
       if (isBankPayoutPending) {
@@ -1986,31 +2141,18 @@ app.post("/api/account/request-delete-otp", otpLimiter, async (req, res) => {
 
     const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
-    const codeHash = hashOtpCode(code, "ACCOUNT_DELETE");
-
-    await supabaseAdmin
-      .from("whatsapp_otps")
-      .update({ verified: true })
-      .eq("phone", cleanPhone)
-      .eq("verified", false);
-
-    const otpRow = {
-      phone: cleanPhone,
-      expires_at: expiresAt,
-      verified: false,
-      user_id: user.id,
-      code_hash: codeHash,
-      purpose: "ACCOUNT_DELETE",
-    };
-    if (!codeHash) otpRow.code = code;
-
-    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
-    if (isMissingColumnError(insertErr)) {
-      delete otpRow.purpose;
-      if (!codeHash) delete otpRow.code_hash;
-      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
-    }
-    if (insertErr) {
+    try {
+      await insertSecureOtpRecord({
+        phone: cleanPhone,
+        code,
+        purpose: "ACCOUNT_DELETE",
+        userId: user.id,
+        expiresAt,
+      });
+    } catch (insertErr) {
+      if (insertErr.code === "SERVER_SECRET_MISSING" || insertErr.code === "OTP_HASH_COLUMN_MISSING") {
+        return res.status(500).json({ error: insertErr.message });
+      }
       console.error("Error inserting account delete OTP:", insertErr);
       return res.status(500).json({ error: "Failed to generate verification code." });
     }
@@ -2022,13 +2164,13 @@ app.post("/api/account/request-delete-otp", otpLimiter, async (req, res) => {
           from: twilioWhatsAppNumber,
           to: `whatsapp:${cleanPhone}`,
         });
-        console.log(`[Security] Account delete OTP sent to ${cleanPhone}`);
+        console.log(`[Security] Account delete OTP sent to ${maskPhoneNumber(cleanPhone)}`);
       } catch (twErr) {
         console.error("Twilio send error:", twErr);
         return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
       }
     } else {
-      console.log(`[MOCK MODE] Account delete OTP: ${code} to ${cleanPhone}`);
+      console.log(`[Security] [MOCK MODE] Account delete OTP generated for ${maskPhoneNumber(cleanPhone)}`);
     }
 
     await logSecurityAudit("ACCOUNT_DELETE_REQUESTED", user.id, { maskedPhone: maskPhoneNumber(cleanPhone) }, req);
@@ -2241,31 +2383,18 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
 
     const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
-    const codeHash = hashOtpCode(code, "CAMPAIGN_DELETE");
-
-    await supabaseAdmin
-      .from("whatsapp_otps")
-      .update({ verified: true })
-      .eq("phone", cleanPhone)
-      .eq("verified", false);
-
-    const otpRow = {
-      phone: cleanPhone,
-      expires_at: expiresAt,
-      verified: false,
-      user_id: user.id,
-      code_hash: codeHash,
-      purpose: "CAMPAIGN_DELETE",
-    };
-    if (!codeHash) otpRow.code = code;
-
-    let { error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow);
-    if (isMissingColumnError(insertErr)) {
-      delete otpRow.purpose;
-      if (!codeHash) delete otpRow.code_hash;
-      ({ error: insertErr } = await supabaseAdmin.from("whatsapp_otps").insert(otpRow));
-    }
-    if (insertErr) {
+    try {
+      await insertSecureOtpRecord({
+        phone: cleanPhone,
+        code,
+        purpose: "CAMPAIGN_DELETE",
+        userId: user.id,
+        expiresAt,
+      });
+    } catch (insertErr) {
+      if (insertErr.code === "SERVER_SECRET_MISSING" || insertErr.code === "OTP_HASH_COLUMN_MISSING") {
+        return res.status(500).json({ error: insertErr.message });
+      }
       console.error("Error inserting campaign delete OTP:", insertErr);
       return res.status(500).json({ error: "Failed to generate verification code." });
     }
@@ -2277,13 +2406,13 @@ app.post("/api/creator/campaigns/:id/request-delete-otp", otpLimiter, async (req
           from: twilioWhatsAppNumber,
           to: `whatsapp:${cleanPhone}`,
         });
-        console.log(`[Security] Campaign delete OTP sent to ${cleanPhone}`);
+        console.log(`[Security] Campaign delete OTP sent to ${maskPhoneNumber(cleanPhone)}`);
       } catch (twErr) {
         console.error("Twilio send error:", twErr);
         return res.status(500).json({ error: "Failed to deliver WhatsApp verification code." });
       }
     } else {
-      console.log(`[MOCK MODE] Campaign delete OTP: ${code} to ${cleanPhone}`);
+      console.log(`[Security] [MOCK MODE] Campaign delete OTP generated for ${maskPhoneNumber(cleanPhone)}`);
     }
 
     await logSecurityAudit("CAMPAIGN_DELETE_REQUESTED", user.id, { campaignId: audit.campaign.id }, req);
@@ -2520,6 +2649,7 @@ app.get("/api/health", async (req, res) => {
   const envCheck = {
     SUPABASE_URL:              !!process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+    SERVER_SECRET:             !!process.env.SERVER_SECRET,
     STRIPE_SECRET_KEY:         !!process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("REPLACE"),
     STRIPE_WEBHOOK_SECRET:          getWebhookSecrets().length > 0,
     STRIPE_PLATFORM_WEBHOOK_SECRET: !!process.env.STRIPE_PLATFORM_WEBHOOK_SECRET,
@@ -3032,28 +3162,50 @@ async function saveCreatorStripeAccountId(userId, stripeAccountId, onboardingSta
 }
 
 async function getUserIdByStripeAccountId(stripeAccountId) {
-  if (!stripeAccountId) return null;
-  // 1. Try profiles
+  // Strictly delegate to single-profile verification; no fallback to actor_payout_details
+  return getExactlyOneCreatorByStripeAccountId(stripeAccountId);
+}
+
+/**
+ * Invariant: Strictly verifies that a Stripe connected account ID maps to exactly ONE creator profile.
+ * Only accepts an exact, unambiguous match in profiles.stripe_account_id.
+ * Unmapped (0) or ambiguous (>1) accounts are strictly rejected.
+ */
+async function getExactlyOneCreatorByStripeAccountId(stripeAccountId, client = supabaseAdmin) {
+  if (!stripeAccountId || typeof stripeAccountId !== "string" || !stripeAccountId.startsWith("acct_")) {
+    return null;
+  }
+
+  let matchingProfiles;
+  let error;
   try {
-    const { data: prof } = await supabaseAdmin
+    const res = await (client || supabaseAdmin)
       .from("profiles")
-      .select("id")
-      .eq("stripe_account_id", stripeAccountId)
-      .maybeSingle();
-    if (prof?.id) return prof.id;
-  } catch (_) {}
+      .select("id, email, stripe_account_id")
+      .eq("stripe_account_id", stripeAccountId);
+    matchingProfiles = res?.data;
+    error = res?.error;
+  } catch (err) {
+    console.error(`[Stripe Connect] Exception looking up creator for account ${stripeAccountId}:`, err?.message || err);
+    throw new Error(`Database exception looking up creator for account ${stripeAccountId}: ${err?.message || err}`);
+  }
 
-  // 2. Fallback to actor_payout_details
-  try {
-    const { data: bankRow } = await supabaseAdmin
-      .from("actor_payout_details")
-      .select("profile_id")
-      .eq("account_number", stripeAccountId)
-      .maybeSingle();
-    if (bankRow?.profile_id) return bankRow.profile_id;
-  } catch (_) {}
+  if (error) {
+    console.error(`[Stripe Connect] Database error looking up creator for account ${stripeAccountId}:`, error.message);
+    throw new Error(`Database error looking up creator for account ${stripeAccountId}: ${error.message}`);
+  }
 
-  return null;
+  if (!matchingProfiles || matchingProfiles.length === 0) {
+    console.warn(`[Stripe Connect Security] Unmapped connected account ${stripeAccountId}: No profile found in profiles.stripe_account_id. Aborting.`);
+    return null;
+  }
+
+  if (matchingProfiles.length > 1) {
+    console.error(`[Stripe Connect Security ALERT] Ambiguous account mapping! Account ${stripeAccountId} maps to ${matchingProfiles.length} profiles. Aborting to prevent cross-creator pollution.`);
+    return null;
+  }
+
+  return matchingProfiles[0].id;
 }
 
 /**
@@ -4096,102 +4248,99 @@ function maybeReapInBackground() {
 }
 
 // Reverse a refunded charge in our own books.
-// Handles both full refunds and proportional partial refunds idempotently.
+// Handles both full refunds and proportional partial refunds atomically via PostgreSQL RPC.
+// Within a single database transaction, updates payments, payment_transactions,
+// and adjusts campaign raised amount and backer count. Fails closed with zero application fallback.
 async function handleChargeRefunded(charge) {
-  const paymentIntentId = charge.payment_intent;
-  if (!paymentIntentId) return;
-
-  const { data: payment } = await supabaseAdmin
-    .from("payments")
-    .select("*")
-    .eq("gateway_payment_id", paymentIntentId)
-    .maybeSingle();
-
-  if (!payment) {
-    console.warn(`Refund for ${paymentIntentId} has no matching payments row.`);
-    return;
+  const paymentIntentId = charge?.payment_intent;
+  if (!paymentIntentId) {
+    console.warn("[Stripe Webhook] charge.refunded event received without payment_intent ID.");
+    return { success: false, error: "MISSING_PAYMENT_INTENT" };
   }
 
-  // If already completely refunded, ignore duplicate webhook events
-  if (payment.status === "refunded") {
-    console.log(`Charge ${paymentIntentId} is already fully refunded in payments ledger.`);
-    return;
+  const totalChargeSubunits = Number(charge?.amount);
+  const cumulativeRefundedSubunits = Number(charge?.amount_refunded);
+  const isRefunded = Boolean(charge?.refunded);
+
+  // Invoke atomic database transaction via RPC:
+  // Serialized by advisory lock & row lock, updates all 3 tables atomically,
+  // or rolls back entirely if any table update fails.
+  const { data, error } = await supabaseAdmin.rpc("record_charge_refund", {
+    p_payment_intent_id: paymentIntentId,
+    p_charge_amount: totalChargeSubunits,
+    p_charge_amount_refunded: cumulativeRefundedSubunits,
+    p_is_refunded: isRefunded,
+  });
+
+  if (error) {
+    console.error(`[Stripe Webhook] Error calling record_charge_refund for ${paymentIntentId}:`, error.message);
+    throw new Error(`Failed to record charge refund atomically: ${error.message}`);
   }
 
-  // 1. Calculate cumulative refunded fraction from Stripe charge
-  const totalChargeSubunits = Number(charge.amount) || 1;
-  const cumulativeRefundedSubunits = Number(charge.amount_refunded) || 0;
-  const refundRatio = Math.min(1.0, cumulativeRefundedSubunits / totalChargeSubunits);
+  if (!data || data.success === false) {
+    if (data?.error === "PAYMENT_NOT_FOUND") {
+      // Reconcile: Check if an in-flight transaction exists for this payment intent.
+      // If found, the checkout session confirmation is currently in progress; fail closed so Stripe retries.
+      const { data: inFlightTxn, error: inFlightErr } = await supabaseAdmin
+        .from("payment_transactions")
+        .select("id, status")
+        .or(`gateway_payment_id.eq.${paymentIntentId},stripe_payment_intent_id.eq.${paymentIntentId}`)
+        .maybeSingle();
 
-  // 2. Determine authoritative USD accounting amounts
-  const totalAccountingUsd = Number(payment.accounting_amount != null ? payment.accounting_amount : payment.amount) || 0;
-  const targetCumulativeRefundUsd = Math.round(totalAccountingUsd * refundRatio * 100) / 100;
-  const previouslyRefundedUsd = Number(payment.refunded_accounting_amount || 0);
+      if (inFlightErr) {
+        console.error(
+          `[Stripe Webhook] Database error checking in-flight transactions for ${paymentIntentId}:`,
+          inFlightErr.message || inFlightErr
+        );
+        throw new Error(
+          `Database error checking in-flight transactions for ${paymentIntentId}: ${inFlightErr.message || inFlightErr}`
+        );
+      }
 
-  // 3. Incremental USD reversal for this specific event
-  const incrementalReversalUsd = Math.round((targetCumulativeRefundUsd - previouslyRefundedUsd) * 100) / 100;
+      if (inFlightTxn) {
+        console.warn(
+          `[Stripe Webhook] Refund for ${paymentIntentId} arrived before payment record was credited (in-flight txn ${inFlightTxn.id}, status=${inFlightTxn.status}). Failing closed for Stripe retry.`
+        );
+        throw new Error(
+          `Payment record not yet available for ${paymentIntentId} (in-flight transaction ${inFlightTxn.id}); failing closed so Stripe retries.`
+        );
+      }
 
-  // Idempotency: if no incremental reversal is needed (e.g. duplicate webhook), stop here.
-  if (incrementalReversalUsd <= 0) {
-    console.log(`Refund for ${paymentIntentId} already recorded up to $${targetCumulativeRefundUsd} USD. No incremental reversal needed.`);
-    return;
+      console.warn(
+        `[Stripe Webhook] [UNMAPPED REFUND RECONCILIATION] Refund for ${paymentIntentId} has no matching payments or transactions row. Logged for audit reconciliation.`
+      );
+      return data;
+    }
+    console.error(`[Stripe Webhook] Atomic refund returned failure for ${paymentIntentId}:`, data?.message || data?.error);
+    throw new Error(`Atomic refund failed [${data?.error || "ERROR"}]: ${data?.message || data?.error || "Unknown error"}`);
   }
 
-  // 4. Status and Backer Delta:
-  // Only decrement backer count when the contribution is completely refunded.
-  const isFullyRefunded = Boolean(charge.refunded) || (targetCumulativeRefundUsd >= totalAccountingUsd);
-  const newStatus = isFullyRefunded ? "refunded" : "partially_refunded";
-  const backerDelta = isFullyRefunded ? -1 : 0;
-
-  // 5. Update payments row
-  const paymentUpdate = {
-    status: newStatus,
-    refunded_accounting_amount: targetCumulativeRefundUsd,
-    refunded_amount: cumulativeRefundedSubunits / 100,
-    updated_at: new Date().toISOString(),
-  };
-
-  let { error: payUpdErr } = await supabaseAdmin
-    .from("payments")
-    .update(paymentUpdate)
-    .eq("id", payment.id);
-
-  if (payUpdErr && isMissingColumnError(payUpdErr)) {
-    const fallbackUpdate = { status: newStatus, updated_at: new Date().toISOString() };
-    await supabaseAdmin
-      .from("payments")
-      .update(fallbackUpdate)
-      .eq("id", payment.id);
-  } else if (payUpdErr) {
-    throw new Error(`Could not update payment refund details: ${payUpdErr.message}`);
+  if (data.action === "already_refunded") {
+    console.log(
+      `[Stripe Webhook] Refund for ${paymentIntentId} already recorded (status=${data.status || "unchanged"}). No incremental reversal needed.`
+    );
+    return data;
   }
 
-  // 6. Update payment_transactions row
-  const txnUpdate = {
-    status: newStatus,
-    refunded_accounting_amount: targetCumulativeRefundUsd,
-    updated_at: new Date().toISOString(),
-  };
-  const { error: txnUpdErr } = await supabaseAdmin
-    .from("payment_transactions")
-    .update(txnUpdate)
-    .eq("gateway_payment_id", paymentIntentId);
-
-  if (txnUpdErr && isMissingColumnError(txnUpdErr)) {
-    await supabaseAdmin
-      .from("payment_transactions")
-      .update({ status: newStatus, updated_at: new Date().toISOString() })
-      .eq("gateway_payment_id", paymentIntentId);
+  // Audit discrepancy reporting
+  if (data.accounting_discrepancy) {
+    console.warn(
+      `[Stripe Webhook] [ACCOUNTING DISCREPANCY] Refund for ${paymentIntentId} caused campaign ${data.campaign_id} ` +
+      `deficit: -$${data.raised_amount_deficit_usd} USD, backer deficit: ${data.backers_count_deficit}. Logged for audit reconciliation.`
+    );
   }
 
-  // 7. Authoritative USD balance reversal on campaign:
-  // Decreases campaign.raised_amount by the incremental USD reversal, and decrements backer ONLY if fully refunded.
-  await applyCampaignFunding(payment.campaign_id, -incrementalReversalUsd, backerDelta);
+  if (data.legacy_reconciliation) {
+    console.warn(
+      `[Stripe Webhook] [LEGACY REFUND RECONCILIATION] Processed refund for legacy payment ${data.payment_id} (${paymentIntentId}) without payment_transactions row.`
+    );
+  }
 
   console.log(
-    `Refund applied for payment ${payment.id}: -$${incrementalReversalUsd} USD reversal ` +
-    `(Cumulative: $${targetCumulativeRefundUsd}/${totalAccountingUsd} USD, status=${newStatus}, backerDelta=${backerDelta}).`
+    `[Stripe Webhook] Atomic refund applied for payment ${data.payment_id}: -$${data.incremental_reversal_usd} USD reversal ` +
+    `(Cumulative: $${data.target_cumulative_refund_usd} USD, status=${data.action}, backerDelta=${data.backer_delta}).`
   );
+  return data;
 }
 
 /**
@@ -4271,6 +4420,264 @@ app.get("/api/payments/stripe/verify-session", async (req, res) => {
 });
 
 
+// ─────────────────────────────────────────────────────────────────────────────
+// DATABASE-BACKED DISTRIBUTED WEBHOOK EVENT CLAIM & CONCURRENCY CONTROL
+//
+// Guarantees cross-instance concurrency safety across independent Vercel serverless
+// execution environments without relying on process-local memory.
+//
+// 1. First delivery atomically inserts { event_id, processed: false, received_at: now }.
+//    PostgreSQL unique index (payment_webhooks_event_id_key) guarantees exactly ONE instance wins.
+// 2. Peer deliveries / retries encounter Postgres 23505 (unique_violation).
+// 3. If the event is already processed (processed === true), returns HTTP 200 duplicate immediately.
+// 4. If unprocessed (processed === false), peer instances poll briefly (up to maxWaitMs) to
+//    allow the active instance to complete. If it completes, HTTP 200 duplicate is returned.
+// 5. If the active instance fails or times out (stale cutoff), the retry delivery atomically
+//    claims the event via conditional UPDATE (eq processed false, or received_at is null or <= staleCutoff).
+// 6. Fail closed: Any non-23505 insert error returns HTTP 500 so Stripe retries. Never process
+//    without an audit record or event_id.
+// ─────────────────────────────────────────────────────────────────────────────
+const CLAIM_TIMEOUT_MS = Number(process.env.WEBHOOK_CLAIM_TIMEOUT_MS) || 30000;
+const CONCURRENT_WAIT_MS = Number(process.env.WEBHOOK_CONCURRENT_WAIT_MS) || 3000;
+const CONCURRENT_POLL_INTERVAL_MS = 250;
+
+async function claimWebhookEvent(client, event, options = {}) {
+  const claimTimeoutMs = options.claimTimeoutMs || CLAIM_TIMEOUT_MS;
+  const maxWaitMs = options.maxWaitMs !== undefined ? options.maxWaitMs : CONCURRENT_WAIT_MS;
+  const pollIntervalMs = options.pollIntervalMs || CONCURRENT_POLL_INTERVAL_MS;
+
+  if (!event || !event.id) {
+    return { status: "failed", error: "Missing event or event.id" };
+  }
+
+  const claimTime = new Date().toISOString();
+  const claimToken = crypto.randomUUID();
+  const row = {
+    gateway: "stripe",
+    event_type: event.type,
+    payload: {
+      ...event,
+      claim_token: claimToken,
+      _claim: {
+        token: claimToken,
+        claimed_at: claimTime,
+      },
+    },
+    processed: false,
+    event_id: event.id,
+    received_at: claimTime,
+  };
+
+  // 1. Attempt atomic INSERT for first-time delivery
+  let insertRes;
+  try {
+    insertRes = await client
+      .from("payment_webhooks")
+      .insert(row)
+      .select("id")
+      .maybeSingle();
+  } catch (err) {
+    console.error(`[Stripe Webhook] Exception during initial audit insert for event ${event.id}:`, err.message || err);
+    return { status: "failed", error: err.message || "Database insert exception" };
+  }
+
+  const { data: inserted, error: insertErr } = insertRes || {};
+  const insertedId = inserted?.id || (Array.isArray(inserted) && inserted[0]?.id);
+
+  if (!insertErr && insertedId) {
+    return { status: "claimed", auditId: insertedId, claimToken };
+  }
+
+  // Fail closed if insert fails for any reason OTHER than unique constraint violation (23505).
+  // Never fall back to unkeyed inserts or proceed without an audit record.
+  if (insertErr && insertErr.code !== "23505") {
+    console.error(`[Stripe Webhook] Failed to record audit log for event ${event.id}:`, insertErr.message);
+    return { status: "failed", error: insertErr.message };
+  }
+
+  // 2. Duplicate event_id (23505): Check current audit status
+  let selectRes;
+  try {
+    selectRes = await client
+      .from("payment_webhooks")
+      .select("id, processed, received_at, payload")
+      .eq("event_id", event.id)
+      .maybeSingle();
+  } catch (err) {
+    console.error(`[Stripe Webhook] Exception querying existing audit record for event ${event.id}:`, err.message || err);
+    return { status: "failed", error: err.message || "Database select exception" };
+  }
+
+  const { data: existing, error: selectErr } = selectRes || {};
+
+  if (selectErr) {
+    console.error(`[Stripe Webhook] Error querying audit record for event ${event.id}:`, selectErr.message);
+    return { status: "failed", error: selectErr.message };
+  }
+
+  if (!existing) {
+    console.warn(`[Stripe Webhook] Unique constraint 23505 for event ${event.id} but record not found.`);
+    return { status: "failed", error: "Record not found" };
+  }
+
+  // 2A. Already successfully processed: safe to acknowledge HTTP 200 without reprocessing
+  if (existing.processed === true) {
+    return { status: "already_processed" };
+  }
+
+  // 2B. Not processed: Check if actively held by a peer instance
+  let currentRecord = existing;
+  const lastClaimTime = currentRecord.received_at ? new Date(currentRecord.received_at).getTime() : 0;
+  const isClaimActive = (Date.now() - lastClaimTime) < claimTimeoutMs;
+
+  if (isClaimActive && maxWaitMs > 0) {
+    const pollStart = Date.now();
+    while (Date.now() - pollStart < maxWaitMs) {
+      await new Promise((r) => setTimeout(r, pollIntervalMs));
+      try {
+        const { data: polled } = await client
+          .from("payment_webhooks")
+          .select("id, processed, received_at, payload")
+          .eq("event_id", event.id)
+          .maybeSingle();
+
+        if (polled) {
+          currentRecord = polled;
+          if (polled.processed === true) {
+            return { status: "already_processed" };
+          }
+          const polledClaimTime = polled.received_at ? new Date(polled.received_at).getTime() : 0;
+          if (Date.now() - polledClaimTime >= claimTimeoutMs) {
+            break; // Active claim expired or peer released it
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  // 2C. Atomically claim the retry using conditional update
+  const staleCutoffIso = new Date(Date.now() - claimTimeoutMs).toISOString();
+  const retryClaimTime = new Date().toISOString();
+  const retryClaimToken = crypto.randomUUID();
+
+  let updateRes;
+  try {
+    updateRes = await client
+      .from("payment_webhooks")
+      .update({
+        received_at: retryClaimTime,
+        payload: {
+          ...(typeof currentRecord.payload === "object" && currentRecord.payload !== null ? currentRecord.payload : event),
+          claim_token: retryClaimToken,
+          _claim: {
+            token: retryClaimToken,
+            claimed_at: retryClaimTime,
+          },
+        },
+      })
+      .eq("event_id", event.id)
+      .eq("processed", false)
+      .or(`received_at.is.null,received_at.lte.${staleCutoffIso}`)
+      .select("id")
+      .maybeSingle();
+  } catch (err) {
+    console.error(`[Stripe Webhook] Exception acquiring retry claim for event ${event.id}:`, err.message || err);
+    return { status: "failed", error: err.message || "Database update exception" };
+  }
+
+  const { data: claimedRow, error: claimErr } = updateRes || {};
+
+  if (claimErr) {
+    console.error(`[Stripe Webhook] Error acquiring retry claim for event ${event.id}:`, claimErr.message);
+    return { status: "failed", error: claimErr.message };
+  }
+
+  const claimedId = claimedRow?.id || (Array.isArray(claimedRow) && claimedRow[0]?.id);
+  if (claimedId) {
+    return { status: "claimed", auditId: claimedId, claimToken: retryClaimToken };
+  }
+
+  // Peer instance holds active claim or updated the row
+  return { status: "in_flight" };
+}
+
+/**
+ * Atomically marks a webhook event as successfully processed,
+ * fenced by auditId and claimToken.
+ *
+ * Guarantees:
+ * 1. Checks Supabase update error.
+ * 2. Verifies that exactly the expected audit record matching claimToken was updated.
+ * 3. Fails closed (returns { success: false }) if update fails, errors, or updates 0 rows.
+ * 4. Fenced: If another instance took over the claim (claimToken changed), updates 0 rows and fails.
+ */
+async function completeWebhookEventClaim(client, auditId, claimToken) {
+  if (!auditId || !claimToken || !client) {
+    return { success: false, error: "Missing auditId, claimToken, or client for completion" };
+  }
+
+  try {
+    const { data, error } = await client
+      .from("payment_webhooks")
+      .update({ processed: true })
+      .eq("id", auditId)
+      .eq("payload->>claim_token", claimToken)
+      .select("id");
+
+    if (error) {
+      console.error(`[Stripe Webhook] Error marking audit record ${auditId} as processed:`, error.message);
+      return { success: false, error: error.message };
+    }
+
+    const updated = Boolean(data && (Array.isArray(data) ? data.length > 0 : Boolean(data.id)));
+    if (!updated) {
+      console.error(`[Stripe Webhook] Claim fencing violation for audit ${auditId} (token mismatch or lease expired). 0 rows updated.`);
+      return { success: false, error: "Claim fencing violation: lease expired or claim token mismatch" };
+    }
+
+    const updatedId = Array.isArray(data) ? data[0].id : data.id;
+    return { success: true, updatedId };
+  } catch (err) {
+    console.error(`[Stripe Webhook] Exception marking audit record ${auditId} as processed:`, err.message || err);
+    return { success: false, error: err.message || "Database exception during completion" };
+  }
+}
+
+/**
+ * Gracefully release a webhook claim when processing fails,
+ * resetting received_at to 1970-01-01 so retries do not have to wait for claimTimeoutMs.
+ *
+ * Fenced by auditId AND claimToken:
+ * An expired processor CANNOT release a claim that was taken over by another instance.
+ */
+async function releaseWebhookEventClaim(client, auditId, claimToken) {
+  if (!auditId || !claimToken || !client) {
+    return { success: false, error: "Missing auditId, claimToken, or client for release" };
+  }
+  try {
+    const { data, error } = await client
+      .from("payment_webhooks")
+      .update({
+        received_at: new Date(0).toISOString(),
+      })
+      .eq("id", auditId)
+      .eq("processed", false)
+      .eq("payload->>claim_token", claimToken)
+      .select("id");
+
+    if (error) {
+      console.warn(`[Stripe Webhook] Failed to release claim for audit ID ${auditId}:`, error.message);
+      return { success: false, error: error.message };
+    }
+
+    const released = Boolean(data && (Array.isArray(data) ? data.length > 0 : Boolean(data.id)));
+    return { success: released };
+  } catch (err) {
+    console.warn(`[Stripe Webhook] Exception releasing claim for audit ID ${auditId}:`, err.message);
+    return { success: false, error: err.message };
+  }
+}
+
 // ── Endpoint 4: Stripe Webhook — the authority for confirming payment ─────────
 //
 // This route is registered with express.raw() AND excluded from the global JSON
@@ -4324,40 +4731,35 @@ app.post(
       return res.status(400).send(`Webhook Error: ${verificationError?.message}`);
     }
 
-    // Audit every event we accept, not just the ones we act on.
-    // event_id is added by the payments-hardening migration; when that column is
-    // not present yet we retry without it rather than losing the audit trail.
-    let auditId = null;
-    try {
-      const row = { gateway: "stripe", event_type: event.type, payload: event, processed: false };
-      let { data, error } = await supabaseAdmin
-        .from("payment_webhooks")
-        .insert({ ...row, event_id: event.id })
-        .select("id")
-        .maybeSingle();
+    // Concurrency control: Atomic database-backed event claim across independent instances
+    const claim = await claimWebhookEvent(supabaseAdmin, event);
 
-      if (error && error.code === "23505") {
-        // Same event delivered twice — already audited, and every handler below
-        // is idempotent, so acknowledge without reprocessing.
-        console.log(`Duplicate Stripe event ${event.id} ignored.`);
-        return res.status(200).json({ received: true, duplicate: true });
-      }
-      if (error) {
-        ({ data, error } = await supabaseAdmin
-          .from("payment_webhooks")
-          .insert(row)
-          .select("id")
-          .maybeSingle());
-        if (error) console.warn("Could not audit webhook event:", error.message);
-      }
-      auditId = data?.id || null;
-    } catch (logErr) {
-      console.warn("Could not audit webhook event:", logErr.message);
+    if (claim.status === "already_processed") {
+      console.log(`Duplicate Stripe event ${event.id} already processed.`);
+      return res.status(200).json({ received: true, duplicate: true });
     }
 
-    // Do the work BEFORE responding. Returning 200 early would tell Stripe the
-    // event was handled even when it failed, and Stripe would never retry.
+    if (claim.status === "in_flight") {
+      console.warn(`[Stripe Webhook] Event ${event.id} is currently in-flight on another instance. Yielding.`);
+      return res.status(500).json({ error: "Concurrent webhook processing in progress. Event will be retried." });
+    }
+
+    if (claim.status === "failed") {
+      console.error(`[Stripe Webhook] Claim failure for event ${event.id}:`, claim.error);
+      return res.status(500).json({ error: "Failed to record webhook audit log." });
+    }
+
+    if (claim.status !== "claimed" || !claim.auditId || !claim.claimToken) {
+      console.error(`[Stripe Webhook] Invalid claim state for event ${event.id}: status=${claim?.status}, auditId=${claim?.auditId}, hasToken=${Boolean(claim?.claimToken)}`);
+      return res.status(500).json({ error: "Failed to establish valid webhook claim token." });
+    }
+
+    const auditId = claim.auditId;
+    const claimToken = claim.claimToken;
+
     try {
+      // Do the work BEFORE responding. Returning 200 early would tell Stripe the
+      // event was handled even when it failed, and Stripe would never retry.
       switch (event.type) {
         case "checkout.session.completed":
         case "checkout.session.async_payment_succeeded": {
@@ -4489,59 +4891,130 @@ app.post(
           break;
         }
 
-        case "payout.paid": {
-          const payout = event.data.object;
-          const connectedAccountId = event.account;
-          console.log(`[Stripe Connect Webhook] Bank payout ${payout.id} marked paid for account ${connectedAccountId || 'platform'}.`);
-          if (connectedAccountId) {
-            const creatorId = await getUserIdByStripeAccountId(connectedAccountId);
-            if (creatorId) {
-              await supabaseAdmin
-                .from("campaign_payouts")
-                .update({
-                  status: "paid", // Confirmed payout paid via Stripe webhook
-                  // The one moment paid_at is true: Stripe confirmed that the payout was paid.
-                  paid_at: payout.arrival_date
-                    ? new Date(payout.arrival_date * 1000).toISOString()
-                    : new Date().toISOString(),
-                  admin_notes: `Stripe confirmed that the payout was paid (${payout.id}, ${payout.currency ? payout.currency.toUpperCase() : 'USD'}).`,
-                })
-                .eq("creator_id", creatorId)
-                .eq("status", "in_transit");
-            }
-          }
-          break;
-        }
-
+        // ─────────────────────────────────────────────────────────────
+        // STRIPE CONNECT BANK PAYOUT WEBHOOKS (CREATOR-LEVEL DECOUPLED)
+        // Tracks Stripe Payout objects (po_...) in creator_bank_payouts.
+        // Concurrency-safe, terminal-state protected, ownership verified.
+        // The atomic database function record_creator_bank_payout is the ONLY write path.
+        // Never mutates individual campaign_payouts records under any circumstances.
+        // ─────────────────────────────────────────────────────────────
+        case "payout.created":
+        case "payout.updated":
+        case "payout.paid":
         case "payout.failed": {
-          const payout = event.data.object;
+          const payout = event.data?.object;
           const connectedAccountId = event.account;
-          console.warn(`[Stripe Connect Webhook] Bank payout ${payout.id} failed for account ${connectedAccountId || 'platform'}: ${payout.failure_message}`);
-          if (connectedAccountId) {
-            const creatorId = await getUserIdByStripeAccountId(connectedAccountId);
-            if (creatorId) {
-              await supabaseAdmin
-                .from("campaign_payouts")
-                .update({
-                  stripe_transfer_error: payout.failure_message || 'Bank rejected payout',
-                  admin_notes: `Stripe bank payout ${payout.id} failed: ${payout.failure_message || 'Bank rejected payout'}. Check Stripe dashboard.`,
-                })
-                .eq("creator_id", creatorId)
-                .eq("status", "in_transit");
-            }
+
+          // 1. Strict Event Timestamp Validation (Never use Date.now() fallback)
+          if (typeof event.created !== "number" || !Number.isSafeInteger(event.created) || event.created <= 0) {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type}: Missing or invalid event.created timestamp (${event.created}).`);
+            break;
           }
-          break;
+          const eventTimeMs = event.created * 1000;
+          const eventTimeIso = new Date(eventTimeMs).toISOString();
+
+          // 2. Strict Payload Validation (Fail safe, no ambiguous defaults)
+          if (!payout || typeof payout.id !== "string" || !payout.id.startsWith("po_")) {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type}: Invalid or missing payout ID.`);
+            break;
+          }
+
+          if (!connectedAccountId || typeof connectedAccountId !== "string" || !connectedAccountId.startsWith("acct_")) {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type} (${payout?.id}): Invalid or missing connected account ID.`);
+            break;
+          }
+
+          // Strict USD-only validation
+          if (!payout.currency || typeof payout.currency !== "string" || payout.currency.trim().toLowerCase() !== "usd") {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type} (${payout.id}): Payout currency must be USD. Received: ${payout.currency}`);
+            break;
+          }
+
+          // Validate payout.amount as positive safe integer in Stripe's smallest unit (cents) before converting
+          if (typeof payout.amount !== "number" || !Number.isSafeInteger(payout.amount) || payout.amount <= 0) {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type} (${payout.id}): Payout amount must be a positive safe integer in cents. Received: ${payout.amount}`);
+            break;
+          }
+
+          const ALLOWED_STATUSES = new Set(["pending", "in_transit", "paid", "failed", "canceled"]);
+          const rawStatus = event.type === "payout.paid"
+            ? "paid"
+            : event.type === "payout.failed"
+              ? "failed"
+              : payout.status;
+
+          if (!rawStatus || !ALLOWED_STATUSES.has(rawStatus)) {
+            console.warn(`[Stripe Connect Webhook] Rejected ${event.type} (${payout.id}): Unsupported or missing payout status '${rawStatus}'.`);
+            break;
+          }
+
+          const incomingStatus = rawStatus;
+          const payoutAmount = payout.amount / 100;
+          const payoutCurrency = "usd";
+
+          // 3. Verify account maps to EXACTLY ONE creator profile (rejects unmapped and ambiguous)
+          const creatorId = await getExactlyOneCreatorByStripeAccountId(connectedAccountId);
+          if (!creatorId) {
+            console.warn(`[Stripe Connect Webhook] Aborting ${event.type} (${payout.id}): Account ${connectedAccountId} could not be safely verified to a single creator profile.`);
+            break;
+          }
+
+          const arrivalDateIso = payout.arrival_date ? new Date(payout.arrival_date * 1000).toISOString() : null;
+
+          // 4. Concurrency-Safe Atomic Database RPC Call (The ONLY write path)
+          // Uses transaction-scoped advisory lock + FOR UPDATE inside Postgres
+          const rpcParams = {
+            p_stripe_payout_id: payout.id,
+            p_connected_account_id: connectedAccountId,
+            p_creator_id: creatorId,
+            p_amount: payoutAmount,
+            p_currency: payoutCurrency,
+            p_status: incomingStatus,
+            p_arrival_date: arrivalDateIso,
+            p_event_created_at: eventTimeIso,
+            p_destination_type: payout.type || "bank_account",
+            p_destination_bank_name: payout.destination_details?.bank_account?.bank_name || null,
+            p_destination_bank_last4: payout.destination_details?.bank_account?.last4 || null,
+            p_failure_code: payout.failure_code || null,
+            p_failure_message: payout.failure_message || null,
+          };
+
+          try {
+            const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc("record_creator_bank_payout", rpcParams);
+
+            if (rpcErr) {
+              // If RPC or table is missing, or query fails, return HTTP 500 so Stripe retries.
+              // Never acknowledge a payout event as processed if it was not persisted.
+              console.error(`[Stripe Connect Webhook] Database error executing record_creator_bank_payout RPC for ${payout.id}:`, rpcErr.message);
+              throw new Error(`Failed to persist creator bank payout atomically: ${rpcErr.message}`);
+            }
+
+            if (rpcRes && rpcRes.success === false) {
+              console.warn(`[Stripe Connect Webhook] Atomic RPC rejected ${event.type} (${payout.id}): ${rpcRes.error} - ${rpcRes.message}`);
+              break;
+            }
+
+            console.log(`[Stripe Connect Webhook] Bank payout ${payout.id} recorded via atomic RPC (action: ${rpcRes?.action}, status: ${incomingStatus}).`);
+            break;
+          } catch (rpcEx) {
+            console.error(`[Stripe Connect Webhook] Exception executing record_creator_bank_payout RPC for ${payout.id}:`, rpcEx?.message || rpcEx);
+            throw rpcEx;
+          }
         }
 
         default:
           console.log(`Unhandled Stripe event type: ${event.type}`);
       }
 
-      if (auditId) {
-        await supabaseAdmin
-          .from("payment_webhooks")
-          .update({ processed: true })
-          .eq("id", auditId);
+      // 3. Mark audit record as successfully processed with claim fencing.
+      // Must fail closed if completion cannot be confirmed.
+      if (auditId && claimToken) {
+        const completionResult = await completeWebhookEventClaim(supabaseAdmin, auditId, claimToken);
+        if (!completionResult.success) {
+          console.error(`[Stripe Webhook] Audit completion failed for event ${event.id}:`, completionResult.error);
+          await releaseWebhookEventClaim(supabaseAdmin, auditId, claimToken);
+          return res.status(500).json({ error: "Failed to reliably acknowledge webhook processing." });
+        }
       }
 
       return res.status(200).json({ received: true });
@@ -4550,6 +5023,9 @@ app.post(
       // 5xx so Stripe retries on its own schedule. Every handler above is
       // idempotent, so a retry is safe.
       console.error(`Error processing Stripe webhook ${event.type} (${event.id}):`, err);
+      if (auditId && claimToken) {
+        await releaseWebhookEventClaim(supabaseAdmin, auditId, claimToken);
+      }
       return res.status(500).json({ error: "Webhook processing failed." });
     }
   }
@@ -5911,6 +6387,33 @@ app.get("/api/creator/campaigns/:id/payout-status", async (req, res) => {
   }
 });
 
+// GET /api/creator/bank-payouts
+// Returns creator-level Stripe bank payouts (decoupled from individual campaigns)
+app.get("/api/creator/bank-payouts", verifyLimiter, async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+
+  try {
+    const { data: payouts, error } = await supabaseAdmin
+      .from("creator_bank_payouts")
+      .select("id, stripe_payout_id, amount, currency, status, arrival_date, confirmed_paid_at, destination_type, destination_bank_name, destination_bank_last4, failure_code, failure_message, created_at")
+      .eq("creator_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (isMissingTableError(error)) {
+        return res.status(200).json({ payouts: [] });
+      }
+      throw error;
+    }
+
+    return res.status(200).json({ payouts: payouts || [] });
+  } catch (err) {
+    console.error("Error retrieving creator bank payouts:", err);
+    return res.status(500).json({ error: "Could not retrieve creator bank payouts." });
+  }
+});
+
 // Helper to structure authoritative invoice data from database payout row
 function buildPayoutInvoiceData(payout) {
   return {
@@ -6737,6 +7240,23 @@ app.calculateConnectAccountStatus = calculateConnectAccountStatus;
 app.buildSafeConnectedAccountDetails = buildSafeConnectedAccountDetails;
 app.retryPendingCampaignSettlements = retryPendingCampaignSettlements;
 app.verifyCampaignStripeFunding = verifyCampaignStripeFunding;
+app.isMissingTableError = isMissingTableError;
+app.getExactlyOneCreatorByStripeAccountId = getExactlyOneCreatorByStripeAccountId;
+app.claimWebhookEvent = claimWebhookEvent;
+app.completeWebhookEventClaim = completeWebhookEventClaim;
+app.releaseWebhookEventClaim = releaseWebhookEventClaim;
+app.createSignedTicket = createSignedTicket;
+app.verifySignedTicket = verifySignedTicket;
+app.handleChargeRefunded = handleChargeRefunded;
+app.insertSecureOtpRecord = insertSecureOtpRecord;
+app.hashOtpCode = hashOtpCode;
+app.otpCodeMatches = otpCodeMatches;
+app.maskPhoneNumber = maskPhoneNumber;
+app.setTwilioClient = (client) => { twilioClient = client; };
+app.getTwilioClient = () => twilioClient;
+app.resetOtpHashColumnAvailability = () => { otpHashColumnAvailable = true; };
+app.setSupabaseAdmin = (client) => { supabaseAdmin = client; };
+app.getSupabaseAdmin = () => supabaseAdmin;
 
 // Start Server
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
