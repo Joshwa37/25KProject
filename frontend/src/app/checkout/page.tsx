@@ -24,8 +24,6 @@ export default function CheckoutPage() {
   const [returnUrl, setReturnUrl] = useState("/creator/portfolio");
   const [cardName, setCardName] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 

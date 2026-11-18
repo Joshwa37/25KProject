@@ -895,9 +895,15 @@ app.post("/api/auth/send-otp", otpLimiter, async (req, res) => {
         console.log(`[Security] WhatsApp OTP sent to ${maskPhoneNumber(cleanPhone)}`);
       } catch (twilioError) {
         console.error("Twilio send error:", twilioError);
+        const isDev = process.env.NODE_ENV === "development" && !process.env.VERCEL;
+        if (isDev) {
+          return res.status(500).json({ 
+            error: "Failed to send WhatsApp message. Ensure you have opted in to the Twilio Sandbox.", 
+            details: twilioError.message 
+          });
+        }
         return res.status(500).json({ 
-          error: "Failed to send WhatsApp message. Ensure you have opted in to the Twilio Sandbox.", 
-          details: twilioError.message 
+          error: "Failed to deliver WhatsApp verification code. Please try again." 
         });
       }
     } else {
