@@ -8,7 +8,7 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY, {
+const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY || "sk_test_placeholder", {
   apiVersion: "2023-10-16",
 });
 

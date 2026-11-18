@@ -341,12 +341,59 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
         throw new Error("No session returned from backend.");
       }
 
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
+      // Helper to identify transient network errors (DNS resets, QUIC errors, fetch drops)
+      const isTransientNetworkError = (error: unknown): boolean => {
+        if (!error) return false;
+        const msg = String((error as any).message || error).toLowerCase();
+        const name = String((error as any).name || "");
+        return (
+          name === "TypeError" ||
+          msg.includes("failed to fetch") ||
+          msg.includes("network") ||
+          msg.includes("quic") ||
+          msg.includes("econnreset") ||
+          (error as any).status === 0
+        );
+      };
 
-      if (sessionError) throw sessionError;
+      let establishedSession = null;
+      let lastSessionError: unknown = null;
+
+      // Attempt to set and persist session with transient network retry
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
+        }
+
+        try {
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+          });
+
+          if (!sessionError) {
+            // Confirm session is validly established and persisted in client
+            const { data: verified } = await supabase.auth.getSession();
+            if (verified?.session?.access_token) {
+              establishedSession = verified.session;
+              break;
+            }
+          }
+          lastSessionError = sessionError || new Error("Session could not be verified in client storage.");
+        } catch (fetchErr) {
+          lastSessionError = fetchErr;
+        }
+
+        // Only retry for transient network errors
+        if (!isTransientNetworkError(lastSessionError)) {
+          break;
+        }
+      }
+
+      // Strict Invariant: Never treat OTP verification as successful unless a valid authenticated session is established & persisted
+      if (!establishedSession) {
+        throw lastSessionError || new Error("Unable to establish an authenticated session. Please check your network and try again.");
+      }
 
       setSuccessMessage(isRegistering ? "Registration successful!" : "Signed in successfully!");
       setTimeout(() => {
@@ -447,9 +494,15 @@ export default function AuthForm({ defaultTab = "signin" }: AuthFormProps) {
                 <p className="text-xs text-[#9DA3AE] leading-relaxed">
                   We&rsquo;ve sent a 6-digit verification code to <strong className="text-[#F0F0F3] font-mono">{otpTargetPhone}</strong> on WhatsApp.
                 </p>
-                <div className="mt-3 p-3 rounded-md bg-white/[0.02] border border-white/[0.08] text-[11px] text-[#9DA3AE] leading-relaxed">
-                  ℹ️ Ensure you have joined the Twilio Sandbox on WhatsApp (send <code className="text-primary font-mono font-semibold">join &lt;sandbox-keyword&gt;</code> to <code className="text-primary font-mono font-semibold">+1 415 523 8886</code>).
-                </div>
+                {process.env.NODE_ENV === "development" ? (
+                  <div className="mt-3 p-3 rounded-md bg-white/[0.02] border border-white/[0.08] text-[11px] text-[#9DA3AE] leading-relaxed">
+                    ℹ️ <span className="font-semibold text-primary">[Dev Sandbox]</span> Ensure you have joined the Twilio Sandbox on WhatsApp (send <code className="text-primary font-mono font-semibold">join &lt;sandbox-keyword&gt;</code> to <code className="text-primary font-mono font-semibold">+1 415 523 8886</code>).
+                  </div>
+                ) : (
+                  <div className="mt-3 p-3 rounded-md bg-white/[0.02] border border-white/[0.08] text-[11px] text-[#9DA3AE] leading-relaxed">
+                    Please check your WhatsApp messages. Verification codes expire in 5 minutes.
+                  </div>
+                )}
               </div>
 
               <form className="space-y-5" onSubmit={handleVerifyOtp}>

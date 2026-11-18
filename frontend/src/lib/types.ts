@@ -98,7 +98,30 @@ export interface Campaign {
     stripe_transfer_error?: string | null;
     admin_notes?: string | null;
     paid_at?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+    requested_at?: string | null;
   }[] | null;
+}
+
+/** public.creator_bank_payouts — creator-level Stripe bank payouts (decoupled from individual campaigns) */
+export interface CreatorBankPayout {
+  id: string;
+  stripe_payout_id: string;
+  connected_account_id: string;
+  creator_id: string;
+  amount: number;
+  currency: string;
+  status: "pending" | "in_transit" | "paid" | "failed" | "canceled";
+  arrival_date?: string | null;
+  confirmed_paid_at?: string | null;
+  destination_type?: string | null;
+  destination_bank_name?: string | null;
+  destination_bank_last4?: string | null;
+  failure_code?: string | null;
+  failure_message?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 /** public.payments — the confirmed-donation ledger */

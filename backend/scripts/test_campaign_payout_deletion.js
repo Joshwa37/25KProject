@@ -3,6 +3,8 @@
 
 process.env.VERCEL = "1";
 process.env.NODE_ENV = "test";
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || "https://placeholder-test.supabase.co";
+process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "mock-service-role-key-for-unit-tests";
 require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
@@ -207,6 +209,7 @@ function request(server, { method = "GET", path, headers = {}, body }) {
         status: "in_transit",
         stripe_transfer_id: "tr_test_payout_pending_123",
         stripe_transfer_status: "paid",
+        bank_transfer_reference: "po_test_payout_pending_123",
         paid_at: null,
       },
     ],

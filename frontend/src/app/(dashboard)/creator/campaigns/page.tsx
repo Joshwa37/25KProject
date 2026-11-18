@@ -81,7 +81,7 @@ const STATUS_PRESENTATION: Record<string, { label: string; className: string }> 
   "Closed":       { label: "Closed",        className: "bg-error/20 text-error" },
 };
 
-export interface DeletionEligibility {
+interface DeletionEligibility {
   eligible: boolean;
   blockReason: string | null;
   error: string | null;
@@ -93,36 +93,73 @@ export interface DeletionEligibility {
   backersCount: number;
 }
 
-export function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligibility) {
-  const payout = c.campaign_payouts?.[0];
+function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligibility) {
+  const payout = [...(c.campaign_payouts || [])].sort(
+    (a, b) => new Date(b.updated_at || b.requested_at || 0).getTime() - new Date(a.updated_at || a.requested_at || 0).getTime()
+  )[0];
   const hasFunds = Number(c.raised_amount) > 0 || Number(c.backers_count) > 0;
 
   // Authoritative backend financialStatusLabel if available
   const effectiveLabel = eligibility?.financialStatusLabel || (() => {
     if (!hasFunds && !payout) return null;
     if (!payout) return "Settlement in progress";
+
+    const notesLower = (payout.admin_notes || "").toLowerCase();
+    const errLower = (payout.stripe_transfer_error || "").toLowerCase();
+
+    // 1. Bank payout failed (external bank rejected payout after reaching Stripe)
+    const isBankPayoutFailed =
+      notesLower.includes("bank payout") &&
+      (notesLower.includes("fail") || notesLower.includes("rejected") || errLower.includes("payout"));
+
+    if (isBankPayoutFailed) {
+      return "Bank Payout Failed";
+    }
+
+    // 2. Bank payout confirmed delivered to external bank account
+    // Authoritative Stripe evidence: status must be "paid" AND paid_at must be populated by the payout.paid webhook.
+    // Never rely solely on admin_notes text.
+    const isPaidToBank = payout.status === "paid" && Boolean(payout.paid_at);
+
+    if (isPaidToBank) {
+      return "Payout completed";
+    }
+
+    // 3. Platform funds pending Stripe clearing window
+    const isAwaitingAvailableFunds =
+      errLower.includes("insufficient available funds") ||
+      errLower.includes("pending balance") ||
+      errLower.includes("clearing");
+
+    if (isAwaitingAvailableFunds) {
+      return "Awaiting Available Funds";
+    }
+
+    // 4. Platform transfer to Stripe failed
     if (
       payout.status === "rejected" ||
       payout.stripe_transfer_status === "failed" ||
-      payout.stripe_transfer_error ||
-      (payout.admin_notes && payout.admin_notes.toLowerCase().includes("fail"))
+      (payout.status === "pending" && payout.stripe_transfer_error)
     ) {
-      return "Payout failed";
+      return "Transfer failed";
     }
-    if (payout.status === "paid" || payout.paid_at) {
-      return "Payout completed";
+
+    // 5. Bank payout in transit (strictly linked to verified Stripe Payout object po_...)
+    const ref = payout.bank_transfer_reference || "";
+    const isBankPayoutInTransit =
+      ref.startsWith("po_") &&
+      (payout.status === "in_transit" || payout.status === "payout_pending");
+
+    if (isBankPayoutInTransit) {
+      return "Bank payout in transit";
     }
-    if (payout.stripe_transfer_id || payout.stripe_transfer_status === "transferred") {
-      if (
-        payout.admin_notes &&
-        payout.admin_notes.toLowerCase().includes("transferred") &&
-        !payout.admin_notes.toLowerCase().includes("bank payout") &&
-        payout.status !== "in_transit"
-      ) {
-        return "Transferred to Stripe";
-      }
-      return "Payout pending";
+
+    // 6. Platform transfer completed, but NO bank payout (po_...) initiated yet
+    // Funds are safely in the creator's Stripe account balance; external bank disbursement is queued.
+    if (payout.stripe_transfer_id || payout.stripe_transfer_status === "transferred" || payout.status === "in_transit") {
+      return "Transferred to Stripe";
     }
+
     return "Settlement in progress";
   })();
 
@@ -143,6 +180,13 @@ export function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligib
         icon: "hourglass_top",
         tooltip: "Platform is processing settlement transfer to your Stripe connected account.",
       };
+    case "Awaiting Available Funds":
+      return {
+        label: "Awaiting Available Funds",
+        badgeClass: "bg-amber-500/10 text-amber-300 border border-amber-500/25",
+        icon: "schedule",
+        tooltip: "Backer funds are clearing in Stripe's standard clearing window before transfer.",
+      };
     case "Transferred to Stripe":
       return {
         label: "Transferred to Stripe",
@@ -150,9 +194,10 @@ export function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligib
         icon: "sync_alt",
         tooltip: "Funds reached your Stripe connected account; disbursement to your bank is queued.",
       };
+    case "Bank payout in transit":
     case "Payout pending":
       return {
-        label: "Payout pending",
+        label: "In Transit to Bank",
         badgeClass: "bg-indigo-500/10 text-indigo-300 border border-indigo-500/25",
         icon: "pending",
         tooltip: "Payout to your external bank account is in transit via Stripe.",
@@ -164,12 +209,20 @@ export function getFinancialStatusInfo(c: Campaign, eligibility?: DeletionEligib
         icon: "check_circle",
         tooltip: "Stripe confirmed that the payout was paid. Campaign is eligible for deletion.",
       };
+    case "Bank Payout Failed":
+      return {
+        label: "Bank Payout Failed",
+        badgeClass: "bg-rose-500/10 text-rose-400 border border-rose-500/25",
+        icon: "account_balance",
+        tooltip: "Funds reached your Stripe account, but your external bank rejected the payout. Please update your banking details in Stripe.",
+      };
+    case "Transfer failed":
     case "Payout failed":
       return {
-        label: "Payout failed",
-        badgeClass: "bg-error/10 text-error border border-error/25",
+        label: "Transfer failed",
+        badgeClass: "bg-rose-500/10 text-rose-400 border border-rose-500/25",
         icon: "error",
-        tooltip: "Stripe payout failed. Please verify your banking details in Stripe dashboard.",
+        tooltip: "Platform transfer to your Stripe connected account failed. Please verify your Stripe Connect onboarding requirements.",
       };
     default:
       return {

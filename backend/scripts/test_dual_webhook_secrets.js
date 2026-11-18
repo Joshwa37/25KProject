@@ -9,7 +9,7 @@
 
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY || "sk_test_mock_dummy_key_for_webhook_tests");
 
 const platformSecret = "whsec_test_platform_secret_" + Date.now();
 const connectSecret = "whsec_test_connect_secret_" + Date.now();

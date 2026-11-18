@@ -9,6 +9,18 @@
  * - Live Stripe Sandbox API (Test Mode)
  */
 
+if (!globalThis.WebSocket) {
+  try {
+    globalThis.WebSocket = require("ws");
+  } catch (err) {
+    const errorMsg =
+      "[CRITICAL] A WebSocket implementation is required for Supabase Realtime in Node < 22, but the 'ws' package failed to load: " +
+      (err && err.message ? err.message : String(err));
+    console.error(errorMsg);
+    throw new Error(errorMsg);
+  }
+}
+
 const { createClient } = require("@supabase/supabase-js");
 const Stripe = require("stripe");
 const crypto = require("crypto");
@@ -41,19 +53,28 @@ function record(section, name, pass, evidence) {
 }
 
 async function getAuthToken(email) {
-  const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-  });
-  if (linkErr) throw new Error(`Auth generate link failed for ${email}: ${linkErr.message}`);
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+      const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
+        type: "magiclink",
+        email,
+      });
+      if (linkErr) throw new Error(`Auth generate link failed for ${email}: ${linkErr.message}`);
 
-  const { data: authData, error: authErr } = await userSupabase.auth.verifyOtp({
-    email,
-    token: linkData.properties.email_otp,
-    type: "email",
-  });
-  if (authErr) throw new Error(`Auth verify OTP failed for ${email}: ${authErr.message}`);
-  return authData.session.access_token;
+      const { data: authData, error: authErr } = await userSupabase.auth.verifyOtp({
+        email,
+        token: linkData.properties.email_otp,
+        type: "email",
+      });
+      if (authErr) throw new Error(`Auth verify OTP failed for ${email}: ${authErr.message}`);
+      return authData.session.access_token;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
 }
 
 function signWebhook(payload, secret) {
