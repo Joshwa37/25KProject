@@ -7,6 +7,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { useCurrency } from "@/context/CurrencyContext";
 import type { Campaign } from "@/lib/types";
 import { getProgress, getDaysLeft } from "@/lib/campaign";
+import {
+  STILL_STAGE_HOST,
+  STILL_PANEL_QA,
+  STILL_COMMUNITY_GROUP,
+  STILL_FESTIVAL_GALLERY,
+  STILL_SCREENING_HALL,
+} from "@/data/cinemaStillsData";
 
 interface ProjectDetail {
   id: string;
@@ -561,11 +568,10 @@ export default function HomePage() {
                           </span>
                         </div>
                         <div className="absolute top-3 right-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider border ${
-                            daysLeft === 0
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-label-caps font-semibold uppercase tracking-wider border ${daysLeft === 0
                               ? "bg-error/10 text-error border-error/30"
                               : "bg-black/80 text-on-surface border-white/10"
-                          }`}>
+                            }`}>
                             {daysLeft === 0 ? "Ended" : `${daysLeft}d left`}
                           </span>
                         </div>
@@ -747,68 +753,187 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-            {/* Main Featured Stills */}
+            {/* 1. Main Featured Still: The Art of Production */}
             <div className="md:col-span-8 gallery-item">
-              <div className="h-[350px] sm:h-[420px] md:h-[480px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+              <div className="h-[320px] sm:h-[380px] md:h-[440px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   src="https://i.postimg.cc/G3Nf6b33/image.png"
                   alt="Behind the scenes on set"
                   className="w-full h-full object-cover object-[center_20%] transition-opacity duration-300 opacity-95 group-hover:opacity-100"
                 />
-                <div className="absolute bottom-6 left-6 z-10">
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #PROD_001
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
                   <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
                     ON SET
                   </span>
-                  <h4 className="font-headline-md text-on-surface text-lg sm:text-xl font-semibold">
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-xl font-semibold leading-snug">
                     THE ART OF PRODUCTION
                   </h4>
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
               </div>
             </div>
 
-            {/* Secondary Still 1 */}
+            {/* 2. Secondary Still: Studio Composition & Lighting */}
             <div className="md:col-span-4 gallery-item">
-              <div className="h-[280px] sm:h-[350px] md:h-[480px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+              <div className="h-[320px] sm:h-[380px] md:h-[440px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
                   src="https://i.postimg.cc/Bvn94NrS/FD11AC44-6712-4EC3-BB23-1710445E1C05.png"
-                  alt="Prism refraction"
+                  alt="Studio composition and lighting setup"
                   className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500"
                 />
                 <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
                   #MACRO_042
                 </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    STUDIO COMPOSITION
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    FRAMES &amp; LIGHTING
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
               </div>
             </div>
 
-            {/* Callout Box: Collaborate */}
+            {/* 3. Festival Panel: Filmmaker Q&A */}
+            <div className="md:col-span-7 gallery-item">
+              <div className="h-[300px] sm:h-[360px] md:h-[400px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_PANEL_QA}
+                  alt="Filmmakers and directors on stage for festival panel Q&A"
+                  className="w-full h-full object-cover transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #FILMMAKER_QA
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    PANEL DISCUSSION
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    DIRECTORS &amp; CREATORS Q&amp;A
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 4. Screening Hall: The Auditorium */}
+            <div className="md:col-span-5 gallery-item">
+              <div className="h-[300px] sm:h-[360px] md:h-[400px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_SCREENING_HALL}
+                  alt="Audience inside cinema auditorium watching the big screen"
+                  className="w-full h-full object-cover object-center transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #SCREENING_HALL
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    THE AUDITORIUM
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    CINEMA SCREENING EXPERIENCE
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 5. Spotlight Host: Second Edition Stage */}
+            <div className="md:col-span-5 gallery-item">
+              <div className="h-[320px] sm:h-[380px] md:h-[420px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_STAGE_HOST}
+                  alt="Opening remarks at Short Spotlight Second Edition"
+                  className="w-full h-full object-cover object-top transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #STAGE_OPENING
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    SPOTLIGHT STAGE
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    SHORT SPOTLIGHT SECOND EDITION
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 6. Filmmakers Collective: Creative Community */}
+            <div className="md:col-span-7 gallery-item">
+              <div className="h-[320px] sm:h-[380px] md:h-[420px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_COMMUNITY_GROUP}
+                  alt="Filmmakers and festival organizers gathered at Short Spotlight"
+                  className="w-full h-full object-cover object-center transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #CREATORS_HUB
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    FILMMAKERS NETWORK
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    INDEPENDENT VOICES COLLECTIVE
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 7. Exhibition Showcase: MAC Birmingham */}
             <div className="md:col-span-6 gallery-item">
-              <div className="h-[300px] sm:h-[340px] rounded-xl overflow-hidden relative bg-[#0F1115] flex flex-col items-center justify-center p-8 text-center border border-white/[0.08]">
-                <h5 className="font-display-md text-2xl sm:text-3xl mb-3 text-on-surface font-bold uppercase tracking-tight">
+              <div className="h-[300px] sm:h-[340px] md:h-[360px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_FESTIVAL_GALLERY}
+                  alt="Arishu Films festival banner and photography exhibition"
+                  className="w-full h-full object-cover object-top transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #MAC_BIRMINGHAM
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    EXHIBITION SHOWCASE
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    MIDLANDS ARTS CENTRE GALLERY
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 8. Callout Box: Collaborate With Us */}
+            <div className="md:col-span-6 gallery-item">
+              <div className="h-[300px] sm:h-[340px] md:h-[360px] rounded-xl overflow-hidden relative bg-[#0F1115] flex flex-col items-center justify-center p-8 text-center border border-white/[0.08] hover:border-primary/40 transition-colors">
+                <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-3">
+                  <span className="material-symbols-outlined text-xl">handshake</span>
+                </div>
+                <h5 className="font-display-md text-2xl sm:text-3xl mb-2.5 text-on-surface font-bold uppercase tracking-tight">
                   COLLABORATE WITH US
                 </h5>
-                <p className="font-body-md text-text-secondary text-xs sm:text-sm max-w-sm mb-6 leading-relaxed">
+                <p className="font-body-md text-text-secondary text-xs sm:text-sm max-w-sm mb-5 leading-relaxed">
                   Bringing your premium brand stories to the cinematic screen with unparalleled visual quality and creative vision.
                 </p>
                 <a
-                  className="font-label-caps text-primary border-b border-primary pb-1 tracking-wider hover:text-gold-hover hover:border-gold-hover transition-colors text-xs font-semibold"
+                  className="font-label-caps text-primary border-b border-primary pb-1 tracking-wider hover:text-gold-hover hover:border-gold-hover transition-colors text-xs font-semibold inline-flex items-center gap-1.5"
                   href="https://wa.me/447365331346"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   GET IN TOUCH VIA WHATSAPP →
                 </a>
-              </div>
-            </div>
-
-            {/* Secondary Still 2 */}
-            <div className="md:col-span-6 gallery-item">
-              <div className="h-[300px] sm:h-[340px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
-                <BrandedMedia
-                  src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80"
-                  alt="Lighting setup"
-                  className="w-full h-full object-cover brightness-90 group-hover:brightness-100 transition-all duration-500"
-                />
               </div>
             </div>
           </div>
