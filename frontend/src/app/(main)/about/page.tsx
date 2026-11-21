@@ -32,6 +32,12 @@ export default function AboutPage() {
             <p className="font-sans text-xs sm:text-sm text-text-secondary leading-relaxed">
               By combining a state-of-the-art Talent Discovery module with a transparent crowdfunding system, we allow creators to retain full ownership of their intellectual property while building an active, engaged audience of backers from day one.
             </p>
+            <div className="pt-4 border-t border-white/[0.08] relative z-10">
+              <p className="font-mono text-[10px] text-primary uppercase tracking-widest mb-1">Screening Events</p>
+              <p className="font-mono text-xs text-champagne leading-relaxed">
+                Midlands Arts Centre (MAC), Birmingham &bull; The Short Spotlight Independent Showcase
+              </p>
+            </div>
           </div>
         </div>
 
@@ -46,8 +52,8 @@ export default function AboutPage() {
               Arishu Films is our primary film production house partner. Specializing in high-concept independent feature films, premium series, and cinematic experiences, Arishu Films provides executive production services, legal infrastructure, and mentorship support to creators on our platform.
             </p>
             <div className="pt-4 border-t border-white/[0.08] relative z-10">
-              <p className="font-mono text-[10px] text-primary uppercase tracking-widest mb-1">Production Hub</p>
-              <p className="font-mono text-xs text-champagne">Birmingham &bull; London &bull; Global Slate</p>
+              <p className="font-mono text-[10px] text-primary uppercase tracking-widest mb-1">Main Hub</p>
+              <p className="font-mono text-xs text-champagne">Birmingham, UK</p>
             </div>
           </div>
         </div>
