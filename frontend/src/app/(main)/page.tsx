@@ -13,6 +13,10 @@ import {
   STILL_COMMUNITY_GROUP,
   STILL_FESTIVAL_GALLERY,
   STILL_SCREENING_HALL,
+  STILL_PANEL_KEYNOTE,
+  STILL_AUDIENCE_REACTION,
+  STILL_EVENT_SECOND_EDITION,
+  STILL_EVENT_INAUGURAL,
 } from "@/data/cinemaStillsData";
 
 interface ProjectDetail {
@@ -653,12 +657,12 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
           {/* Event Card 1 */}
-          <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
+          <div className="group flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
             <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
-                src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
-                className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
-                alt="Short Spotlight Second Edition"
+                src={STILL_EVENT_SECOND_EDITION}
+                className="w-full h-full object-cover object-center transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                alt="Short Spotlight Second Edition panel discussion with speakers on stage"
                 label="Short Spotlight — Second Edition"
               />
               <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-xs border border-white/10">
@@ -696,12 +700,12 @@ export default function HomePage() {
           </div>
 
           {/* Event Card 2 */}
-          <div className="flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
+          <div className="group flex flex-col bg-[#0F1115] overflow-hidden rounded-xl border border-white/[0.08] hover:border-white/20 transition-colors">
             <div className="w-full aspect-[16/10] overflow-hidden bg-[#161920] relative">
               <BrandedMedia
-                src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80"
-                className="w-full h-full object-cover transition-opacity duration-300 opacity-90 group-hover:opacity-100"
-                alt="Short Spotlights Film Festival"
+                src={STILL_EVENT_INAUGURAL}
+                className="w-full h-full object-cover object-center transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                alt="Short Spotlights Film Festival Inaugural Edition cinema screening with audience"
                 label="Short Spotlights Film Festival"
               />
               <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-xs border border-white/10">
@@ -891,7 +895,53 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* 7. Exhibition Showcase: MAC Birmingham */}
+            {/* 7. Screening Audience: Community Premiere */}
+            <div className="md:col-span-7 gallery-item">
+              <div className="h-[320px] sm:h-[380px] md:h-[420px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_AUDIENCE_REACTION}
+                  alt="Engaged audience enjoying independent film screening at Midlands Arts Centre"
+                  className="w-full h-full object-cover object-center transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #AUDIENCE_REACTION
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    SCREENING AUDIENCE
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    COMMUNITY PREMIERE EXPERIENCE
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 8. Spotlight Keynote: Creator & Industry Q&A */}
+            <div className="md:col-span-5 gallery-item">
+              <div className="h-[320px] sm:h-[380px] md:h-[420px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
+                <BrandedMedia
+                  src={STILL_PANEL_KEYNOTE}
+                  alt="Keynote speakers and filmmakers discussing cinema production on stage"
+                  className="w-full h-full object-cover object-[center_15%] transition-opacity duration-300 opacity-95 group-hover:opacity-100"
+                />
+                <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 rounded text-text-secondary font-label-caps text-[10px] font-semibold border border-white/10">
+                  #CREATOR_DIALOGUE
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-10">
+                  <span className="text-primary font-label-caps tracking-wider mb-1 block text-xs font-semibold">
+                    PANEL SPOTLIGHT
+                  </span>
+                  <h4 className="font-headline-md text-on-surface text-base sm:text-lg font-semibold leading-snug">
+                    VOICES OF INDEPENDENT CINEMA
+                  </h4>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 9. Exhibition Showcase: MAC Birmingham */}
             <div className="md:col-span-6 gallery-item">
               <div className="h-[300px] sm:h-[340px] md:h-[360px] rounded-xl overflow-hidden relative group bg-[#0F1115] border border-white/[0.08]">
                 <BrandedMedia
@@ -914,7 +964,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* 8. Callout Box: Collaborate With Us */}
+            {/* 10. Callout Box: Collaborate With Us */}
             <div className="md:col-span-6 gallery-item">
               <div className="h-[300px] sm:h-[340px] md:h-[360px] rounded-xl overflow-hidden relative bg-[#0F1115] flex flex-col items-center justify-center p-8 text-center border border-white/[0.08] hover:border-primary/40 transition-colors">
                 <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-3">
@@ -940,7 +990,64 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 6. Project Detail Modal ── */}
+      {/* ── 6. Festival Highlights Video (YouTube) ── */}
+      <section
+        id="festival-highlights"
+        className="py-12 sm:py-16 md:py-20 bg-[#0F1115] border-t border-white/[0.08]"
+      >
+        <div className="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 md:mb-10 pb-4 border-b border-white/[0.08] gap-4">
+            <div>
+              <span className="text-primary font-label-caps tracking-widest mb-1.5 block uppercase text-xs font-semibold">
+                Official Screening Recap • Birmingham
+              </span>
+              <h2 className="font-display-md text-3xl md:text-4xl text-on-surface font-bold uppercase tracking-tight">
+                SHORT SPOTLIGHT{" "}
+                <span className="font-serif italic font-normal text-primary lowercase first-letter:uppercase">
+                  Highlights
+                </span>
+              </h2>
+            </div>
+            <p className="font-body-md text-text-secondary text-xs sm:text-sm max-w-md leading-relaxed">
+              Watch the official festival highlight reel from Birmingham showcasing independent filmmakers, live Q&amp;As, and audience moments.
+            </p>
+          </div>
+
+          <div className="max-w-5xl mx-auto">
+            <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#08090B] shadow-2xl">
+              <div className="relative w-full aspect-video bg-black">
+                <iframe
+                  className="absolute inset-0 w-full h-full border-0"
+                  src="https://www.youtube.com/embed/UOlqG9svuxo?rel=0"
+                  title="Short Spotlight Festival 2026 | Official Highlights | Birmingham | SAN TV x Arishu Films"
+                  loading="lazy"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+              <div className="px-4 sm:px-6 py-3.5 border-t border-white/[0.08] bg-[#0C0E12] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+                  SAN TV × Arishu Films &bull; Midlands Arts Centre, Birmingham
+                </span>
+                <a
+                  href="https://youtu.be/UOlqG9svuxo"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-label-caps text-xs font-semibold text-primary hover:text-gold-hover transition-colors inline-flex items-center gap-1.5 w-fit"
+                >
+                  Watch on YouTube
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    open_in_new
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. Project Detail Modal ── */}
       {selectedProject && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 md:p-8 animate-fade-in"

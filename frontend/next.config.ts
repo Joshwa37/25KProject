@@ -50,8 +50,8 @@ const csp = [
   `base-uri 'self'`,
   `object-src 'none'`,
   `frame-ancestors 'none'`,
-  // Checkout is a full redirect to Stripe, so no third-party frames are needed.
-  `frame-src 'self'`,
+  // YouTube embed is used on the homepage festival highlights section; checkout redirects to Stripe.
+  `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com`,
   `form-action 'self'`,
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   // Tailwind and the Google Fonts stylesheet both need inline/hosted styles.
