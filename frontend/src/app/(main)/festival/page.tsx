@@ -3,6 +3,10 @@
 import Link from "next/link";
 import BrandedMedia from "@/components/BrandedMedia";
 import { useState } from "react";
+import {
+  STILL_EVENT_SECOND_EDITION,
+  STILL_EVENT_INAUGURAL,
+} from "@/data/cinemaStillsData";
 
 export default function FilmFestivalPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -103,10 +107,10 @@ export default function FilmFestivalPage() {
                 {/* Showcase Artwork Image */}
                 <div className="aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] w-full overflow-hidden relative">
                   <BrandedMedia
-                    src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
-                    alt="The Short Spotlight Festival poster"
+                    src={STILL_EVENT_SECOND_EDITION}
+                    alt="The Short Spotlight Festival panel discussion at Midlands Arts Centre"
                     label="The Short Spotlight"
-                    className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
+                    className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 transition-opacity duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#08090B]/90 via-transparent to-transparent pointer-events-none" />
                 </div>
@@ -147,10 +151,10 @@ export default function FilmFestivalPage() {
             <div className="bg-[#0E1014] rounded-xl overflow-hidden border border-white/[0.08] hover:border-primary/40 flex flex-col transition-colors">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#121418]">
                 <BrandedMedia
-                  src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
-                  alt="Second Edition poster"
+                  src={STILL_EVENT_SECOND_EDITION}
+                  alt="Short Spotlight Second Edition panel discussion with speakers on stage"
                   label="Second Edition"
-                  className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-300"
+                  className="w-full h-full object-cover object-center opacity-95 hover:opacity-100 transition-opacity duration-300"
                 />
                 <span className="absolute top-3 left-3 bg-black/80 text-warning border border-warning/30 font-mono text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-warning" />
@@ -190,10 +194,10 @@ export default function FilmFestivalPage() {
             <div className="bg-[#0E1014] rounded-xl overflow-hidden border border-white/[0.08] hover:border-primary/40 flex flex-col transition-colors">
               <div className="aspect-[16/9] w-full overflow-hidden relative bg-[#121418]">
                 <BrandedMedia
-                  src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80"
-                  alt="Inaugural Edition poster"
+                  src={STILL_EVENT_INAUGURAL}
+                  alt="Short Spotlights Inaugural Edition cinema screening with audience"
                   label="Inaugural Edition"
-                  className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-300"
+                  className="w-full h-full object-cover object-center opacity-95 hover:opacity-100 transition-opacity duration-300"
                 />
                 <span className="absolute top-3 left-3 bg-black/80 text-text-secondary border border-white/10 font-mono text-[10px] font-semibold px-2.5 py-0.5 rounded uppercase flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />
@@ -275,9 +279,8 @@ export default function FilmFestivalPage() {
                 >
                   <span className="pr-4">{faq.q}</span>
                   <span
-                    className={`material-symbols-outlined text-base text-primary transition-transform duration-200 shrink-0 ${
-                      openFaq === i ? "rotate-180" : ""
-                    }`}
+                    className={`material-symbols-outlined text-base text-primary transition-transform duration-200 shrink-0 ${openFaq === i ? "rotate-180" : ""
+                      }`}
                   >
                     expand_more
                   </span>
