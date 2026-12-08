@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "create-verification-skill": {
+      "source": "cursor/plugins",
+      "sourceType": "github",
+      "skillPath": "harness/pstack/claude-code/skills/create-verification-skill/SKILL.md",
+      "computedHash": "d1dfd80236ed094819ef3713de80945667e46b7d851cd29107572f96e34bdba2"
+    }
+  }
+}

@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/.verification-artifacts/
+
+# agent tooling
+/.agents/
+/.cursor/
 
 # next.js
 /.next/
